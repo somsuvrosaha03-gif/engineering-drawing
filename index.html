@@ -547,6 +547,7 @@
       </div>
 
       <div class="tool-group">
+        <button id="dimsToggleBtn" class="btn active" title="Show or hide dimension lines on sheet">📐 Hide Dims</button>
         <button id="measureBtn" class="btn" title="Measure distance & angles on sheet">📏 Measure</button>
         <button id="customBtn" class="btn" title="Create custom section problem">+ Custom</button>
         <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ Export PNG</button>
@@ -793,6 +794,7 @@
           this.scale = 3.2;
           this.bounds = { minX: -120, maxX: 120, minY: -100, maxY: 110 };
           this.questionMeta = { code: 'S6-Q1', title: '', question: '', trueShape: '', badge: '' };
+          this.showDims = true;
           this.snapPoints = [];
           this.measurePts = [];
           this.hoverSnap = null;
@@ -1315,6 +1317,7 @@
             }
 
             case 'dim': {
+              if (!this.showDims) break;
               const s1 = this.toScreen(op.x1, op.y1);
               const s2 = this.toScreen(op.x2, op.y2);
               const ang = Math.atan2(s2.y - s1.y, s2.x - s1.x);
@@ -4056,6 +4059,7 @@
         const zoomOutBtn = document.getElementById('zoomOutBtn');
         const zoomFitBtn = document.getElementById('zoomFitBtn');
         const zoomInBtn = document.getElementById('zoomInBtn');
+        const dimsToggleBtn = document.getElementById('dimsToggleBtn');
         const measureBtn = document.getElementById('measureBtn');
         const measureHud = document.getElementById('measureHud');
         const measureReadout = document.getElementById('measureReadout');
@@ -4330,6 +4334,12 @@
 
         window.addEventListener('pointerup', () => {
           dragging = false;
+        });
+
+        dimsToggleBtn.addEventListener('click', () => {
+          engine.showDims = !engine.showDims;
+          dimsToggleBtn.classList.toggle('active', engine.showDims);
+          dimsToggleBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
         });
 
         measureBtn.addEventListener('click', () => {
