@@ -2,28 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GCETTS Engineering Drawing Studio — Sheet 6 & Sheet 7</title>
   <style>
     :root {
-      --bg-app: #1c0f0e;
-      --bg-panel: #2b1615;
-      --bg-panel-alt: #381c1a;
-      --border-panel: #6b302a;
-      --text-main: #fff8ee;
+      --bg-app: #2b0d12;
+      --bg-panel: #3b1218;
+      --bg-panel-alt: #4a171f;
+      --border-panel: #7a2933;
+      --text-main: #fff8f0;
       --text-muted: #ffd38b;
       --accent: #fc9e42;
       --accent-strong: #e35252;
       --accent-warm: #fb7b52;
-      --accent-coral: #ec5f4a;
-      --accent-gold: #ffd38b;
+      --accent-soft: #ec5f4a;
+      --gold-highlight: #ffd38b;
+      --success: #10b981;
       --danger: #e35252;
+      --sheet-bg: #fcf9f2;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -36,8 +39,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       font-size: 13px;
       user-select: none;
-      -webkit-user-select: none;
-      overscroll-behavior: none;
     }
 
     .app-shell {
@@ -48,6 +49,20 @@
       height: 100dvh;
     }
 
+    /* Full Screen Mode (CSS Fallback + Native Fullscreen) */
+    body.is-fullscreen .topbar {
+      display: none !important;
+    }
+
+    body.is-fullscreen .bottombar {
+      padding: 5px 10px 7px;
+      gap: 4px;
+    }
+
+    body.is-fullscreen .speed-group {
+      display: none;
+    }
+
     /* Top Navigation Bar */
     .topbar {
       display: flex;
@@ -55,7 +70,7 @@
       justify-content: space-between;
       gap: 8px;
       padding: 7px 12px;
-      background: var(--bg-panel);
+      background: linear-gradient(90deg, #3b1218, #4d1820);
       border-bottom: 1px solid var(--border-panel);
       flex-shrink: 0;
       flex-wrap: wrap;
@@ -67,14 +82,14 @@
       align-items: center;
       gap: 8px;
       font-weight: 700;
-      font-size: 13.5px;
+      font-size: 14px;
       letter-spacing: 0.2px;
-      color: var(--accent-gold);
+      color: var(--gold-highlight);
     }
 
     .brand-badge {
-      background: linear-gradient(135deg, #e35252, #ec5f4a, #fb7b52);
-      color: #fff;
+      background: linear-gradient(135deg, #e35252, #fc9e42);
+      color: #2b0d12;
       font-size: 11px;
       font-weight: 800;
       padding: 3px 7px;
@@ -85,7 +100,7 @@
     .nav-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
@@ -103,14 +118,14 @@
       color: var(--text-muted);
       padding: 5px 10px;
       border-radius: 5px;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 12px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
     .sheet-tab.active {
-      background: linear-gradient(135deg, #e35252, #ec5f4a);
+      background: linear-gradient(135deg, #e35252, #fb7b52);
       color: #fff;
     }
 
@@ -119,7 +134,7 @@
       color: var(--text-main);
       border: 1px solid var(--border-panel);
       border-radius: 7px;
-      padding: 5px 9px;
+      padding: 5px 10px;
       font-size: 12.5px;
       font-weight: 600;
       max-width: 340px;
@@ -134,7 +149,8 @@
     .tool-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      flex-wrap: wrap;
     }
 
     .btn {
@@ -148,30 +164,30 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
+      white-space: nowrap;
       transition: all 0.15s ease;
     }
 
     .btn:hover {
       border-color: var(--accent);
-      color: var(--accent-gold);
+      color: var(--gold-highlight);
     }
 
     .btn.active {
-      background: rgba(251, 123, 82, 0.24);
-      border-color: var(--accent-warm);
-      color: var(--accent-gold);
+      background: rgba(252, 158, 66, 0.22);
+      border-color: var(--accent);
+      color: var(--gold-highlight);
     }
 
     .btn-primary {
       background: linear-gradient(135deg, #e35252, #ec5f4a);
-      border-color: var(--accent-warm);
+      border-color: #fb7b52;
       color: #fff;
     }
 
     .btn-primary:hover {
       background: linear-gradient(135deg, #ec5f4a, #fb7b52);
-      color: #fff;
     }
 
     /* Main Workspace */
@@ -180,7 +196,7 @@
       flex: 1;
       display: flex;
       overflow: hidden;
-      background: #140a09;
+      background: #1d080b;
     }
 
     .canvas-wrap {
@@ -207,52 +223,55 @@
       touch-action: none;
     }
 
-    /* Floating Center View Quick-Action Button */
-    .floating-center-btn {
+    /* Floating Canvas Quick-Action Buttons (Center Drawing + Full Screen) */
+    .canvas-fab-group {
       position: absolute;
       bottom: 14px;
       left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
       z-index: 16;
-      background: linear-gradient(135deg, #e35252, #fb7b52);
-      color: #fff;
-      border: 1px solid #ffd38b;
+    }
+
+    .canvas-fab {
+      background: rgba(59, 18, 24, 0.92);
+      color: #ffd38b;
+      border: 1.5px solid #fc9e42;
       border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 12px;
+      padding: 6px 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
 
-    .floating-center-btn:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-    }
-
-    .floating-center-btn:active {
-      transform: scale(0.96);
+    .canvas-fab:active {
+      transform: scale(0.95);
     }
 
     /* Floating Measure HUD */
     .measure-hud {
       position: absolute;
-      top: 12px;
+      top: 74px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(28, 15, 14, 0.95);
-      border: 1px solid var(--accent-warm);
+      background: rgba(43, 13, 18, 0.95);
+      border: 1px solid var(--accent);
       border-radius: 8px;
       padding: 6px 12px;
       display: none;
       align-items: center;
-      gap: 10px;
-      z-index: 15;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      font-size: 12px;
+      gap: 8px;
+      z-index: 17;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      font-size: 11.5px;
+      max-width: 94vw;
+      flex-wrap: wrap;
     }
 
     .measure-hud.visible {
@@ -260,8 +279,8 @@
     }
 
     .measure-readout {
-      color: var(--accent-gold);
-      font-weight: 600;
+      color: #ffd38b;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
@@ -274,8 +293,7 @@
       border-left: 1px solid var(--border-panel);
       display: flex;
       flex-direction: column;
-      z-index: 18;
-      transition: transform 0.2s ease, width 0.2s ease;
+      z-index: 22;
     }
 
     .drawer.collapsed {
@@ -294,7 +312,7 @@
     .drawer-header h3 {
       font-size: 13px;
       font-weight: 700;
-      color: var(--accent-gold);
+      color: var(--gold-highlight);
     }
 
     .drawer-body {
@@ -303,14 +321,14 @@
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
     }
 
     .info-card {
       background: var(--bg-app);
       border: 1px solid var(--border-panel);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 9px 11px;
     }
 
     .info-card-label {
@@ -319,13 +337,13 @@
       letter-spacing: 0.6px;
       color: var(--accent);
       font-weight: 700;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     .info-card p {
-      color: var(--text-main);
-      line-height: 1.48;
-      font-size: 12.5px;
+      color: #fff8f0;
+      line-height: 1.46;
+      font-size: 12.2px;
     }
 
     .timeline-list {
@@ -343,29 +361,22 @@
       border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
-      transition: all 0.12s ease;
-    }
-
-    .tl-item:hover {
-      border-color: var(--accent);
-      color: #fff;
     }
 
     .tl-item.done {
-      color: #fff8ee;
-      border-color: #6b302a;
+      color: #fff8f0;
     }
 
     .tl-item.active {
-      background: rgba(227, 82, 82, 0.32);
+      background: linear-gradient(135deg, rgba(227, 82, 82, 0.35), rgba(252, 158, 66, 0.25));
       border-color: var(--accent);
-      color: var(--accent-gold);
+      color: #fff;
       font-weight: 700;
     }
 
     /* Bottom Video-Style Scrubber & Controls */
     .bottombar {
-      background: var(--bg-panel);
+      background: linear-gradient(90deg, #3b1218, #4a171f);
       border-top: 1px solid var(--border-panel);
       padding: 7px 12px 9px;
       display: flex;
@@ -387,7 +398,7 @@
       appearance: none;
       height: 6px;
       border-radius: 999px;
-      background: #4f2320;
+      background: #6b222c;
       outline: none;
       cursor: pointer;
     }
@@ -398,9 +409,9 @@
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid var(--accent-gold);
-      box-shadow: 0 0 8px rgba(252, 158, 66, 0.75);
+      background: #fc9e42;
+      border: 2px solid #ffd38b;
+      box-shadow: 0 0 8px rgba(252, 158, 66, 0.8);
       cursor: pointer;
     }
 
@@ -408,8 +419,8 @@
       width: 16px;
       height: 16px;
       border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid var(--accent-gold);
+      background: #fc9e42;
+      border: 2px solid #ffd38b;
       cursor: pointer;
     }
 
@@ -424,7 +435,7 @@
     .transport-left, .transport-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
     }
 
@@ -434,16 +445,16 @@
       border-radius: 6px;
       padding: 4px 8px;
       font-weight: 700;
-      font-size: 12px;
-      color: var(--accent-gold);
+      font-size: 11.5px;
+      color: var(--gold-highlight);
       font-variant-numeric: tabular-nums;
     }
 
     .step-title-pill {
-      color: var(--text-main);
+      color: #fff8f0;
       font-weight: 600;
-      font-size: 12.5px;
-      max-width: 420px;
+      font-size: 12px;
+      max-width: 390px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -469,28 +480,28 @@
     }
 
     .speed-btn.active {
-      background: linear-gradient(135deg, #e35252, #fb7b52);
+      background: linear-gradient(135deg, #e35252, #fc9e42);
       color: #fff;
     }
 
-    /* Toast Notification */
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
-      background: #2b1615;
+      background: #3b1218;
       color: #ffd38b;
       border: 1px solid #fc9e42;
       padding: 7px 14px;
       border-radius: 8px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       z-index: 100;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
     }
 
     .toast.show {
@@ -499,7 +510,7 @@
 
     .toast.err {
       border-color: #e35252;
-      background: #4c0519;
+      background: #5c131c;
       color: #fff;
     }
 
@@ -507,12 +518,12 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(20, 10, 9, 0.78);
+      background: rgba(25, 7, 10, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 50;
-      padding: 16px;
+      z-index: 60;
+      padding: 14px;
     }
 
     .modal-backdrop.open {
@@ -529,12 +540,12 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
     }
 
     .modal-card h3 {
       font-size: 15px;
-      color: var(--accent-gold);
+      color: var(--gold-highlight);
     }
 
     .form-grid {
@@ -564,7 +575,7 @@
       font-size: 12.5px;
     }
 
-    /* Mobile & Tablet Responsive Layout */
+    /* Mobile Screen Adaptation */
     @media (max-width: 768px) {
       .topbar {
         padding: 6px 8px;
@@ -572,104 +583,68 @@
       }
 
       .brand {
-        font-size: 12.5px;
-        gap: 6px;
-      }
-
-      .brand span:last-child {
         display: none;
       }
 
       .nav-controls {
         width: 100%;
-        gap: 5px;
+        justify-content: space-between;
       }
 
       .sheet-tabs {
         width: 100%;
-        display: flex;
       }
 
       .sheet-tab {
         flex: 1;
-        padding: 6px 6px;
-        font-size: 11.5px;
         text-align: center;
+        padding: 5px 6px;
+        font-size: 11.5px;
       }
 
       .q-select {
         width: 100%;
         max-width: 100%;
         font-size: 12px;
-        padding: 6px 8px;
       }
 
       .tool-group {
         width: 100%;
         overflow-x: auto;
+        flex-wrap: nowrap;
         padding-bottom: 2px;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-
-      .tool-group::-webkit-scrollbar {
-        display: none;
       }
 
       .btn {
-        padding: 6px 9px;
+        padding: 5px 8px;
         font-size: 11.5px;
-        white-space: nowrap;
-        flex-shrink: 0;
       }
 
       .drawer {
         position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
+        inset: 0;
         width: 100%;
         max-width: 100%;
         z-index: 30;
       }
 
+      .step-title-pill {
+        max-width: 165px;
+        font-size: 11px;
+      }
+
       .bottombar {
         padding: 6px 8px 8px;
-        gap: 6px;
+        gap: 5px;
       }
 
-      .transport-row {
-        gap: 6px;
-      }
-
-      .transport-left, .transport-right {
-        width: 100%;
-        justify-content: space-between;
-        gap: 4px;
-      }
-
-      .step-title-pill {
-        display: none;
-      }
-
-      .speed-btn {
-        padding: 4px 5px;
-        font-size: 10.5px;
-      }
-
-      .floating-center-btn {
+      .canvas-fab-group {
         bottom: 10px;
         left: 10px;
-        padding: 7px 11px;
-        font-size: 11.5px;
       }
 
-      .measure-hud {
-        width: calc(100% - 20px);
-        flex-wrap: wrap;
-        justify-content: center;
-        top: 6px;
-        padding: 5px 8px;
+      .canvas-fab {
+        padding: 5px 10px;
         font-size: 11px;
       }
     }
@@ -694,11 +669,12 @@
       </div>
 
       <div class="tool-group">
-        <button id="centerViewBtn" class="btn btn-primary" title="Center & fit main drawing on screen">🎯 Center View</button>
-        <button id="dimsToggleBtn" class="btn active" title="Show or hide dimension lines on sheet">📐 Hide Dims</button>
+        <button id="centerViewBtn" class="btn" title="Center & fit active drawing on screen">🎯 Center View</button>
+        <button id="fullscreenBtn" class="btn" title="Toggle full screen view">⛶ Full Screen</button>
+        <button id="toggleDimsBtn" class="btn active" title="Show or hide dimension lines">📐 Hide Dims</button>
         <button id="measureBtn" class="btn" title="Measure distance & angles on sheet">📏 Measure</button>
         <button id="customBtn" class="btn" title="Create custom section problem">+ Custom</button>
-        <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ Export PNG</button>
+        <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ PNG</button>
         <button id="drawerToggleBtn" class="btn active" title="Toggle step explanation & timeline">📋 Details</button>
       </div>
     </header>
@@ -708,14 +684,17 @@
       <div class="canvas-wrap" id="canvasWrap">
         <canvas id="sheetCanvas"></canvas>
 
-        <!-- Floating Center Drawing Button -->
-        <button id="floatingCenterBtn" class="floating-center-btn" title="Lost the drawing? Tap to center it">🎯 Center Drawing</button>
+        <!-- Floating Canvas Quick Controls -->
+        <div class="canvas-fab-group">
+          <button class="canvas-fab" id="fabCenterBtn" title="Center drawing on screen">🎯 Center Drawing</button>
+          <button class="canvas-fab" id="fabFullscreenBtn" title="Toggle full screen">⛶ Full Screen</button>
+        </div>
 
         <!-- Measure HUD -->
         <div class="measure-hud" id="measureHud">
-          <span class="measure-readout" id="measureReadout">Click points on sheet to measure (mm / °)</span>
-          <button class="btn" id="measureUndoBtn">Undo Last</button>
-          <button class="btn" id="measureClearBtn">Clear All</button>
+          <span class="measure-readout" id="measureReadout">Tap/click points on sheet to measure (mm / °)</span>
+          <button class="btn" id="measureUndoBtn">Undo</button>
+          <button class="btn" id="measureClearBtn">Clear</button>
         </div>
       </div>
 
@@ -732,7 +711,7 @@
           </div>
           <div class="info-card">
             <div class="info-card-label">Current Step & Method</div>
-            <p style="font-weight:700; color:#ffd38b; margin-bottom:4px;" id="drawerStepTitle"></p>
+            <p style="font-weight:700; color:#fc9e42; margin-bottom:4px;" id="drawerStepTitle"></p>
             <p id="drawerStepJust"></p>
           </div>
           <div class="info-card">
@@ -740,7 +719,7 @@
             <p id="drawerTrueShape"></p>
           </div>
           <div>
-            <div class="info-card-label" style="margin-bottom:6px;">Construction Steps (Click to Jump)</div>
+            <div class="info-card-label" style="margin-bottom:6px;">Construction Steps (Tap to Jump)</div>
             <div class="timeline-list" id="timelineList"></div>
           </div>
         </div>
@@ -924,7 +903,7 @@
       }
 
       /* ============================================================================
-         DRAFTING ENGINE (Canvas Renderer + Continuous Video-Style Scrubber)
+         DRAFTING ENGINE (Canvas Renderer + Continuous Video Scrubber + Anti-Clustering)
          ============================================================================ */
       class DraftingEngine {
         constructor(canvas) {
@@ -936,15 +915,14 @@
           this.stepIdx = 0;
           this.stepProgress = 0;
           this.playing = true;
-          this.autoPause = false;
           this.isScrubbing = false;
+          this.showDims = true;
           this.speed = 1;
           this.panX = 400;
           this.panY = 300;
           this.scale = 3.2;
           this.bounds = { minX: -120, maxX: 120, minY: -100, maxY: 110 };
           this.questionMeta = { code: 'S6-Q1', title: '', question: '', trueShape: '', badge: '' };
-          this.showDims = true;
           this.snapPoints = [];
           this.measurePts = [];
           this.hoverSnap = null;
@@ -953,48 +931,6 @@
           this.onStepChange = null;
           this._raf = null;
           this._lastTs = 0;
-        }
-
-        _uiScale() {
-          return Math.max(0.54, Math.min(1.12, this.scale / 2.7));
-        }
-
-        _placeLabel(ctx, text, sx, sy, dx, dy, fontPx) {
-          const w = Math.max(8, ctx.measureText(text).width);
-          const h = fontPx;
-          const pad = 2;
-          const overlaps = (rx, ry) => {
-            const x1 = rx - pad, y1 = ry - h - pad, x2 = rx + w + pad, y2 = ry + pad;
-            for (let i = 0; i < this._placedLabels.length; i++) {
-              const b = this._placedLabels[i];
-              if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) return true;
-            }
-            return false;
-          };
-
-          const baseDx = dx !== undefined ? dx : 4;
-          const baseDy = dy !== undefined ? dy : -4;
-          const candidates = [
-            { x: sx + baseDx, y: sy + baseDy },
-            { x: sx + Math.abs(baseDx) + 2, y: sy + h * 0.9 },
-            { x: sx - w - 5, y: sy - 4 },
-            { x: sx - w - 5, y: sy + h * 0.9 },
-            { x: sx - w * 0.5, y: sy - 10 },
-            { x: sx - w * 0.5, y: sy + h + 6 },
-            { x: sx + 8, y: sy - 12 },
-            { x: sx - w - 8, y: sy - 12 }
-          ];
-
-          for (const c of candidates) {
-            if (!overlaps(c.x, c.y)) {
-              this._placedLabels.push({ x1: c.x - pad, y1: c.y - h - pad, x2: c.x + w + pad, y2: c.y + pad });
-              return c;
-            }
-          }
-          if (this.scale < 1.35) return null;
-          const fb = candidates[0];
-          this._placedLabels.push({ x1: fb.x - pad, y1: fb.y - h - pad, x2: fb.x + w + pad, y2: fb.y + pad });
-          return fb;
         }
 
         setQuestionMeta(meta) {
@@ -1069,8 +1005,6 @@
                 addPt(op.x1, op.y1);
                 addPt(op.x2, op.y2);
                 if (op.tx !== undefined) addPt(op.tx, op.ty);
-                if (op.cSrcX !== undefined) addPt(op.cSrcX, op.cSrcY);
-                if (op.cDstX !== undefined) addPt(op.cDstX, op.cDstY);
               } else if (op.type === 'polyline' || op.type === 'hatch') {
                 (op.pts || []).forEach((p) => addPt(p.x, p.y));
               } else if (op.type === 'circle') {
@@ -1079,11 +1013,16 @@
               } else if (op.type === 'arc') {
                 const steps = 8;
                 for (let k = 0; k <= steps; k++) {
-                  const deg = op.startDeg + ((op.endDeg - op.startDeg) * k) / steps;
-                  addPt(op.cx + op.r * Math.cos(deg * DEG), op.cy + op.r * Math.sin(deg * DEG));
+                  const a = (op.startDeg + ((op.endDeg - op.startDeg) * k) / steps) * DEG;
+                  addPt(op.cx + op.r * Math.cos(a), op.cy + op.r * Math.sin(a));
                 }
               } else if (op.type === 'point' || op.type === 'text') {
                 addPt(op.x, op.y);
+              } else if (op.type === 'compassTransfer') {
+                addPt(op.srcX1, op.srcY1);
+                addPt(op.srcX2, op.srcY2);
+                addPt(op.dstX1, op.dstY1);
+                addPt(op.dstX2, op.dstY2);
               }
             }
           }
@@ -1091,31 +1030,29 @@
             this.bounds = { minX: -110, maxX: 110, minY: -95, maxY: 95 };
           } else {
             this.bounds = {
-              minX: minX - 18,
-              maxX: maxX + 18,
-              minY: minY - 18,
-              maxY: maxY + 20
+              minX: minX - 16,
+              maxX: maxX + 16,
+              minY: minY - 16,
+              maxY: maxY + 18
             };
           }
         }
 
         fitToScreen() {
           const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(240, rect.width || window.innerWidth);
-          const h = Math.max(180, rect.height || window.innerHeight - 140);
-          const isCompact = w < 600;
-          const topHeaderReserve = isCompact ? 46 : 76;
-          const bottomReserve = isCompact ? 44 : 38;
-          const sidePad = isCompact ? 20 : 48;
+          const w = Math.max(280, rect.width || window.innerWidth);
+          const h = Math.max(220, rect.height || window.innerHeight - 110);
+          const isMobile = w <= 768;
+          const topHeaderReserve = isMobile ? 64 : 74;
           const bw = Math.max(40, this.bounds.maxX - this.bounds.minX);
           const bh = Math.max(40, this.bounds.maxY - this.bounds.minY);
-          const sx = (w - sidePad) / bw;
-          const sy = (h - topHeaderReserve - bottomReserve) / bh;
-          this.scale = Math.max(0.35, Math.min(7.5, Math.min(sx, sy)));
+          const sx = (w - (isMobile ? 24 : 44)) / bw;
+          const sy = (h - topHeaderReserve - (isMobile ? 36 : 32)) / bh;
+          this.scale = Math.max(0.35, Math.min(8.5, Math.min(sx, sy)));
           const midX = (this.bounds.minX + this.bounds.maxX) / 2;
           const midY = (this.bounds.minY + this.bounds.maxY) / 2;
           this.panX = w / 2 - midX * this.scale;
-          this.panY = topHeaderReserve + (h - topHeaderReserve - bottomReserve) / 2 + midY * this.scale;
+          this.panY = topHeaderReserve + (h - topHeaderReserve) / 2 + midY * this.scale;
         }
 
         toScreen(wx, wy) {
@@ -1130,6 +1067,50 @@
             x: (sx - this.panX) / this.scale,
             y: (this.panY - sy) / this.scale
           };
+        }
+
+        _uiScale() {
+          return Math.max(0.62, Math.min(1.15, this.scale / 3.1));
+        }
+
+        _placeLabel(ctx, text, sx, sy, color = '#0f172a', fontPx = 11) {
+          if (!text) return;
+          ctx.save();
+          ctx.font = `bold ${fontPx.toFixed(1)}px "Segoe UI", sans-serif`;
+          const w = ctx.measureText(text).width + 4;
+          const h = fontPx + 3;
+          const candidates = [
+            { dx: 0, dy: 0 },
+            { dx: 0, dy: -h },
+            { dx: 0, dy: h },
+            { dx: -w - 4, dy: 0 },
+            { dx: 6, dy: -h * 0.7 },
+            { dx: -w - 4, dy: h * 0.7 }
+          ];
+          let chosen = candidates[0];
+          for (const c of candidates) {
+            const rx = sx + c.dx;
+            const ry = sy + c.dy - fontPx + 2;
+            const overlaps = this._placedLabels.some(
+              (b) => rx < b.x + b.w && rx + w > b.x && ry < b.y + b.h && ry + h > b.y
+            );
+            if (!overlaps) {
+              chosen = c;
+              break;
+            }
+          }
+          const fx = sx + chosen.dx;
+          const fy = sy + chosen.dy;
+          this._placedLabels.push({ x: fx, y: fy - fontPx + 2, w, h });
+
+          // Crisp cream halo so text never blurs with lines
+          ctx.strokeStyle = 'rgba(252, 249, 242, 0.92)';
+          ctx.lineWidth = 3;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(text, fx, fy);
+          ctx.fillStyle = color;
+          ctx.fillText(text, fx, fy);
+          ctx.restore();
         }
 
         _collectSnapPoints() {
@@ -1157,7 +1138,7 @@
           this.snapPoints = pts;
         }
 
-        findNearestSnap(sx, sy, maxPx = 14) {
+        findNearestSnap(sx, sy, maxPx = 16) {
           let best = null;
           let bestD = maxPx;
           for (const p of this.snapPoints) {
@@ -1172,16 +1153,15 @@
         }
 
         start() {
-          if (this._raf) cancelAnimationFrame(this._raf);
           this._lastTs = performance.now();
           const tick = (ts) => {
-            const dt = Math.min(0.1, Math.max(0.001, (ts - this._lastTs) / 1000));
-            this._lastTs = ts;
             try {
+              const dt = Math.min(0.1, Math.max(0.001, (ts - this._lastTs) / 1000));
+              this._lastTs = ts;
               this.update(dt);
               this.render();
             } catch (err) {
-              console.error('Render loop error:', err);
+              console.error('Frame render error:', err);
             }
             this._raf = requestAnimationFrame(tick);
           };
@@ -1191,13 +1171,11 @@
         update(dt) {
           if (!this.playing || this.isScrubbing || !this.steps.length) return;
           const curDur = this.stepDurs[this.stepIdx] || 1.5;
+          // Speed: 0.2125 + 15% = 0.244375
           this.stepProgress += (dt * this.speed * 0.244375) / curDur;
           if (this.stepProgress >= 1) {
             this.stepProgress = 1;
-            if (this.autoPause) {
-              this.playing = false;
-              if (this.onStepChange) this.onStepChange();
-            } else if (this.stepIdx < this.steps.length - 1) {
+            if (this.stepIdx < this.steps.length - 1) {
               this.stepIdx++;
               this.stepProgress = 0;
               this._collectSnapPoints();
@@ -1211,98 +1189,93 @@
         }
 
         _applyStrokeStyle(ctx, style) {
-          const lwScale = Math.max(0.72, Math.min(1.08, this.scale / 2.6));
+          // Continuous solid lines everywhere (no discontinuous/dashed lines)
           ctx.setLineDash([]);
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           switch (style) {
             case 'hb':
               ctx.strokeStyle = '#0f172a';
-              ctx.lineWidth = 2.15 * lwScale;
+              ctx.lineWidth = 2.05;
               break;
             case 'cut':
               ctx.strokeStyle = '#dc2626';
-              ctx.lineWidth = 2.2 * lwScale;
+              ctx.lineWidth = 2.1;
               break;
             case 'axis':
               ctx.strokeStyle = '#475569';
-              ctx.lineWidth = 1.1 * lwScale;
+              ctx.lineWidth = 1.05;
               break;
             case 'hidden':
-              ctx.strokeStyle = '#334155';
-              ctx.lineWidth = 1.25 * lwScale;
+              ctx.strokeStyle = '#475569';
+              ctx.lineWidth = 1.25;
               break;
             case 'proj':
               ctx.strokeStyle = '#94a3b8';
-              ctx.lineWidth = 0.95 * lwScale;
+              ctx.lineWidth = 0.9;
               break;
             case 'locus':
               ctx.strokeStyle = '#0284c7';
-              ctx.lineWidth = 1.05 * lwScale;
+              ctx.lineWidth = 1.0;
               break;
             case 'cyan':
               ctx.strokeStyle = '#0284c7';
-              ctx.lineWidth = 1.45 * lwScale;
+              ctx.lineWidth = 1.4;
               break;
             case 'teal':
               ctx.strokeStyle = '#0d9488';
-              ctx.lineWidth = 1.55 * lwScale;
+              ctx.lineWidth = 1.5;
               break;
             case 'coral':
               ctx.strokeStyle = '#e11d48';
-              ctx.lineWidth = 1.5 * lwScale;
+              ctx.lineWidth = 1.45;
               break;
             case 'purple':
               ctx.strokeStyle = '#7c3aed';
-              ctx.lineWidth = 1.55 * lwScale;
+              ctx.lineWidth = 1.5;
               break;
             case 'brown':
               ctx.strokeStyle = '#92400e';
-              ctx.lineWidth = 1.55 * lwScale;
+              ctx.lineWidth = 1.5;
               break;
             case 'green':
               ctx.strokeStyle = '#15803d';
-              ctx.lineWidth = 1.55 * lwScale;
+              ctx.lineWidth = 1.5;
               break;
             case '4h':
               ctx.strokeStyle = '#cbd5e1';
-              ctx.lineWidth = 0.8 * lwScale;
+              ctx.lineWidth = 0.8;
               break;
             case '2h':
             default:
               ctx.strokeStyle = '#64748b';
-              ctx.lineWidth = 1.15 * lwScale;
+              ctx.lineWidth = 1.1;
               break;
           }
         }
 
         _drawEngineerScale(ctx, sx1, sy1, sx2, sy2, progress) {
-          const sf = this._uiScale();
+          const us = this._uiScale();
           const ang = Math.atan2(sy2 - sy1, sx2 - sx1);
           const cx = sx1 + (sx2 - sx1) * progress;
           const cy = sy1 + (sy2 - sy1) * progress;
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(ang);
-          const len = 125 * sf;
-          const h = 16 * sf;
-          ctx.fillStyle = 'rgba(254, 243, 199, 0.88)';
+          const len = 120 * us;
+          const h = 15 * us;
+          ctx.fillStyle = 'rgba(254, 243, 199, 0.9)';
           ctx.strokeStyle = '#b45309';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
-          if (ctx.roundRect) {
-            ctx.roundRect(-len * 0.35, 3, len, h, 3);
-          } else {
-            ctx.rect(-len * 0.35, 3, len, h);
-          }
+          ctx.roundRect(-len * 0.35, 3, len, h, 3);
           ctx.fill();
           ctx.stroke();
 
           ctx.strokeStyle = '#78350f';
           ctx.lineWidth = 0.75;
-          const tickStep = Math.max(4, 6 * sf);
-          for (let x = -len * 0.35 + tickStep; x < len * 0.65 - 3; x += tickStep) {
-            const tickH = ((Math.round(x / tickStep) % 3) === 0) ? 6.5 * sf : 3.5 * sf;
+          for (let x = -len * 0.35 + 5; x < len * 0.65 - 4; x += 6 * us) {
+            const tickH = ((Math.round(x) % 18) === 0) ? 6 * us : 3.5 * us;
             ctx.beginPath();
             ctx.moveTo(x, 3);
             ctx.lineTo(x, 3 + tickH);
@@ -1311,41 +1284,58 @@
           ctx.restore();
         }
 
+        // Cool Indigo & Emerald Bow Compass Animation
         _drawCompass(ctx, pcx, pcy, tx, ty) {
-          const sf = this._uiScale();
+          const us = this._uiScale();
           const ang = Math.atan2(ty - pcy, tx - pcx);
           const dist = Math.hypot(tx - pcx, ty - pcy);
-          const midX = (pcx + tx) / 2 - Math.sin(ang) * Math.max(20 * sf, dist * 0.45);
-          const midY = (pcy + ty) / 2 + Math.cos(ang) * Math.max(20 * sf, dist * 0.45);
+          const arch = Math.max(24 * us, dist * 0.45);
+          const midX = (pcx + tx) / 2 - Math.sin(ang) * arch;
+          const midY = (pcy + ty) / 2 + Math.cos(ang) * arch;
+
           ctx.save();
-          ctx.strokeStyle = '#312e81';
-          ctx.lineWidth = 2.3 * sf;
+          ctx.setLineDash([]);
+          // Handle stem
+          const handleLen = 14 * us;
+          const hAng = Math.atan2(midY - (pcy + ty) / 2, midX - (pcx + tx) / 2);
+          ctx.strokeStyle = '#312E81';
+          ctx.lineWidth = 2.8 * us;
+          ctx.beginPath();
+          ctx.moveTo(midX, midY);
+          ctx.lineTo(midX + Math.cos(hAng) * handleLen, midY + Math.sin(hAng) * handleLen);
+          ctx.stroke();
+
+          // Compass legs
+          ctx.strokeStyle = '#4F46E5';
+          ctx.lineWidth = 2.2 * us;
           ctx.beginPath();
           ctx.moveTo(pcx, pcy);
           ctx.lineTo(midX, midY);
           ctx.lineTo(tx, ty);
           ctx.stroke();
 
-          ctx.fillStyle = '#10b981';
+          // Hinge joint
+          ctx.fillStyle = '#312E81';
           ctx.beginPath();
-          ctx.arc(midX, midY, 4.8 * sf, 0, Math.PI * 2);
+          ctx.arc(midX, midY, 4.5 * us, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#6366f1';
+          // Steel needle point
+          ctx.fillStyle = '#0EA5E9';
           ctx.beginPath();
-          ctx.arc(pcx, pcy, 3.1 * sf, 0, Math.PI * 2);
+          ctx.arc(pcx, pcy, 3.2 * us, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#059669';
+          // Emerald graphite lead tip
+          ctx.fillStyle = '#10B981';
           ctx.beginPath();
-          ctx.arc(tx, ty, 2.9 * sf, 0, Math.PI * 2);
+          ctx.arc(tx, ty, 3.2 * us, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
         _drawHatch(ctx, pts, angleDeg = 45, spacing = 2.8, t = 1) {
           if (!pts || pts.length < 3 || t <= 0) return;
-          const safeSpacing = Math.max(0.8, Number(spacing) || 2.8);
           const rad = angleDeg * DEG;
           const cos = Math.cos(rad);
           const sin = Math.sin(rad);
@@ -1360,6 +1350,7 @@
 
           const totalSpan = maxU - minU;
           if (!Number.isFinite(totalSpan) || totalSpan < 0.2) return;
+          const safeSpacing = Math.max(1.2, spacing);
           const limitU = minU + totalSpan * Math.min(1, t);
 
           ctx.save();
@@ -1368,7 +1359,7 @@
           ctx.setLineDash([]);
 
           let guard = 0;
-          for (let u = minU + safeSpacing * 0.6; u <= limitU && guard < 400; u += safeSpacing, guard++) {
+          for (let u = minU + safeSpacing * 0.6; u <= limitU && guard < 240; u += safeSpacing, guard++) {
             const vs = [];
             for (let i = 0; i < rotPts.length; i++) {
               const a = rotPts[i];
@@ -1398,6 +1389,7 @@
         _renderOp(ctx, op, t, isCurrentStep) {
           const frac = Math.max(0, Math.min(1, t));
           if (frac <= 0) return;
+          const us = this._uiScale();
 
           switch (op.type) {
             case 'line': {
@@ -1418,14 +1410,9 @@
               }
 
               if (op.label && frac >= 0.85) {
-                const sf = this._uiScale();
-                ctx.save();
-                ctx.font = `bold ${Math.max(9, 11.5 * sf).toFixed(1)}px "Segoe UI", sans-serif`;
-                ctx.fillStyle = op.style === 'cut' ? '#dc2626' : '#0f172a';
-                const lx = op.labelPos === 'start' ? s1.x - 14 * sf : s2.x + 5 * sf;
-                const ly = op.labelPos === 'start' ? s1.y + 4 : s2.y + 4;
-                ctx.fillText(op.label, lx, ly);
-                ctx.restore();
+                const lx = op.labelPos === 'start' ? s1.x - 12 * us : s2.x + 5 * us;
+                const ly = op.labelPos === 'start' ? s1.y + 4 * us : s2.y + 4 * us;
+                this._placeLabel(ctx, op.label, lx, ly, op.style === 'cut' ? '#dc2626' : '#0f172a', 11 * us);
               }
               break;
             }
@@ -1491,6 +1478,63 @@
               break;
             }
 
+            case 'compassTransfer': {
+              // 3-phase Bow Compass transfer: (1) measure source distance -> (2) carry to destination -> (3) swing mark arc
+              const sp1 = this.toScreen(op.srcX1, op.srcY1);
+              const sp2 = this.toScreen(op.srcX2, op.srcY2);
+              const dp1 = this.toScreen(op.dstX1, op.dstY1);
+              const dp2 = this.toScreen(op.dstX2, op.dstY2);
+
+              if (isCurrentStep && frac < 0.98) {
+                if (frac < 0.34) {
+                  const p = frac / 0.34;
+                  const lx = sp1.x + (sp2.x - sp1.x) * p;
+                  const ly = sp1.y + (sp2.y - sp1.y) * p;
+                  ctx.save();
+                  ctx.strokeStyle = '#6366f1';
+                  ctx.lineWidth = 1.4;
+                  ctx.beginPath();
+                  ctx.moveTo(sp1.x, sp1.y);
+                  ctx.lineTo(lx, ly);
+                  ctx.stroke();
+                  ctx.restore();
+                  this._drawCompass(ctx, sp1.x, sp1.y, lx, ly);
+                } else if (frac < 0.68) {
+                  const p = (frac - 0.34) / 0.34;
+                  const nx = sp1.x + (dp1.x - sp1.x) * p;
+                  const ny = sp1.y + (dp1.y - sp1.y) * p;
+                  const lx = sp2.x + (dp2.x - sp2.x) * p;
+                  const ly = sp2.y + (dp2.y - sp2.y) * p;
+                  this._drawCompass(ctx, nx, ny, lx, ly);
+                } else {
+                  const p = (frac - 0.68) / 0.32;
+                  const rad = Math.max(0.5, Math.hypot(dp2.x - dp1.x, dp2.y - dp1.y));
+                  const baseAng = Math.atan2(dp2.y - dp1.y, dp2.x - dp1.x);
+                  const sweep = 0.24;
+                  const curAng = baseAng - sweep * 0.5 + sweep * p;
+                  ctx.save();
+                  ctx.strokeStyle = '#10b981';
+                  ctx.lineWidth = 1.5;
+                  ctx.beginPath();
+                  ctx.arc(dp1.x, dp1.y, rad, baseAng - sweep * 0.5, curAng, false);
+                  ctx.stroke();
+                  ctx.restore();
+                  this._drawCompass(ctx, dp1.x, dp1.y, dp1.x + rad * Math.cos(curAng), dp1.y + rad * Math.sin(curAng));
+                }
+              } else if (frac >= 0.68) {
+                const rad = Math.max(0.5, Math.hypot(dp2.x - dp1.x, dp2.y - dp1.y));
+                const baseAng = Math.atan2(dp2.y - dp1.y, dp2.x - dp1.x);
+                ctx.save();
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.arc(dp1.x, dp1.y, rad, baseAng - 0.12, baseAng + 0.12, false);
+                ctx.stroke();
+                ctx.restore();
+              }
+              break;
+            }
+
             case 'hatch': {
               this._drawHatch(ctx, op.pts, op.angleDeg || 45, op.spacing || 2.8, frac);
               break;
@@ -1498,50 +1542,39 @@
 
             case 'point': {
               const s = this.toScreen(op.x, op.y);
-              const sf = this._uiScale();
-              const dotR = Math.max(1.3, (op.r || 2.5) * sf) * Math.min(1.15, frac * 1.35);
               ctx.save();
               ctx.fillStyle = op.color || '#0f172a';
               ctx.beginPath();
-              ctx.arc(s.x, s.y, dotR, 0, Math.PI * 2);
+              ctx.arc(s.x, s.y, (op.r || 2.3) * us * Math.min(1.2, frac * 1.4), 0, Math.PI * 2);
               ctx.fill();
-              if (op.label) {
-                const fontPx = Math.max(8, Math.min(12, 11.2 * sf));
-                ctx.font = `bold ${fontPx.toFixed(1)}px "Segoe UI", sans-serif`;
-                const dx = (op.dx !== undefined ? op.dx : 4) * sf;
-                const dy = (op.dy !== undefined ? op.dy : -4) * sf;
-                const pos = this._placeLabel(ctx, op.label, s.x, s.y, dx, dy, fontPx);
-                if (pos) {
-                  ctx.lineWidth = 2.4;
-                  ctx.strokeStyle = 'rgba(252, 249, 242, 0.85)';
-                  ctx.strokeText(op.label, pos.x, pos.y);
-                  ctx.fillStyle = op.color || '#0f172a';
-                  ctx.fillText(op.label, pos.x, pos.y);
-                }
-              }
               ctx.restore();
+              if (op.label) {
+                const dx = (op.dx !== undefined ? op.dx : 4) * us;
+                const dy = (op.dy !== undefined ? op.dy : -4) * us;
+                this._placeLabel(ctx, op.label, s.x + dx, s.y + dy, op.color || '#0f172a', 10.8 * us);
+              }
               break;
             }
 
             case 'text': {
               const s = this.toScreen(op.x, op.y);
-              const sf = this._uiScale();
-              const fontPx = Math.max(8, Math.min(13, (op.size || 11.5) * sf));
-              ctx.save();
-              ctx.translate(s.x, s.y);
-              if (op.angleDeg) ctx.rotate(-op.angleDeg * DEG);
-              ctx.font = `${op.bold ? 'bold ' : ''}${fontPx.toFixed(1)}px "Segoe UI", sans-serif`;
-              ctx.fillStyle = op.color || '#1e293b';
-              ctx.textAlign = op.align || 'left';
-              ctx.textBaseline = op.baseline || 'alphabetic';
-              ctx.fillText(op.text || '', 0, 0);
-              ctx.restore();
+              if (op.angleDeg) {
+                ctx.save();
+                ctx.translate(s.x, s.y);
+                ctx.rotate(-op.angleDeg * DEG);
+                ctx.font = `${op.bold ? 'bold ' : ''}${((op.size || 11) * us).toFixed(1)}px "Segoe UI", sans-serif`;
+                ctx.fillStyle = op.color || '#1e293b';
+                ctx.textAlign = op.align || 'left';
+                ctx.fillText(op.text || '', 0, 0);
+                ctx.restore();
+              } else {
+                this._placeLabel(ctx, op.text || '', s.x, s.y, op.color || '#1e293b', (op.size || 10.8) * us);
+              }
               break;
             }
 
             case 'dim': {
               if (!this.showDims) break;
-              const sf = this._uiScale();
               const s1 = this.toScreen(op.x1, op.y1);
               const s2 = this.toScreen(op.x2, op.y2);
               const ang = Math.atan2(s2.y - s1.y, s2.x - s1.x);
@@ -1551,62 +1584,55 @@
               const d1x = s1.x + nx * off, d1y = s1.y + ny * off;
               const d2x = s2.x + nx * off, d2y = s2.y + ny * off;
               ctx.save();
+              ctx.setLineDash([]);
               ctx.strokeStyle = '#64748b';
               ctx.lineWidth = 0.85;
-              ctx.setLineDash([]);
               ctx.beginPath();
               ctx.moveTo(s1.x, s1.y); ctx.lineTo(d1x, d1y);
               ctx.moveTo(s2.x, s2.y); ctx.lineTo(d2x, d2y);
               ctx.moveTo(d1x, d1y); ctx.lineTo(d2x, d2y);
               ctx.stroke();
 
-              const arrL = 6 * sf;
+              const arrSz = 6 * us;
               const drawArr = (ax, ay, dir) => {
                 ctx.fillStyle = '#475569';
                 ctx.beginPath();
                 ctx.moveTo(ax, ay);
-                ctx.lineTo(ax - Math.cos(dir - 0.32) * arrL, ay - Math.sin(dir - 0.32) * arrL);
-                ctx.lineTo(ax - Math.cos(dir + 0.32) * arrL, ay - Math.sin(dir + 0.32) * arrL);
+                ctx.lineTo(ax - Math.cos(dir - 0.32) * arrSz, ay - Math.sin(dir - 0.32) * arrSz);
+                ctx.lineTo(ax - Math.cos(dir + 0.32) * arrSz, ay - Math.sin(dir + 0.32) * arrSz);
                 ctx.closePath();
                 ctx.fill();
               };
               drawArr(d1x, d1y, ang + Math.PI);
               drawArr(d2x, d2y, ang);
-
-              ctx.font = `bold ${Math.max(8, 10.5 * sf).toFixed(1)}px "Segoe UI", sans-serif`;
-              ctx.fillStyle = '#334155';
-              ctx.textAlign = 'center';
-              ctx.fillText(op.text || '', (d1x + d2x) / 2 + nx * 6 * sf, (d1y + d2y) / 2 + ny * 6 * sf);
               ctx.restore();
+
+              this._placeLabel(ctx, op.text || '', (d1x + d2x) / 2 + nx * 6 * us, (d1y + d2y) / 2 + ny * 6 * us, '#334155', 10 * us);
               break;
             }
 
             case 'protractor': {
               if (!isCurrentStep && frac >= 1) break;
-              const sf = this._uiScale();
               const c = this.toScreen(op.cx, op.cy);
-              const r = (op.r || 18) * this.scale;
+              const r = Math.max(0.1, (Number(op.r) || 18) * this.scale);
               const bRad = -op.baseDeg * DEG;
               const tRad = -op.targetDeg * DEG;
               const curRad = bRad + (tRad - bRad) * frac;
-              const anticlockwise = tRad < bRad;
               ctx.save();
-              ctx.fillStyle = 'rgba(251, 123, 82, 0.16)';
-              ctx.strokeStyle = '#e35252';
-              ctx.lineWidth = 1.2;
               ctx.setLineDash([]);
+              ctx.fillStyle = 'rgba(252, 158, 66, 0.16)';
+              ctx.strokeStyle = '#e35252';
+              ctx.lineWidth = 1.1;
               ctx.beginPath();
               ctx.moveTo(c.x, c.y);
-              ctx.arc(c.x, c.y, r, bRad, curRad, anticlockwise);
+              ctx.arc(c.x, c.y, r, bRad, curRad, tRad < bRad);
               ctx.closePath();
               ctx.fill();
               ctx.stroke();
-
-              ctx.font = `bold ${Math.max(8.5, 11 * sf).toFixed(1)}px "Segoe UI", sans-serif`;
-              ctx.fillStyle = '#b91c1c';
-              const mid = (bRad + curRad) / 2;
-              ctx.fillText(op.label || '', c.x + (r + 10 * sf) * Math.cos(mid), c.y + (r + 10 * sf) * Math.sin(mid));
               ctx.restore();
+
+              const mid = (bRad + curRad) / 2;
+              this._placeLabel(ctx, op.label || '', c.x + (r + 10 * us) * Math.cos(mid), c.y + (r + 10 * us) * Math.sin(mid), '#b91c1c', 10.5 * us);
               break;
             }
 
@@ -1614,8 +1640,7 @@
               const s1 = this.toScreen(op.x1, op.y1);
               const s2 = this.toScreen(op.x2, op.y2);
               const st = this.toScreen(op.tx, op.ty);
-              const hasCompass = (op.cSrcX !== undefined && op.cDstX !== undefined);
-              const rayFrac = Math.min(1, frac / (hasCompass ? 0.35 : 0.72));
+              const rayFrac = Math.min(1, frac / 0.72);
               const cx = s1.x + (s2.x - s1.x) * rayFrac;
               const cy = s1.y + (s2.y - s1.y) * rayFrac;
 
@@ -1623,9 +1648,9 @@
                 const g1 = this.toScreen(op.guideX1, op.guideY1);
                 const g2 = this.toScreen(op.guideX2, op.guideY2);
                 ctx.save();
-                ctx.strokeStyle = '#06b6d4';
-                ctx.lineWidth = 1.5;
                 ctx.setLineDash([]);
+                ctx.strokeStyle = '#0ea5e9';
+                ctx.lineWidth = 1.5;
                 ctx.beginPath();
                 ctx.moveTo(g1.x, g1.y);
                 ctx.lineTo(g2.x, g2.y);
@@ -1634,116 +1659,53 @@
               }
 
               ctx.save();
-              ctx.strokeStyle = isCurrentStep ? '#0284c7' : '#94a3b8';
-              ctx.lineWidth = isCurrentStep ? 1.3 : 0.9;
               ctx.setLineDash([]);
+              ctx.strokeStyle = isCurrentStep ? '#0284c7' : '#94a3b8';
+              ctx.lineWidth = isCurrentStep ? 1.25 : 0.85;
               ctx.beginPath();
               ctx.moveTo(s1.x, s1.y);
               ctx.lineTo(cx, cy);
               ctx.stroke();
               ctx.restore();
 
-              if (isCurrentStep && !hasCompass && rayFrac < 1) {
+              if (isCurrentStep && rayFrac < 1) {
                 this._drawEngineerScale(ctx, s1.x, s1.y, s2.x, s2.y, rayFrac);
               }
 
-              // Animated Bow Compass Distance Transfer (Measure -> Carry -> Swing Mark Arc)
-              if (hasCompass && frac > 0.25) {
-                const cSrc = this.toScreen(op.cSrcX, op.cSrcY);
-                const cTip = this.toScreen(op.cTipX, op.cTipY);
-                const cDst = this.toScreen(op.cDstX, op.cDstY);
-                const rPx = Math.hypot(cTip.x - cSrc.x, cTip.y - cSrc.y);
-                const markAng = Math.atan2(st.y - cDst.y, st.x - cDst.x);
-
-                if (rPx > 2) {
-                  const arcProg = frac <= 0.70 ? 0 : Math.min(1, (frac - 0.70) / 0.30);
-                  if (arcProg > 0) {
-                    const span = 0.32;
-                    const aStart = markAng - span * 0.6;
-                    const aCur = aStart + span * arcProg;
-                    ctx.save();
-                    ctx.strokeStyle = '#10b981';
-                    ctx.lineWidth = 1.5;
-                    ctx.setLineDash([]);
-                    ctx.beginPath();
-                    ctx.arc(cDst.x, cDst.y, rPx, aStart, aCur, false);
-                    ctx.stroke();
-                    ctx.restore();
-                  }
-
-                  if (isCurrentStep && frac < 0.99) {
-                    if (frac <= 0.48) {
-                      const k = (frac - 0.25) / 0.23;
-                      const tx = cSrc.x + (cTip.x - cSrc.x) * k;
-                      const ty = cSrc.y + (cTip.y - cSrc.y) * k;
-                      ctx.save();
-                      ctx.strokeStyle = '#6366f1';
-                      ctx.lineWidth = 1.3;
-                      ctx.setLineDash([]);
-                      ctx.beginPath();
-                      ctx.moveTo(cSrc.x, cSrc.y);
-                      ctx.lineTo(tx, ty);
-                      ctx.stroke();
-                      ctx.restore();
-                      this._drawCompass(ctx, cSrc.x, cSrc.y, tx, ty);
-                    } else if (frac <= 0.70) {
-                      const k = (frac - 0.48) / 0.22;
-                      const srcAng = Math.atan2(cTip.y - cSrc.y, cTip.x - cSrc.x);
-                      const dstStartAng = markAng - 0.32 * 0.6;
-                      const curAng = srcAng + (dstStartAng - srcAng) * k;
-                      const px = cSrc.x + (cDst.x - cSrc.x) * k;
-                      const py = cSrc.y + (cDst.y - cSrc.y) * k;
-                      this._drawCompass(ctx, px, py, px + rPx * Math.cos(curAng), py + rPx * Math.sin(curAng));
-                    } else {
-                      const span = 0.32;
-                      const aCur = (markAng - span * 0.6) + span * arcProg;
-                      this._drawCompass(ctx, cDst.x, cDst.y, cDst.x + rPx * Math.cos(aCur), cDst.y + rPx * Math.sin(aCur));
-                    }
-                  }
-                }
-              }
-
-              const stopThreshold = hasCompass ? 0.84 : 0.65;
-              if (frac >= stopThreshold) {
-                const sf = this._uiScale();
-                const pulse = 1 + 0.22 * Math.sin(performance.now() * 0.01);
+              if (frac >= 0.65) {
+                const pulse = 1 + 0.2 * Math.sin(performance.now() * 0.01);
                 ctx.save();
                 ctx.setLineDash([]);
                 if (isCurrentStep) {
-                  ctx.strokeStyle = '#e11d48';
-                  ctx.lineWidth = Math.max(1.3, 2 * sf);
+                  ctx.strokeStyle = '#e35252';
+                  ctx.lineWidth = 1.8;
                   ctx.beginPath();
-                  ctx.arc(st.x, st.y, 7.5 * sf * pulse, 0, Math.PI * 2);
+                  ctx.arc(st.x, st.y, 7 * us * pulse, 0, Math.PI * 2);
                   ctx.stroke();
 
-                  ctx.strokeStyle = '#06b6d4';
-                  ctx.lineWidth = Math.max(1, 1.35 * sf);
-                  const ch = 10.5 * sf;
+                  ctx.strokeStyle = '#0ea5e9';
+                  ctx.lineWidth = 1.25;
                   ctx.beginPath();
-                  ctx.moveTo(st.x - ch, st.y); ctx.lineTo(st.x + ch, st.y);
-                  ctx.moveTo(st.x, st.y - ch); ctx.lineTo(st.x, st.y + ch);
+                  ctx.moveTo(st.x - 10 * us, st.y); ctx.lineTo(st.x + 10 * us, st.y);
+                  ctx.moveTo(st.x, st.y - 10 * us); ctx.lineTo(st.x, st.y + 10 * us);
                   ctx.stroke();
 
-                  if (op.tag) {
-                    const tagFont = Math.max(8.5, 10 * sf);
-                    ctx.font = `bold ${tagFont.toFixed(1)}px "Segoe UI", sans-serif`;
-                    const pillW = ctx.measureText(op.tag).width + 12;
-                    const pillH = tagFont + 6;
-                    ctx.fillStyle = '#be123c';
+                  if (op.tag && this.scale >= 1.8) {
+                    const fontSz = 9.5 * us;
+                    ctx.font = `bold ${fontSz.toFixed(1)}px "Segoe UI", sans-serif`;
+                    const pillW = ctx.measureText(op.tag).width + 12 * us;
+                    const pillH = 14 * us;
+                    ctx.fillStyle = '#e35252';
                     ctx.beginPath();
-                    if (ctx.roundRect) {
-                      ctx.roundRect(st.x + 8 * sf, st.y - pillH - 2, pillW, pillH, 4);
-                    } else {
-                      ctx.rect(st.x + 8 * sf, st.y - pillH - 2, pillW, pillH);
-                    }
+                    ctx.roundRect(st.x + 8 * us, st.y - 15 * us, pillW, pillH, 4);
                     ctx.fill();
                     ctx.fillStyle = '#fff';
-                    ctx.fillText(op.tag, st.x + 8 * sf + 6, st.y - 5);
+                    ctx.fillText(op.tag, st.x + 14 * us, st.y - 5 * us);
                   }
                 }
-                ctx.fillStyle = '#be123c';
+                ctx.fillStyle = '#e35252';
                 ctx.beginPath();
-                ctx.arc(st.x, st.y, Math.max(1.6, 2.9 * sf), 0, Math.PI * 2);
+                ctx.arc(st.x, st.y, 2.7 * us, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
               }
@@ -1754,12 +1716,11 @@
 
         render() {
           const ctx = this.ctx;
-          if (!ctx) return;
-          const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+          const dpr = window.devicePixelRatio || 1;
           const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(240, rect.width || window.innerWidth);
-          const h = Math.max(180, rect.height || window.innerHeight - 140);
-          const isCompact = w < 600;
+          const w = Math.max(280, rect.width || window.innerWidth);
+          const h = Math.max(200, rect.height || window.innerHeight - 110);
+          const isMobile = w <= 768;
 
           if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
             this.canvas.width = Math.round(w * dpr);
@@ -1780,7 +1741,6 @@
           if (gridStep >= 12) {
             ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
             ctx.lineWidth = 0.7;
-            ctx.setLineDash([]);
             const startX = ((this.panX % gridStep) + gridStep) % gridStep;
             const startY = ((this.panY % gridStep) + gridStep) % gridStep;
             ctx.beginPath();
@@ -1797,9 +1757,8 @@
 
           // Outer drawing sheet border
           ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([]);
-          ctx.strokeRect(8, 8, w - 16, h - 16);
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(6, 6, w - 12, h - 12);
 
           // Render completed steps + current active step
           const maxIdx = Math.min(this.stepIdx, this.steps.length - 1);
@@ -1822,13 +1781,12 @@
             }
           }
 
-          // Render Measure Tool Overlay
+          // Measure Tool Overlay
           if (this.measurePts.length > 0) {
             ctx.save();
             ctx.strokeStyle = '#e35252';
             ctx.fillStyle = '#e35252';
             ctx.lineWidth = 1.8;
-            ctx.setLineDash([]);
             const scrPts = this.measurePts.map((p) => this.toScreen(p.x, p.y));
             ctx.beginPath();
             scrPts.forEach((sp, idx) => {
@@ -1860,54 +1818,49 @@
             ctx.save();
             ctx.strokeStyle = '#e35252';
             ctx.lineWidth = 1.6;
-            ctx.setLineDash([]);
             ctx.strokeRect(sp.x - 5, sp.y - 5, 10, 10);
             ctx.restore();
           }
 
           // Top Question Statement Banner
           const qText = `${this.questionMeta.code}${this.questionMeta.badge ? ' (' + this.questionMeta.badge + ')' : ''}: ${this.questionMeta.question}`;
-          const bannerH = isCompact ? 38 : 56;
+          const bannerH = isMobile ? 48 : 54;
           ctx.save();
           ctx.fillStyle = 'rgba(252, 249, 242, 0.96)';
-          ctx.fillRect(10, 10, w - 20, bannerH);
+          ctx.fillRect(8, 8, w - 16, bannerH);
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1;
-          ctx.setLineDash([]);
           ctx.beginPath();
-          ctx.moveTo(10, 10 + bannerH);
-          ctx.lineTo(w - 10, 10 + bannerH);
+          ctx.moveTo(8, 8 + bannerH);
+          ctx.lineTo(w - 8, 8 + bannerH);
           ctx.stroke();
 
-          ctx.font = `bold ${isCompact ? '10px' : '11.5px'} "Segoe UI", sans-serif`;
+          ctx.font = `bold ${isMobile ? '10.2px' : '11.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#0f172a';
-          const maxLines = isCompact ? 2 : 3;
-          const lineStep = isCompact ? 13 : 15;
-          const lines = wrapTextLines(ctx, qText, w - 32).slice(0, maxLines);
+          const lines = wrapTextLines(ctx, qText, w - 28).slice(0, 3);
           lines.forEach((ln, idx) => {
-            ctx.fillText(ln, 16, (isCompact ? 23 : 26) + idx * lineStep);
+            ctx.fillText(ln, 14, (isMobile ? 21 : 24) + idx * (isMobile ? 13 : 15));
           });
           ctx.restore();
 
           // Bottom-Right TRUE SHAPE & Title Block
-          const boxW = isCompact ? Math.min(188, w * 0.52) : Math.min(265, w * 0.34);
-          const boxH = isCompact ? 32 : 44;
+          const boxW = isMobile ? Math.min(205, w * 0.52) : Math.min(265, w * 0.34);
+          const boxH = isMobile ? 36 : 42;
           const bx = w - boxW - 12;
           const by = h - boxH - 12;
           ctx.save();
           ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
           ctx.strokeStyle = '#64748b';
           ctx.lineWidth = 1.1;
-          ctx.setLineDash([]);
           ctx.fillRect(bx, by, boxW, boxH);
           ctx.strokeRect(bx, by, boxW, boxH);
 
-          ctx.font = `bold ${isCompact ? '9px' : '10.5px'} "Segoe UI", sans-serif`;
+          ctx.font = `bold ${isMobile ? '9.5px' : '10.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#e35252';
-          ctx.fillText(`TRUE SHAPE: ${this.questionMeta.trueShape}`, bx + 7, by + (isCompact ? 13 : 17), boxW - 14);
-          ctx.font = `600 ${isCompact ? '8.5px' : '10px'} "Segoe UI", sans-serif`;
+          ctx.fillText(`TRUE SHAPE: ${this.questionMeta.trueShape}`, bx + 7, by + (isMobile ? 14 : 16));
+          ctx.font = `600 ${isMobile ? '8.5px' : '9.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#475569';
-          ctx.fillText(isCompact ? 'ALL DIMS IN MM · 1ST ANGLE' : 'ALL DIMENSIONS IN MM · 1ST ANGLE PROJECTION', bx + 7, by + (isCompact ? 26 : 33), boxW - 14);
+          ctx.fillText('ALL DIMENSIONS IN MM · 1ST ANGLE', bx + 7, by + (isMobile ? 28 : 31));
           ctx.restore();
 
           ctx.restore();
@@ -1949,7 +1902,7 @@
           {
             phase: 'Step 1',
             title: 'Draw XY & Top View Square at 30° to VP',
-            just: 'Draw the reference line XY (VP above, HP below). Construct the 30 mm square base (a-b-c-d) below XY with edge a-b inclined at 30° to VP using the Protractor.',
+            just: 'Draw reference line XY (VP above, HP below). Construct the 30 mm square base (a-b-c-d) below XY with edge a-b inclined at 30° to VP using the Protractor.',
             ops: [
               { type: 'line', x1: -115, y1: 0, x2: 95, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
               { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
@@ -1986,7 +1939,7 @@
           {
             phase: 'Step 3',
             title: 'Draw Cutting Plane V.T. at 40° Bisecting Axis',
-            just: 'Locate the axis midpoint 30 mm above XY and draw the cutting plane trace V.T. inclined at 40° to HP. Mark section points 1\', 2\', 3\', 4\' on the vertical edges.',
+            just: 'Locate the axis midpoint 30 mm above XY and draw cutting plane trace V.T. inclined at 40° to HP. Mark section points 1\', 2\', 3\', 4\' on the vertical edges.',
             ops: [
               { type: 'protractor', cx: cx, cy: 30, r: 16, baseDeg: 0, targetDeg: 40, label: '40°', dur: 0.55 },
               { type: 'line', x1: cx - 34, y1: 30 - 34 * tanA, x2: cx + 34, y2: 30 + 34 * tanA, style: 'cut', label: 'V.T.', dur: 0.6 },
@@ -2010,21 +1963,26 @@
           },
           {
             phase: 'Step 5',
-            title: 'Project Auxiliary True Shape on X1Y1 || V.T.',
-            just: 'Draw auxiliary reference line X1Y1 parallel to V.T. Project perpendicular rays from 1\', 2\', 3\', 4\' and transfer the respective Top View depths below XY via Bow Compass onto X1Y1 to obtain the true shape.',
+            title: 'Project Auxiliary True Shape on X1Y1 || V.T. (Bow Compass Transfer)',
+            just: 'Draw auxiliary reference line X1Y1 parallel to V.T., project perpendicular rays from 1\', 2\', 3\', 4\', and transfer the respective Top View depths below XY onto X1Y1 via Bow Compass.',
             ops: [
               { type: 'line', x1: ox - 10 * Math.cos(cutAng * DEG), y1: oy - 10 * Math.sin(cutAng * DEG), x2: ox + 65 * Math.cos(cutAng * DEG), y2: oy + 65 * Math.sin(cutAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
               { type: 'text', x: ox - 14 * Math.cos(cutAng * DEG), y: oy - 14 * Math.sin(cutAng * DEG), text: 'X1', bold: true, dur: 0.2 },
+              ...auxPts.map((ap, i) => ({
+                type: 'compassTransfer',
+                srcX1: verts[i].x, srcY1: 0,
+                srcX2: verts[i].x, srcY2: verts[i].y,
+                dstX1: ap.bx, dstY1: ap.by,
+                dstX2: ap.x, dstY2: ap.y,
+                dur: 0.42
+              })),
               ...auxPts.map((ap, i) => ({
                 type: 'locusStop',
                 x1: cutsFV[i].x, y1: cutsFV[i].y,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                cSrcX: verts[i].x, cSrcY: 0,
-                cTipX: verts[i].x, cTipY: verts[i].y,
-                cDstX: ap.bx, cDstY: ap.by,
                 tag: `${i + 1}₁`,
-                dur: 0.55
+                dur: 0.35
               })),
               { type: 'polyline', pts: auxPoly, closed: true, style: 'hb', dur: 0.5 },
               { type: 'hatch', pts: auxPoly, angleDeg: 45, spacing: 2.4, dur: 0.7 }
@@ -2139,7 +2097,7 @@
           {
             phase: 'Step 3',
             title: 'Draw Cutting Plane H.T. at 30° to VP Bisecting Axis',
-            just: 'Draw the vertical section plane trace H.T. inclined at 30° to XY through the axis midpoint. It cuts both end faces (1,2 on left; 6,7 on right) and longitudinal edges a(3), d(4), b(5).',
+            just: 'Draw vertical section plane trace H.T. inclined at 30° to XY through the axis midpoint. It cuts both end faces (1,2 on left; 6,7 on right) and longitudinal edges a(3), d(4), b(5).',
             ops: [
               { type: 'protractor', cx: xMid, cy: yMid, r: 15, baseDeg: 0, targetDeg: -30, label: '30°', dur: 0.5 },
               { type: 'line', x1: xL - 8, y1: yMid + 38 * tan30, x2: xR + 8, y2: yMid - 38 * tan30, style: 'cut', label: 'H.T.', dur: 0.55 },
@@ -2180,7 +2138,7 @@
           },
           {
             phase: 'Step 5',
-            title: 'Project Auxiliary True Shape on X1Y1 || H.T.',
+            title: 'Project Auxiliary True Shape on X1Y1 || H.T. (Bow Compass Transfer)',
             just: 'Draw X1Y1 parallel to H.T., project perpendicular rays from the section points, and transfer their Front View heights above XY via Bow Compass to obtain the 7-sided True Shape.',
             ops: [
               { type: 'line', x1: ox, y1: oy, x2: ox + 75 * Math.cos(htAng * DEG), y2: oy + 75 * Math.sin(htAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
@@ -2188,15 +2146,23 @@
               ...auxPts.map((ap, i) => {
                 const c = tvCuts[fvOrder[i]];
                 return {
+                  type: 'compassTransfer',
+                  srcX1: c.x, srcY1: 0,
+                  srcX2: c.x, srcY2: c.h,
+                  dstX1: ap.bx, dstY1: ap.by,
+                  dstX2: ap.x, dstY2: ap.y,
+                  dur: 0.35
+                };
+              }),
+              ...auxPts.map((ap, i) => {
+                const c = tvCuts[fvOrder[i]];
+                return {
                   type: 'locusStop',
                   x1: c.x, y1: c.y,
                   x2: ap.x, y2: ap.y,
                   tx: ap.x, ty: ap.y,
-                  cSrcX: c.x, cSrcY: 0,
-                  cTipX: c.x, cTipY: c.h,
-                  cDstX: ap.bx, cDstY: ap.by,
                   tag: ap.lbl,
-                  dur: 0.5
+                  dur: 0.32
                 };
               }),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.5 },
@@ -2293,21 +2259,26 @@
           },
           {
             phase: 'Step 5',
-            title: 'Project Auxiliary True Shape on X1Y1 || V.T.',
-            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-5\', and transfer Top View depths below XY via Bow Compass onto X1Y1 to plot and hatch the pentagonal True Shape.',
+            title: 'Project Auxiliary True Shape on X1Y1 || V.T. (Bow Compass Transfer)',
+            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-5\', and transfer Top View depths below XY onto X1Y1 via Bow Compass to plot and hatch the pentagonal True Shape.',
             ops: [
               { type: 'line', x1: ox - 8, y1: oy - 8, x2: ox + 58, y2: oy + 58, style: 'hb', label: 'Y1', dur: 0.45 },
               { type: 'text', x: ox - 14, y: oy - 12, text: 'X1', bold: true, dur: 0.2 },
+              ...auxPts.map((ap, i) => ({
+                type: 'compassTransfer',
+                srcX1: cuts[i].tx, srcY1: 0,
+                srcX2: cuts[i].tx, srcY2: cuts[i].ty,
+                dstX1: ap.bx, dstY1: ap.by,
+                dstX2: ap.x, dstY2: ap.y,
+                dur: 0.35
+              })),
               ...auxPts.map((ap, i) => ({
                 type: 'locusStop',
                 x1: cuts[i].fx, y1: cuts[i].fy,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                cSrcX: cuts[i].tx, cSrcY: 0,
-                cTipX: cuts[i].tx, cTipY: cuts[i].ty,
-                cDstX: ap.bx, cDstY: ap.by,
                 tag: ap.lbl,
-                dur: 0.5
+                dur: 0.32
               })),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.5 },
               { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
@@ -2563,7 +2534,7 @@
           {
             phase: 'Step 4',
             title: 'Hatch Sectional Top View & Project Sectional Side View',
-            just: 'Hatch the full circular Top View at 45°. Use the 45° mitre line on X2Y2 to project the circular/elliptical Sectional Side View.',
+            just: 'Hatch the full circular Top View at 45°. Use the 45° mitre line on X2Y2 to project the elliptical Sectional Side View.',
             ops: [
               { type: 'hatch', pts, angleDeg: 45, spacing: 2.4, dur: 0.65 },
               { type: 'line', x1: x2y2, y1: -65, x2: x2y2, y2: 68, style: 'hb', label: 'X2', dur: 0.3 },
@@ -2578,20 +2549,28 @@
           {
             phase: 'Step 5',
             title: 'Project Auxiliary True Shape (Ellipse 56.6 × 40 mm)',
-            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-12\', and transfer Top View depths below XY via Bow Compass onto X1Y1 to construct and hatch the true elliptical section.',
+            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-12\', and transfer Top View depths below XY onto X1Y1 via Bow Compass to construct and hatch the true elliptical section.',
             ops: [
               { type: 'line', x1: ox, y1: oy, x2: ox + 56, y2: oy + 56, style: 'hb', label: 'Y1', dur: 0.4 },
               { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
+              ...auxPts.filter((_, i) => i % 2 === 0).map((ap, k) => {
+                const idx = k * 2;
+                return {
+                  type: 'compassTransfer',
+                  srcX1: cuts[idx].tvX, srcY1: 0,
+                  srcX2: cuts[idx].tvX, srcY2: cuts[idx].tvY,
+                  dstX1: ap.bx, dstY1: ap.by,
+                  dstX2: ap.x, dstY2: ap.y,
+                  dur: 0.32
+                };
+              }),
               ...auxPts.map((ap, i) => ({
                 type: 'locusStop',
                 x1: cuts[i].x, y1: cuts[i].y,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                cSrcX: cuts[i].tvX, cSrcY: 0,
-                cTipX: cuts[i].tvX, cTipY: cuts[i].tvY,
-                cDstX: ap.bx, cDstY: ap.by,
                 tag: i % 2 === 0 ? `${i + 1}₁` : '',
-                dur: 0.35
+                dur: 0.25
               })),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.55 },
               { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
@@ -2609,8 +2588,6 @@
           cPts.push({
             x: xc1 + r * Math.cos(deg * DEG),
             y: cy1 + r * Math.sin(deg * DEG),
-            dx: r * Math.cos(deg * DEG),
-            dy: r * Math.sin(deg * DEG),
             idx: i + 1
           });
         }
@@ -2749,8 +2726,8 @@
           },
           {
             phase: 'Step 8',
-            title: 'Draw End-Face Chords (p3\'-p5\' & p11\'-p9\')',
-            just: 'Draw the vertical cut chords on the left end (y = 30 & 10 mm) and right end (y = 30 & 10 mm) and label all 10 section vertices on the Front View.',
+            title: 'Mark End-Face Chords (p3\'-p5\' & p11\'-p9\') on Left & Right Faces',
+            just: 'Draw the vertical cut chords on the left circular face (p3\'-p5\' between y = 30 and 10) and right circular face (p11\'-p9\' between y = 30 and 10), and label all 10 section vertices.',
             ops: [
               { type: 'line', x1: xL, y1: h35, x2: xL, y2: h911, style: 'hb', dur: 0.35 },
               { type: 'line', x1: xR, y1: h35, x2: xR, y2: h911, style: 'hb', dur: 0.35 },
@@ -2778,19 +2755,24 @@
           },
           {
             phase: 'Step 11',
-            title: 'Project Perpendicular Rays & Transfer Heights via Bow Compass',
-            just: 'Project 90° rays from H.T. across X1Y1, measure each Front View height above XY with the Bow Compass, and swing the arc onto X1Y1 to plot p1₁–p12₁.',
+            title: 'Transfer Front View Heights via Bow Compass & Plot p1₁–p12₁',
+            just: 'Measure each section point\'s height above XY in the Front View with the Bow Compass, carry it across to X1Y1, and swing the arc onto its perpendicular projector.',
             ops: [
+              ...auxLoop.map((ap, i) => ({
+                type: 'compassTransfer',
+                srcX1: fvLoop[i].x, srcY1: 0,
+                srcX2: fvLoop[i].x, srcY2: fvLoop[i].y,
+                dstX1: ap.bx, dstY1: ap.by,
+                dstX2: ap.x, dstY2: ap.y,
+                dur: 0.38
+              })),
               ...auxLoop.map((ap, i) => ({
                 type: 'locusStop',
                 x1: fvLoop[i].tvX, y1: fvLoop[i].tvY,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                cSrcX: fvLoop[i].x, cSrcY: 0,
-                cTipX: fvLoop[i].x, cTipY: fvLoop[i].y,
-                cDstX: ap.bx, cDstY: ap.by,
                 tag: ap.lbl,
-                dur: 0.55
+                dur: 0.28
               }))
             ]
           },
@@ -2843,7 +2825,6 @@
         });
 
         const r410 = Math.abs(secPts[3].tx - cx);
-
         const x2y2 = 18, svCenter = x2y2 + (-cy);
         const svPts = secPts.map((s) => ({ x: x2y2 + (-s.ty), y: s.fy }));
 
@@ -2926,21 +2907,29 @@
           },
           {
             phase: 'Step 6',
-            title: 'Project Auxiliary True Shape (Ellipse) on X1Y1 || V.T.',
+            title: 'Project Auxiliary True Shape (Ellipse) via Bow Compass',
             just: 'Draw X1Y1 parallel to V.T., project perpendiculars from p1\'-p12\', and transfer Top View depths below XY via Bow Compass to construct and hatch the true elliptical section.',
             ops: [
               { type: 'line', x1: ox, y1: oy, x2: ox + 52, y2: oy + 52, style: 'hb', label: 'Y1', dur: 0.4 },
               { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
+              ...auxPts.filter((_, i) => i % 2 === 0).map((ap, k) => {
+                const idx = k * 2;
+                return {
+                  type: 'compassTransfer',
+                  srcX1: secPts[idx].tx, srcY1: 0,
+                  srcX2: secPts[idx].tx, srcY2: secPts[idx].ty,
+                  dstX1: ap.bx, dstY1: ap.by,
+                  dstX2: ap.x, dstY2: ap.y,
+                  dur: 0.3
+                };
+              }),
               ...auxPts.map((ap, i) => ({
                 type: 'locusStop',
                 x1: secPts[i].fx, y1: secPts[i].fy,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                cSrcX: secPts[i].tx, cSrcY: 0,
-                cTipX: secPts[i].tx, cTipY: secPts[i].ty,
-                cDstX: ap.bx, cDstY: ap.by,
                 tag: i % 2 === 0 ? `p${i + 1}₁` : '',
-                dur: 0.35
+                dur: 0.25
               })),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.55 },
               { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.2, dur: 0.7 }
@@ -2952,7 +2941,7 @@
       // S6-Q8: Cone (Ø50 x 60 mm, resting on generator on HP, cut by H.T. 6 mm in front of axis -> Rectangular Hyperbola)
       function buildS6ConeHyperbola() {
         const dia = 50, r = 25, h = 60;
-        const slant = Math.hypot(r, h);
+        const slant = Math.hypot(r, h); // 65 mm
         const xc1 = -74, cy1 = -34;
 
         const c1 = [];
@@ -3022,8 +3011,8 @@
           lbl: i === 0 ? 'a₁' : (i === hypFV.length - 1 ? 'b₁' : pt.auxLbl)
         }));
 
-        const angO1 = Math.atan2(y1_2 - oy2, x1_2 - ox2) * RAD;
-        const ang71 = Math.atan2(y1_2 - y7_2, x1_2 - x7_2) * RAD;
+        const angFromO = Math.atan2(y1_2 - oy2, x1_2 - ox2) * RAD;
+        const angFrom7 = Math.atan2(y1_2 - y7_2, x1_2 - x7_2) * RAD;
 
         return [
           {
@@ -3058,14 +3047,14 @@
           },
           {
             phase: 'Step 3',
-            title: 'Stage 2: Lay Generator o\'7\' on XY & Mark 1\' with Short Compass Arcs',
-            just: 'Lay true slant length o\'7\' (65 mm) along XY. Swing two short intersecting Compass marks at 1\' (R = 65 mm from o\' and R = 50 mm from 7\') to form the tilted triangle.',
+            title: 'Stage 2: Lay Generator o\'7\' on XY & Intersect Tiny Arcs at 1\'',
+            just: 'Lay true slant length o\'7\' (65 mm) along XY. Swing only two short intersecting Bow Compass arcs right at 1\' (R = 65 mm from o\' and R = 50 mm from 7\') to locate 1\' and form the Stage 2 triangle.',
             ops: [
               { type: 'line', x1: ox2, y1: oy2, x2: x7_2, y2: y7_2, style: 'hb', dur: 0.45 },
               { type: 'point', x: ox2, y: oy2, label: "o'", dx: -10, dy: -5, dur: 0.2 },
               { type: 'point', x: x7_2, y: y7_2, label: "7'", dx: 4, dy: -5, dur: 0.2 },
-              { type: 'arc', cx: ox2, cy: oy2, r: slant, startDeg: angO1 - 3, endDeg: angO1 + 3, style: 'cyan', dur: 0.45 },
-              { type: 'arc', cx: x7_2, cy: y7_2, r: dia, startDeg: ang71 - 3, endDeg: ang71 + 3, style: 'cyan', dur: 0.45 },
+              { type: 'arc', cx: ox2, cy: oy2, r: slant, startDeg: angFromO - 3, endDeg: angFromO + 3, style: 'cyan', dur: 0.45 },
+              { type: 'arc', cx: x7_2, cy: y7_2, r: dia, startDeg: angFrom7 - 3, endDeg: angFrom7 + 3, style: 'cyan', dur: 0.45 },
               { type: 'point', x: x1_2, y: y1_2, label: "1'", dx: -10, dy: -5, dur: 0.25 },
               { type: 'polyline', pts: [
                 { x: ox2, y: oy2 }, { x: x7_2, y: y7_2 }, { x: x1_2, y: y1_2 }
@@ -3140,7 +3129,7 @@
           {
             phase: 'Step 7',
             title: 'Draw Cutting Plane H.T. (6 mm in Front of Axis)',
-            just: 'Draw the vertical cutting plane trace H.T. parallel to XY at 6 mm in front of the axis. It enters the base rim at a, cuts generators o-2 to o-6 at p2, p3, p4, p5, p6, and exits the base at b.',
+            just: 'Draw vertical cutting plane trace H.T. parallel to XY at 6 mm in front of the axis. It enters the base rim at a, cuts generators o-2 to o-6 at p2, p3, p4, p5, p6, and exits the base at b.',
             ops: [
               { type: 'line', x1: ox2 - 4, y1: yHT, x2: x7_2 + 8, y2: yHT, style: 'cut', label: 'H.T.', dur: 0.5 },
               { type: 'dim', x1: x7_2 + 4, y1: cy1, x2: x7_2 + 4, y2: yHT, offset: 4, text: '6', dur: 0.35 },
@@ -3194,15 +3183,20 @@
               { type: 'line', x1: ox2 - 4, y1: yX1Y1, x2: x7_2 + 8, y2: yX1Y1, style: 'hb', label: 'Y1', dur: 0.4 },
               { type: 'text', x: ox2 - 8, y: yX1Y1 + 2, text: 'X1', bold: true, align: 'right', dur: 0.15 },
               ...hypAux.map((ap, i) => ({
+                type: 'compassTransfer',
+                srcX1: hypFV[i].fx, srcY1: 0,
+                srcX2: hypFV[i].fx, srcY2: hypFV[i].fy,
+                dstX1: ap.x, dstY1: yX1Y1,
+                dstX2: ap.x, dstY2: ap.y,
+                dur: 0.34
+              })),
+              ...hypAux.map((ap, i) => ({
                 type: 'locusStop',
                 x1: hypFV[i].tx, y1: hypFV[i].ty,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                cSrcX: hypFV[i].fx, cSrcY: 0,
-                cTipX: hypFV[i].fx, cTipY: hypFV[i].fy,
-                cDstX: ap.x, cDstY: yX1Y1,
                 tag: ap.lbl,
-                dur: 0.45
+                dur: 0.28
               }))
             ]
           },
@@ -3353,7 +3347,6 @@
         ];
       }
 
-      // S7-Q3: Square Prism (35 x 65 mm, faces at 45° to VP, pierced by 20 mm square hole with faces at 45° to HP)
       function buildS7SquarePrismHole() {
         const side = 35, h = 65, cx = -74, cy = -38;
         const base = regularPolygon(cx, cy, side, 4, 0);
@@ -3465,7 +3458,6 @@
         ];
       }
 
-      // Helper for Sheet 7 Pyramids (Pentagonal & Hexagonal)
       function buildS7PyramidDev({ n, side, h, rotDeg, cutAng, cutH, labels }) {
         const cx = -74, cy = -36;
         const base = regularPolygon(cx, cy, side, n, rotDeg);
@@ -3473,7 +3465,7 @@
         const L = Math.hypot(R, h);
         const tanA = Math.tan(cutAng * DEG);
 
-        const alphaDeg = 2 * Math.asin(side / (2 * L)) * RAD;
+        const alphaDeg = 2 * Math.asin(Math.min(0.99, side / (2 * L))) * RAD;
         const startDeg = -75;
         const oxDev = 36, oyDev = 68;
 
@@ -3484,7 +3476,8 @@
         for (let k = 0; k <= n; k++) {
           const idx = (startIdx + k) % n;
           const v = base[idx];
-          const t = (cutH + (v.x - cx) * tanA) / (h - (cx - v.x) * tanA);
+          const denom = h - (cx - v.x) * tanA;
+          const t = Math.abs(denom) < 1e-4 ? 0.5 : (cutH + (v.x - cx) * tanA) / denom;
           const fx = v.x + t * (cx - v.x);
           const fy = t * h;
           const trueCutDist = (1 - t) * L;
@@ -3548,7 +3541,7 @@
           {
             phase: 'Step 4',
             title: `Cut Pyramid with V.T. at ${cutAng}° & Project True Cut Distances`,
-            just: `Draw cutting plane V.T. at ${cutAng}° to HP across the Front View, project each cut point horizontally onto the true-length slant edge (cx + R, 0)-(cx, h), and darken the retained frustum.`,
+            just: `Draw cutting plane V.T. at ${cutAng}° to HP across the Front View and project each cut point horizontally onto the true-length slant edge.`,
             ops: [
               { type: 'protractor', cx, cy: cutH, r: 14, baseDeg: 0, targetDeg: cutAng, label: `${cutAng}°`, dur: 0.45 },
               { type: 'line', x1: cx - R - 6, y1: cutH - (R + 6) * tanA, x2: cx + R + 6, y2: cutH + (R + 6) * tanA, style: 'cut', label: 'V.T.', dur: 0.5 },
@@ -3571,21 +3564,26 @@
           },
           {
             phase: 'Step 5',
-            title: 'Swing True Cut Radii onto Sector Edges via Bow Compass',
-            just: 'With Bow Compass centered at apex O, measure each true cut distance from the true-length slant edge and swing the arc onto its matching radial fold line in the development.',
+            title: 'Swing True Cut Radii via Bow Compass with Locus-Stop Indicators',
+            just: 'With Bow Compass centered at apex O, swing each true cut distance from the true-length slant edge onto its matching radial fold line in the development, stopping at each animated bullseye.',
             ops: [
+              ...radialCols.map((c) => ({
+                type: 'compassTransfer',
+                srcX1: cx, srcY1: h,
+                srcX2: cx + (1 - c.t) * R, srcY2: c.fy,
+                dstX1: oxDev, dstY1: oyDev,
+                dstX2: c.cutX, dstY2: c.cutY,
+                dur: 0.35
+              })),
               ...radialCols.map((c) => ({
                 type: 'locusStop',
                 x1: oxDev, y1: oyDev,
                 x2: c.cutX, y2: c.cutY,
                 tx: c.cutX, ty: c.cutY,
-                cSrcX: cx, cSrcY: h,
-                cTipX: cx + (1 - c.t) * R, cTipY: c.fy,
-                cDstX: oxDev, cDstY: oyDev,
                 guideX1: oxDev, guideY1: oyDev,
                 guideX2: c.rimX, guideY2: c.rimY,
                 tag: `STOP @ O-${c.lbl.toUpperCase()}`,
-                dur: 0.5
+                dur: 0.32
               }))
             ]
           },
@@ -4063,21 +4061,26 @@
           },
           {
             phase: 'Step 5',
-            title: 'Swing True Radii onto Radial Generators via Bow Compass',
-            just: 'Measure each true cut distance from apex o\' along extreme generator o\'5\' with the Bow Compass and swing the arc onto its matching radial generator in the development.',
+            title: 'Swing True Radii via Bow Compass with Locus-Stop Indicators',
+            just: 'Transfer each true cut distance from apex O onto its matching radial generator in the sector development via Bow Compass, stopping at each animated bullseye.',
             ops: [
+              ...activeCuts.map((g) => ({
+                type: 'compassTransfer',
+                srcX1: cx, srcY1: h,
+                srcX2: cx + g.tApex * r, srcY2: g.fy,
+                dstX1: oxDev, dstY1: oyDev,
+                dstX2: g.cutX, dstY2: g.cutY,
+                dur: 0.34
+              })),
               ...activeCuts.map((g) => ({
                 type: 'locusStop',
                 x1: oxDev, y1: oyDev,
                 x2: g.cutX, y2: g.cutY,
                 tx: g.cutX, ty: g.cutY,
-                cSrcX: cx, cSrcY: h,
-                cTipX: cx + g.tApex * r, cTipY: g.fy,
-                cDstX: oxDev, cDstY: oyDev,
                 guideX1: oxDev, guideY1: oyDev,
                 guideX2: g.rimX, guideY2: g.rimY,
                 tag: `STOP @ Gen ${g.idx}`,
-                dur: 0.45
+                dur: 0.3
               }))
             ]
           },
@@ -4098,6 +4101,7 @@
          QUESTION REGISTRY (Sheet 6: Q1–Q8, Sheet 7: Q1–Q10)
          ============================================================================ */
       const QUESTIONS = [
+        // SHEET 6
         {
           id: 'S6-Q1',
           sheet: 6,
@@ -4272,11 +4276,14 @@
       /* ============================================================================
          UI & APPLICATION INITIALIZATION
          ============================================================================ */
-      function initApp() {
-        if (window.__gcettsStudioInit) return;
-        window.__gcettsStudioInit = true;
+      let initialized = false;
 
+      function initApp() {
+        if (initialized) return;
         const canvas = document.getElementById('sheetCanvas');
+        if (!canvas) return;
+        initialized = true;
+
         const canvasWrap = document.getElementById('canvasWrap');
         const sheetTabs = document.getElementById('sheetTabs');
         const questionSelect = document.getElementById('questionSelect');
@@ -4291,8 +4298,10 @@
         const zoomFitBtn = document.getElementById('zoomFitBtn');
         const zoomInBtn = document.getElementById('zoomInBtn');
         const centerViewBtn = document.getElementById('centerViewBtn');
-        const floatingCenterBtn = document.getElementById('floatingCenterBtn');
-        const dimsToggleBtn = document.getElementById('dimsToggleBtn');
+        const fabCenterBtn = document.getElementById('fabCenterBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const fabFullscreenBtn = document.getElementById('fabFullscreenBtn');
+        const toggleDimsBtn = document.getElementById('toggleDimsBtn');
         const measureBtn = document.getElementById('measureBtn');
         const measureHud = document.getElementById('measureHud');
         const measureReadout = document.getElementById('measureReadout');
@@ -4307,24 +4316,15 @@
         const customCancelBtn = document.getElementById('customCancelBtn');
         const customApplyBtn = document.getElementById('customApplyBtn');
 
-        if (!canvas) return;
         const engine = new DraftingEngine(canvas);
         let activeSheet = 6;
         let activeQuestion = QUESTIONS[0];
         let measureMode = false;
 
+        // Auto-collapse Details drawer on narrow mobile screens so drawing opens in full view
         if (window.innerWidth <= 768) {
           detailsDrawer.classList.add('collapsed');
           drawerToggleBtn.classList.remove('active');
-        }
-
-        function centerDrawingView(silent = false) {
-          if (window.innerWidth <= 768 && !detailsDrawer.classList.contains('collapsed')) {
-            detailsDrawer.classList.add('collapsed');
-            drawerToggleBtn.classList.remove('active');
-          }
-          engine.fitToScreen();
-          if (!silent) showToast('Centered on main drawing sheet');
         }
 
         function populateQuestionSelect(sheetNum) {
@@ -4402,6 +4402,73 @@
           syncUI();
         }
 
+        function centerDrawingView() {
+          if (window.innerWidth <= 768 && !detailsDrawer.classList.contains('collapsed')) {
+            detailsDrawer.classList.add('collapsed');
+            drawerToggleBtn.classList.remove('active');
+          }
+          engine.fitToScreen();
+          showToast('Centered main drawing on screen');
+        }
+
+        centerViewBtn.addEventListener('click', centerDrawingView);
+        fabCenterBtn.addEventListener('click', centerDrawingView);
+
+        // Full Screen Toggle (Native Fullscreen API + CSS Fullscreen fallback for mobile/iOS/iFrames)
+        function updateFullscreenLabels() {
+          const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('is-fullscreen'));
+          const label = isFs ? '✕ Exit Full' : '⛶ Full Screen';
+          fullscreenBtn.textContent = label;
+          fabFullscreenBtn.textContent = label;
+          fullscreenBtn.classList.toggle('active', isFs);
+          setTimeout(() => engine.fitToScreen(), 50);
+        }
+
+        function toggleFullScreen() {
+          const docEl = document.documentElement;
+          const nativeFs = document.fullscreenElement || document.webkitFullscreenElement;
+          const cssFs = document.body.classList.contains('is-fullscreen');
+
+          if (nativeFs || cssFs) {
+            document.body.classList.remove('is-fullscreen');
+            if (nativeFs) {
+              const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+              if (exitFn) exitFn.call(document).catch(() => {});
+            }
+            updateFullscreenLabels();
+            showToast('Exited full screen');
+          } else {
+            if (window.innerWidth <= 768) {
+              detailsDrawer.classList.add('collapsed');
+              drawerToggleBtn.classList.remove('active');
+            }
+            document.body.classList.add('is-fullscreen');
+            const reqFn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+            if (reqFn) {
+              reqFn.call(docEl).catch(() => {});
+            }
+            updateFullscreenLabels();
+            showToast('Full screen active');
+          }
+        }
+
+        fullscreenBtn.addEventListener('click', toggleFullScreen);
+        fabFullscreenBtn.addEventListener('click', toggleFullScreen);
+        document.addEventListener('fullscreenchange', () => {
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            document.body.classList.remove('is-fullscreen');
+          }
+          updateFullscreenLabels();
+        });
+
+        // Dimension Lines Toggle
+        toggleDimsBtn.addEventListener('click', () => {
+          engine.showDims = !engine.showDims;
+          toggleDimsBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
+          toggleDimsBtn.classList.toggle('active', engine.showDims);
+          showToast(engine.showDims ? 'Dimension lines visible' : 'Dimension lines hidden');
+        });
+
         engine.onProgress = (u) => {
           if (!engine.isScrubbing) {
             stepSlider.value = String(Math.round(u * 1000));
@@ -4416,13 +4483,6 @@
         engine.onStepChange = () => {
           syncUI();
         };
-
-        dimsToggleBtn.addEventListener('click', () => {
-          engine.showDims = !engine.showDims;
-          dimsToggleBtn.classList.toggle('active', engine.showDims);
-          dimsToggleBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
-          showToast(engine.showDims ? 'Dimension lines shown' : 'Dimension lines hidden');
-        });
 
         sheetTabs.querySelectorAll('.sheet-tab').forEach((tab) => {
           tab.addEventListener('click', () => {
@@ -4503,28 +4563,14 @@
         });
 
         zoomInBtn.addEventListener('click', () => {
-          const rect = canvas.getBoundingClientRect();
-          const cx = rect.width / 2;
-          const cy = rect.height / 2;
-          const before = engine.toWorld(cx, cy);
-          engine.scale = Math.min(12, engine.scale * 1.25);
-          const after = engine.toScreen(before.x, before.y);
-          engine.panX += cx - after.x;
-          engine.panY += cy - after.y;
+          engine.scale = Math.min(12, engine.scale * 1.22);
         });
         zoomOutBtn.addEventListener('click', () => {
-          const rect = canvas.getBoundingClientRect();
-          const cx = rect.width / 2;
-          const cy = rect.height / 2;
-          const before = engine.toWorld(cx, cy);
-          engine.scale = Math.max(0.35, engine.scale / 1.25);
-          const after = engine.toScreen(before.x, before.y);
-          engine.panX += cx - after.x;
-          engine.panY += cy - after.y;
+          engine.scale = Math.max(0.35, engine.scale / 1.22);
         });
-        zoomFitBtn.addEventListener('click', () => centerDrawingView(true));
-        centerViewBtn.addEventListener('click', () => centerDrawingView(false));
-        floatingCenterBtn.addEventListener('click', () => centerDrawingView(false));
+        zoomFitBtn.addEventListener('click', () => {
+          engine.fitToScreen();
+        });
 
         canvasWrap.addEventListener('wheel', (e) => {
           e.preventDefault();
@@ -4539,18 +4585,19 @@
           engine.panY += sy - after.y;
         }, { passive: false });
 
-        // Multi-touch Pinch-to-Zoom & Single-Finger / Mouse Pan via Pointer Events
+        // Multi-touch Pinch-to-Zoom + Pan + Measure Pointer Events
         const activePointers = new Map();
+        let lastPinchDist = null;
+        let lastPinchMid = null;
         let dragging = false;
         let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0;
-        let pinchStartDist = 0, pinchStartScale = 1, pinchWorldMid = null;
 
         function updateMeasureReadout() {
           const pts = engine.measurePts;
           if (pts.length === 0) {
-            measureReadout.textContent = 'Click points on sheet to measure (mm / °)';
+            measureReadout.textContent = 'Tap/click points on sheet to measure (mm / °)';
           } else if (pts.length === 1) {
-            measureReadout.textContent = `P1 (${pts[0].x.toFixed(1)}, ${pts[0].y.toFixed(1)}) — click next point`;
+            measureReadout.textContent = `P1 (${pts[0].x.toFixed(1)}, ${pts[0].y.toFixed(1)}) — tap next`;
           } else {
             let total = 0;
             for (let i = 1; i < pts.length; i++) {
@@ -4569,17 +4616,14 @@
               const m1 = Math.hypot(v1x, v1y), m2 = Math.hypot(v2x, v2y);
               if (m1 > 0.01 && m2 > 0.01) {
                 const cosA = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
-                angTxt = ` · Angle: ${(Math.acos(cosA) * RAD).toFixed(1)}°`;
+                angTxt = ` · ${(Math.acos(cosA) * RAD).toFixed(1)}°`;
               }
             }
-            measureReadout.textContent = `Segment: ${seg.toFixed(1)} mm · Total: ${total.toFixed(1)} mm${angTxt}`;
+            measureReadout.textContent = `Seg: ${seg.toFixed(1)} mm · Total: ${total.toFixed(1)} mm${angTxt}`;
           }
         }
 
         canvas.addEventListener('pointerdown', (e) => {
-          if (canvas.setPointerCapture) {
-            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-          }
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
@@ -4588,14 +4632,13 @@
           if (activePointers.size === 2) {
             dragging = false;
             const [p1, p2] = Array.from(activePointers.values());
-            pinchStartDist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-            pinchStartScale = engine.scale;
-            pinchWorldMid = engine.toWorld((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+            lastPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            lastPinchMid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
             return;
           }
 
-          if (measureMode && activePointers.size === 1) {
-            const snap = engine.findNearestSnap(sx, sy, 16);
+          if (measureMode) {
+            const snap = engine.findNearestSnap(sx, sy, 18);
             const pt = snap ? { x: snap.x, y: snap.y } : engine.toWorld(sx, sy);
             engine.measurePts.push(pt);
             updateMeasureReadout();
@@ -4603,13 +4646,13 @@
           }
 
           dragging = true;
-          dragStartX = sx;
-          dragStartY = sy;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
           startPanX = engine.panX;
           startPanY = engine.panY;
         });
 
-        canvas.addEventListener('pointermove', (e) => {
+        window.addEventListener('pointermove', (e) => {
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
@@ -4618,52 +4661,50 @@
             activePointers.set(e.pointerId, { x: sx, y: sy });
           }
 
-          if (activePointers.size === 2 && pinchWorldMid && pinchStartDist > 0) {
+          if (activePointers.size === 2) {
             const [p1, p2] = Array.from(activePointers.values());
-            const curDist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
-            const midX = (p1.x + p2.x) / 2;
-            const midY = (p1.y + p2.y) / 2;
-            engine.scale = Math.max(0.35, Math.min(12, pinchStartScale * (curDist / pinchStartDist)));
-            const after = engine.toScreen(pinchWorldMid.x, pinchWorldMid.y);
-            engine.panX += midX - after.x;
-            engine.panY += midY - after.y;
+            const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+            if (lastPinchDist && lastPinchDist > 5 && dist > 5) {
+              const before = engine.toWorld(mid.x, mid.y);
+              const factor = dist / lastPinchDist;
+              engine.scale = Math.max(0.35, Math.min(12, engine.scale * factor));
+              const after = engine.toScreen(before.x, before.y);
+              engine.panX += mid.x - after.x;
+              engine.panY += mid.y - after.y;
+            }
+            if (lastPinchMid) {
+              engine.panX += mid.x - lastPinchMid.x;
+              engine.panY += mid.y - lastPinchMid.y;
+            }
+            lastPinchDist = dist;
+            lastPinchMid = mid;
             return;
           }
 
           if (measureMode) {
-            engine.hoverSnap = engine.findNearestSnap(sx, sy, 16);
+            engine.hoverSnap = engine.findNearestSnap(sx, sy, 18);
           } else {
             engine.hoverSnap = null;
           }
 
-          if (!dragging || activePointers.size !== 1) return;
-          engine.panX = startPanX + (sx - dragStartX);
-          engine.panY = startPanY + (sy - dragStartY);
+          if (!dragging) return;
+          engine.panX = startPanX + (e.clientX - dragStartX);
+          engine.panY = startPanY + (e.clientY - dragStartY);
         });
 
-        function handlePointerEnd(e) {
+        const clearPointer = (e) => {
           activePointers.delete(e.pointerId);
           if (activePointers.size < 2) {
-            pinchWorldMid = null;
-            pinchStartDist = 0;
+            lastPinchDist = null;
+            lastPinchMid = null;
           }
-          if (activePointers.size === 1) {
-            const [rem] = Array.from(activePointers.values());
-            dragging = !measureMode;
-            dragStartX = rem.x;
-            dragStartY = rem.y;
-            startPanX = engine.panX;
-            startPanY = engine.panY;
-          } else {
+          if (activePointers.size === 0) {
             dragging = false;
           }
-        }
-
-        canvas.addEventListener('pointerup', handlePointerEnd);
-        canvas.addEventListener('pointercancel', handlePointerEnd);
-        window.addEventListener('pointerup', () => {
-          if (activePointers.size === 0) dragging = false;
-        });
+        };
+        window.addEventListener('pointerup', clearPointer);
+        window.addEventListener('pointercancel', clearPointer);
 
         measureBtn.addEventListener('click', () => {
           measureMode = !measureMode;
@@ -4766,18 +4807,15 @@
           }
         });
 
-        window.addEventListener('resize', () => {
-          engine.fitToScreen();
-        });
-
         if (typeof ResizeObserver !== 'undefined') {
           const ro = new ResizeObserver(() => engine.fitToScreen());
           ro.observe(canvasWrap);
         }
+        window.addEventListener('resize', () => engine.fitToScreen());
 
         loadQuestion(QUESTIONS[0]);
         engine.start();
-        requestAnimationFrame(() => engine.fitToScreen());
+        setTimeout(() => engine.fitToScreen(), 60);
       }
 
       if (document.readyState === 'loading') {
