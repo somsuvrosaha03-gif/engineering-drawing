@@ -526,6 +526,24 @@
       padding: 6px 9px;
       font-size: 12.5px;
     }
+
+    /* Mobile sheet navigation */
+    @media (max-width: 700px) {
+      .topbar { padding: 6px 8px; gap: 6px; }
+      .brand { font-size: 12px; }
+      .nav-controls { width: 100%; gap: 6px; }
+      .sheet-tabs { flex: 1; }
+      .sheet-tab { flex: 1; padding: 7px 5px; font-size: 10px; }
+      .q-select { min-width: 0; max-width: 100%; flex: 1; }
+      .btn { min-height: 36px; padding: 7px 10px; }
+      .transport-bar, .transport-row { gap: 6px; }
+      .transport-right { width: 100%; justify-content: flex-end; }
+      .speed-group { margin-right: auto; }
+      .canvas-wrap { touch-action: none; }
+      .mobile-nav-btn { display: inline-flex !important; }
+    }
+    .mobile-nav-btn { display: none; }
+
   </style>
 </head>
 <body>
@@ -547,7 +565,6 @@
       </div>
 
       <div class="tool-group">
-        <button id="dimsToggleBtn" class="btn active" title="Show or hide dimension lines on sheet">📐 Hide Dims</button>
         <button id="measureBtn" class="btn" title="Measure distance & angles on sheet">📏 Measure</button>
         <button id="customBtn" class="btn" title="Create custom section problem">+ Custom</button>
         <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ Export PNG</button>
@@ -623,6 +640,7 @@
 
           <button id="zoomOutBtn" class="btn" title="Zoom Out">−</button>
           <button id="zoomFitBtn" class="btn" title="Fit Sheet to Screen">Fit</button>
+          <button id="focusDrawingBtn" class="btn mobile-nav-btn" title="Center the current drawing">Find drawing</button>
           <button id="zoomInBtn" class="btn" title="Zoom In">+</button>
         </div>
       </div>
@@ -794,7 +812,6 @@
           this.scale = 3.2;
           this.bounds = { minX: -120, maxX: 120, minY: -100, maxY: 110 };
           this.questionMeta = { code: 'S6-Q1', title: '', question: '', trueShape: '', badge: '' };
-          this.showDims = true;
           this.snapPoints = [];
           this.measurePts = [];
           this.hoverSnap = null;
@@ -918,6 +935,36 @@
           const midY = (this.bounds.minY + this.bounds.maxY) / 2;
           this.panX = w / 2 - midX * this.scale;
           this.panY = topHeaderReserve + (h - topHeaderReserve) / 2 + midY * this.scale;
+        }
+
+        focusCurrentStep() {
+          const ops = (this.steps[this.stepIdx] && this.steps[this.stepIdx].ops) || [];
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          const add = (x, y) => {
+            if (Number.isFinite(x) && Number.isFinite(y)) {
+              minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+            }
+          };
+          for (const op of ops) {
+            if (['line', 'dim', 'locusStop'].includes(op.type)) {
+              add(op.x1, op.y1); add(op.x2, op.y2);
+              if (op.tx !== undefined) add(op.tx, op.ty);
+            } else if (['polyline', 'hatch'].includes(op.type)) {
+              (op.pts || []).forEach(p => add(p.x, p.y));
+            } else if (op.type === 'circle' || op.type === 'arc') {
+              add(op.cx - op.r, op.cy - op.r); add(op.cx + op.r, op.cy + op.r);
+            } else if (op.type === 'point' || op.type === 'text') add(op.x, op.y);
+          }
+          if (!Number.isFinite(minX)) { this.fitToScreen(); return; }
+          const rect = this.canvas.getBoundingClientRect();
+          const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+          const pad = Math.min(90, Math.max(34, Math.min(w, h) * 0.10));
+          const bw = Math.max(24, maxX - minX), bh = Math.max(24, maxY - minY);
+          this.scale = Math.max(1.2, Math.min(10, (w - pad * 2) / bw, (h - pad * 2) / bh));
+          const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+          this.panX = w / 2 - cx * this.scale;
+          this.panY = h / 2 + cy * this.scale;
         }
 
         toScreen(wx, wy) {
@@ -1317,7 +1364,6 @@
             }
 
             case 'dim': {
-              if (!this.showDims) break;
               const s1 = this.toScreen(op.x1, op.y1);
               const s2 = this.toScreen(op.x2, op.y2);
               const ang = Math.atan2(s2.y - s1.y, s2.x - s1.x);
@@ -4059,7 +4105,7 @@
         const zoomOutBtn = document.getElementById('zoomOutBtn');
         const zoomFitBtn = document.getElementById('zoomFitBtn');
         const zoomInBtn = document.getElementById('zoomInBtn');
-        const dimsToggleBtn = document.getElementById('dimsToggleBtn');
+        const focusDrawingBtn = document.getElementById('focusDrawingBtn');
         const measureBtn = document.getElementById('measureBtn');
         const measureHud = document.getElementById('measureHud');
         const measureReadout = document.getElementById('measureReadout');
@@ -4252,6 +4298,7 @@
         zoomFitBtn.addEventListener('click', () => {
           engine.fitToScreen();
         });
+        focusDrawingBtn.addEventListener('click', () => engine.focusCurrentStep());
 
         canvasWrap.addEventListener('wheel', (e) => {
           e.preventDefault();
@@ -4300,7 +4347,25 @@
           }
         }
 
+        const activePointers = new Map();
+        let pinchStartDistance = 0, pinchStartScale = 1, pinchWorldAnchor = null, pinchCenter = null;
+        const pointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
         canvas.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') {
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (activePointers.size === 2) {
+              dragging = false;
+              const pts = [...activePointers.values()];
+              pinchStartDistance = pointerDistance(pts[0], pts[1]);
+              pinchStartScale = engine.scale;
+              const rect = canvas.getBoundingClientRect();
+              pinchCenter = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
+              pinchWorldAnchor = engine.toWorld(pinchCenter.x, pinchCenter.y);
+              e.preventDefault();
+              return;
+            }
+          }
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
@@ -4319,6 +4384,21 @@
         });
 
         window.addEventListener('pointermove', (e) => {
+          if (activePointers.has(e.pointerId)) {
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (activePointers.size >= 2) {
+              const pts = [...activePointers.values()];
+              const dist = pointerDistance(pts[0], pts[1]);
+              const rect = canvas.getBoundingClientRect();
+              const center = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
+              engine.scale = Math.max(1, Math.min(14, pinchStartScale * (dist / Math.max(1, pinchStartDistance))));
+              const anchored = engine.toScreen(pinchWorldAnchor.x, pinchWorldAnchor.y);
+              engine.panX += center.x - anchored.x;
+              engine.panY += center.y - anchored.y;
+              pinchCenter = center;
+              return;
+            }
+          }
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
@@ -4332,15 +4412,13 @@
           engine.panY = startPanY + (e.clientY - dragStartY);
         });
 
-        window.addEventListener('pointerup', () => {
+        const finishPointer = (e) => {
+          if (activePointers.has(e.pointerId)) activePointers.delete(e.pointerId);
+          if (activePointers.size < 2) pinchStartDistance = 0;
           dragging = false;
-        });
-
-        dimsToggleBtn.addEventListener('click', () => {
-          engine.showDims = !engine.showDims;
-          dimsToggleBtn.classList.toggle('active', engine.showDims);
-          dimsToggleBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
-        });
+        };
+        window.addEventListener('pointerup', finishPointer);
+        window.addEventListener('pointercancel', finishPointer);
 
         measureBtn.addEventListener('click', () => {
           measureMode = !measureMode;
