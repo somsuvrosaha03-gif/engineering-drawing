@@ -2,23 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>GCETTS Engineering Drawing Studio — Sheet 6 & Sheet 7</title>
   <style>
     :root {
       --bg-app: #1c0f0e;
-      --bg-panel: #2b1614;
-      --bg-panel-alt: #381c19;
-      --border-panel: #592c26;
+      --bg-panel: #2b1615;
+      --bg-panel-alt: #381c1a;
+      --border-panel: #6b302a;
       --text-main: #fff8ee;
       --text-muted: #ffd38b;
       --accent: #fc9e42;
       --accent-strong: #e35252;
       --accent-warm: #fb7b52;
-      --success: #ffd38b;
+      --accent-coral: #ec5f4a;
+      --accent-gold: #ffd38b;
       --danger: #e35252;
-      --sheet-bg: #fcf9f2;
-      --sheet-border: #cbd5e1;
     }
 
     * {
@@ -30,12 +29,15 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg-app);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       font-size: 13px;
       user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
     }
 
     .app-shell {
@@ -43,6 +45,7 @@
       flex-direction: column;
       width: 100%;
       height: 100%;
+      height: 100dvh;
     }
 
     /* Top Navigation Bar */
@@ -50,8 +53,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 14px;
+      gap: 8px;
+      padding: 7px 12px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border-panel);
       flex-shrink: 0;
@@ -62,16 +65,16 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
       letter-spacing: 0.2px;
-      color: #f8fafc;
+      color: var(--accent-gold);
     }
 
     .brand-badge {
-      background: linear-gradient(135deg, #e35252, #fc9e42);
-      color: #1c0f0e;
+      background: linear-gradient(135deg, #e35252, #ec5f4a, #fb7b52);
+      color: #fff;
       font-size: 11px;
       font-weight: 800;
       padding: 3px 7px;
@@ -98,7 +101,7 @@
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 5px;
       font-weight: 600;
       font-size: 12px;
@@ -116,10 +119,10 @@
       color: var(--text-main);
       border: 1px solid var(--border-panel);
       border-radius: 7px;
-      padding: 5px 10px;
+      padding: 5px 9px;
       font-size: 12.5px;
       font-weight: 600;
-      max-width: 350px;
+      max-width: 340px;
       cursor: pointer;
       outline: none;
     }
@@ -139,7 +142,7 @@
       color: var(--text-main);
       border: 1px solid var(--border-panel);
       border-radius: 6px;
-      padding: 5px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -151,23 +154,24 @@
 
     .btn:hover {
       border-color: var(--accent);
-      color: #fff;
+      color: var(--accent-gold);
     }
 
     .btn.active {
-      background: rgba(252, 158, 66, 0.22);
-      border-color: #fc9e42;
-      color: #ffd38b;
+      background: rgba(251, 123, 82, 0.24);
+      border-color: var(--accent-warm);
+      color: var(--accent-gold);
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #e35252, #fb7b52);
-      border-color: #fc9e42;
+      background: linear-gradient(135deg, #e35252, #ec5f4a);
+      border-color: var(--accent-warm);
       color: #fff;
     }
 
     .btn-primary:hover {
-      background: linear-gradient(135deg, #ec5f4a, #fc9e42);
+      background: linear-gradient(135deg, #ec5f4a, #fb7b52);
+      color: #fff;
     }
 
     /* Main Workspace */
@@ -185,6 +189,7 @@
       height: 100%;
       overflow: hidden;
       cursor: grab;
+      touch-action: none;
     }
 
     .canvas-wrap:active {
@@ -199,6 +204,37 @@
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
+    }
+
+    /* Floating Center View Quick-Action Button */
+    .floating-center-btn {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 16;
+      background: linear-gradient(135deg, #e35252, #fb7b52);
+      color: #fff;
+      border: 1px solid #ffd38b;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .floating-center-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .floating-center-btn:active {
+      transform: scale(0.96);
     }
 
     /* Floating Measure HUD */
@@ -208,7 +244,7 @@
       left: 50%;
       transform: translateX(-50%);
       background: rgba(28, 15, 14, 0.95);
-      border: 1px solid #fc9e42;
+      border: 1px solid var(--accent-warm);
       border-radius: 8px;
       padding: 6px 12px;
       display: none;
@@ -224,15 +260,15 @@
     }
 
     .measure-readout {
-      color: #ffd38b;
+      color: var(--accent-gold);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
     /* Slide-over Details Drawer */
     .drawer {
-      width: 360px;
-      max-width: 90vw;
+      width: 350px;
+      max-width: 92vw;
       height: 100%;
       background: var(--bg-panel);
       border-left: 1px solid var(--border-panel);
@@ -247,7 +283,7 @@
     }
 
     .drawer-header {
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-bottom: 1px solid var(--border-panel);
       display: flex;
       align-items: center;
@@ -258,7 +294,7 @@
     .drawer-header h3 {
       font-size: 13px;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--accent-gold);
     }
 
     .drawer-body {
@@ -267,7 +303,7 @@
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
     .info-card {
@@ -287,7 +323,7 @@
     }
 
     .info-card p {
-      color: #e2e8f0;
+      color: var(--text-main);
       line-height: 1.48;
       font-size: 12.5px;
     }
@@ -316,14 +352,14 @@
     }
 
     .tl-item.done {
-      color: #ffd38b;
-      border-color: #592c26;
+      color: #fff8ee;
+      border-color: #6b302a;
     }
 
     .tl-item.active {
-      background: rgba(227, 82, 82, 0.28);
-      border-color: #fc9e42;
-      color: #fff;
+      background: rgba(227, 82, 82, 0.32);
+      border-color: var(--accent);
+      color: var(--accent-gold);
       font-weight: 700;
     }
 
@@ -331,10 +367,10 @@
     .bottombar {
       background: var(--bg-panel);
       border-top: 1px solid var(--border-panel);
-      padding: 8px 14px 10px;
+      padding: 7px 12px 9px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
       flex-shrink: 0;
       z-index: 20;
     }
@@ -351,7 +387,7 @@
       appearance: none;
       height: 6px;
       border-radius: 999px;
-      background: linear-gradient(90deg, #e35252, #ec5f4a, #fb7b52, #fc9e42, #ffd38b);
+      background: #4f2320;
       outline: none;
       cursor: pointer;
     }
@@ -359,21 +395,21 @@
     .scrubber-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #ffd38b;
-      border: 2px solid #e35252;
-      box-shadow: 0 0 8px rgba(252, 158, 66, 0.85);
+      background: var(--accent);
+      border: 2px solid var(--accent-gold);
+      box-shadow: 0 0 8px rgba(252, 158, 66, 0.75);
       cursor: pointer;
     }
 
     .scrubber-slider::-moz-range-thumb {
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #ffd38b;
-      border: 2px solid #e35252;
+      background: var(--accent);
+      border: 2px solid var(--accent-gold);
       cursor: pointer;
     }
 
@@ -381,7 +417,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -396,18 +432,18 @@
       background: var(--bg-app);
       border: 1px solid var(--border-panel);
       border-radius: 6px;
-      padding: 4px 9px;
+      padding: 4px 8px;
       font-weight: 700;
       font-size: 12px;
-      color: var(--accent);
+      color: var(--accent-gold);
       font-variant-numeric: tabular-nums;
     }
 
     .step-title-pill {
-      color: #e2e8f0;
+      color: var(--text-main);
       font-weight: 600;
       font-size: 12.5px;
-      max-width: 440px;
+      max-width: 420px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -425,7 +461,7 @@
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 3px 7px;
+      padding: 3px 6px;
       font-size: 11px;
       font-weight: 700;
       border-radius: 4px;
@@ -443,7 +479,7 @@
       bottom: 84px;
       left: 50%;
       transform: translateX(-50%);
-      background: #2b1614;
+      background: #2b1615;
       color: #ffd38b;
       border: 1px solid #fc9e42;
       padding: 7px 14px;
@@ -462,15 +498,16 @@
     }
 
     .toast.err {
-      border-color: var(--danger);
+      border-color: #e35252;
       background: #4c0519;
+      color: #fff;
     }
 
     /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.75);
+      background: rgba(20, 10, 9, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -497,7 +534,7 @@
 
     .modal-card h3 {
       font-size: 15px;
-      color: #fff;
+      color: var(--accent-gold);
     }
 
     .form-grid {
@@ -527,23 +564,115 @@
       font-size: 12.5px;
     }
 
-    /* Mobile sheet navigation */
-    @media (max-width: 700px) {
-      .topbar { padding: 6px 8px; gap: 6px; }
-      .brand { font-size: 12px; }
-      .nav-controls { width: 100%; gap: 6px; }
-      .sheet-tabs { flex: 1; }
-      .sheet-tab { flex: 1; padding: 7px 5px; font-size: 10px; }
-      .q-select { min-width: 0; max-width: 100%; flex: 1; }
-      .btn { min-height: 36px; padding: 7px 10px; }
-      .transport-bar, .transport-row { gap: 6px; }
-      .transport-right { width: 100%; justify-content: flex-end; }
-      .speed-group { margin-right: auto; }
-      .canvas-wrap { touch-action: none; }
-      .mobile-nav-btn { display: inline-flex !important; }
-    }
-    .mobile-nav-btn { display: none; }
+    /* Mobile & Tablet Responsive Layout */
+    @media (max-width: 768px) {
+      .topbar {
+        padding: 6px 8px;
+        gap: 6px;
+      }
 
+      .brand {
+        font-size: 12.5px;
+        gap: 6px;
+      }
+
+      .brand span:last-child {
+        display: none;
+      }
+
+      .nav-controls {
+        width: 100%;
+        gap: 5px;
+      }
+
+      .sheet-tabs {
+        width: 100%;
+        display: flex;
+      }
+
+      .sheet-tab {
+        flex: 1;
+        padding: 6px 6px;
+        font-size: 11.5px;
+        text-align: center;
+      }
+
+      .q-select {
+        width: 100%;
+        max-width: 100%;
+        font-size: 12px;
+        padding: 6px 8px;
+      }
+
+      .tool-group {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+
+      .tool-group::-webkit-scrollbar {
+        display: none;
+      }
+
+      .btn {
+        padding: 6px 9px;
+        font-size: 11.5px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .drawer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        z-index: 30;
+      }
+
+      .bottombar {
+        padding: 6px 8px 8px;
+        gap: 6px;
+      }
+
+      .transport-row {
+        gap: 6px;
+      }
+
+      .transport-left, .transport-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+      }
+
+      .step-title-pill {
+        display: none;
+      }
+
+      .speed-btn {
+        padding: 4px 5px;
+        font-size: 10.5px;
+      }
+
+      .floating-center-btn {
+        bottom: 10px;
+        left: 10px;
+        padding: 7px 11px;
+        font-size: 11.5px;
+      }
+
+      .measure-hud {
+        width: calc(100% - 20px);
+        flex-wrap: wrap;
+        justify-content: center;
+        top: 6px;
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -565,6 +694,8 @@
       </div>
 
       <div class="tool-group">
+        <button id="centerViewBtn" class="btn btn-primary" title="Center & fit main drawing on screen">🎯 Center View</button>
+        <button id="dimsToggleBtn" class="btn active" title="Show or hide dimension lines on sheet">📐 Hide Dims</button>
         <button id="measureBtn" class="btn" title="Measure distance & angles on sheet">📏 Measure</button>
         <button id="customBtn" class="btn" title="Create custom section problem">+ Custom</button>
         <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ Export PNG</button>
@@ -576,6 +707,9 @@
     <main class="workspace">
       <div class="canvas-wrap" id="canvasWrap">
         <canvas id="sheetCanvas"></canvas>
+
+        <!-- Floating Center Drawing Button -->
+        <button id="floatingCenterBtn" class="floating-center-btn" title="Lost the drawing? Tap to center it">🎯 Center Drawing</button>
 
         <!-- Measure HUD -->
         <div class="measure-hud" id="measureHud">
@@ -598,7 +732,7 @@
           </div>
           <div class="info-card">
             <div class="info-card-label">Current Step & Method</div>
-            <p style="font-weight:700; color:#fc9e42; margin-bottom:4px;" id="drawerStepTitle"></p>
+            <p style="font-weight:700; color:#ffd38b; margin-bottom:4px;" id="drawerStepTitle"></p>
             <p id="drawerStepJust"></p>
           </div>
           <div class="info-card">
@@ -640,7 +774,6 @@
 
           <button id="zoomOutBtn" class="btn" title="Zoom Out">−</button>
           <button id="zoomFitBtn" class="btn" title="Fit Sheet to Screen">Fit</button>
-          <button id="focusDrawingBtn" class="btn mobile-nav-btn" title="Center the current drawing">Find drawing</button>
           <button id="zoomInBtn" class="btn" title="Zoom In">+</button>
         </div>
       </div>
@@ -717,7 +850,6 @@
 
       window.addEventListener('error', (e) => {
         console.error('Runtime error:', e.error || e.message);
-        showToast('Recovered from drawing error: ' + (e.message || 'Check console'), 'err');
       });
 
       /* ============================================================================
@@ -812,13 +944,57 @@
           this.scale = 3.2;
           this.bounds = { minX: -120, maxX: 120, minY: -100, maxY: 110 };
           this.questionMeta = { code: 'S6-Q1', title: '', question: '', trueShape: '', badge: '' };
+          this.showDims = true;
           this.snapPoints = [];
           this.measurePts = [];
           this.hoverSnap = null;
+          this._placedLabels = [];
           this.onProgress = null;
           this.onStepChange = null;
           this._raf = null;
           this._lastTs = 0;
+        }
+
+        _uiScale() {
+          return Math.max(0.54, Math.min(1.12, this.scale / 2.7));
+        }
+
+        _placeLabel(ctx, text, sx, sy, dx, dy, fontPx) {
+          const w = Math.max(8, ctx.measureText(text).width);
+          const h = fontPx;
+          const pad = 2;
+          const overlaps = (rx, ry) => {
+            const x1 = rx - pad, y1 = ry - h - pad, x2 = rx + w + pad, y2 = ry + pad;
+            for (let i = 0; i < this._placedLabels.length; i++) {
+              const b = this._placedLabels[i];
+              if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) return true;
+            }
+            return false;
+          };
+
+          const baseDx = dx !== undefined ? dx : 4;
+          const baseDy = dy !== undefined ? dy : -4;
+          const candidates = [
+            { x: sx + baseDx, y: sy + baseDy },
+            { x: sx + Math.abs(baseDx) + 2, y: sy + h * 0.9 },
+            { x: sx - w - 5, y: sy - 4 },
+            { x: sx - w - 5, y: sy + h * 0.9 },
+            { x: sx - w * 0.5, y: sy - 10 },
+            { x: sx - w * 0.5, y: sy + h + 6 },
+            { x: sx + 8, y: sy - 12 },
+            { x: sx - w - 8, y: sy - 12 }
+          ];
+
+          for (const c of candidates) {
+            if (!overlaps(c.x, c.y)) {
+              this._placedLabels.push({ x1: c.x - pad, y1: c.y - h - pad, x2: c.x + w + pad, y2: c.y + pad });
+              return c;
+            }
+          }
+          if (this.scale < 1.35) return null;
+          const fb = candidates[0];
+          this._placedLabels.push({ x1: fb.x - pad, y1: fb.y - h - pad, x2: fb.x + w + pad, y2: fb.y + pad });
+          return fb;
         }
 
         setQuestionMeta(meta) {
@@ -893,16 +1069,18 @@
                 addPt(op.x1, op.y1);
                 addPt(op.x2, op.y2);
                 if (op.tx !== undefined) addPt(op.tx, op.ty);
+                if (op.cSrcX !== undefined) addPt(op.cSrcX, op.cSrcY);
+                if (op.cDstX !== undefined) addPt(op.cDstX, op.cDstY);
               } else if (op.type === 'polyline' || op.type === 'hatch') {
                 (op.pts || []).forEach((p) => addPt(p.x, p.y));
               } else if (op.type === 'circle') {
                 addPt(op.cx - op.r, op.cy - op.r);
                 addPt(op.cx + op.r, op.cy + op.r);
               } else if (op.type === 'arc') {
-                const samples = 8;
-                for (let k = 0; k <= samples; k++) {
-                  const a = (op.startDeg + (op.endDeg - op.startDeg) * (k / samples)) * DEG;
-                  addPt(op.cx + op.r * Math.cos(a), op.cy + op.r * Math.sin(a));
+                const steps = 8;
+                for (let k = 0; k <= steps; k++) {
+                  const deg = op.startDeg + ((op.endDeg - op.startDeg) * k) / steps;
+                  addPt(op.cx + op.r * Math.cos(deg * DEG), op.cy + op.r * Math.sin(deg * DEG));
                 }
               } else if (op.type === 'point' || op.type === 'text') {
                 addPt(op.x, op.y);
@@ -923,48 +1101,21 @@
 
         fitToScreen() {
           const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(320, rect.width || window.innerWidth);
-          const h = Math.max(240, rect.height || window.innerHeight - 110);
-          const topHeaderReserve = 76;
+          const w = Math.max(240, rect.width || window.innerWidth);
+          const h = Math.max(180, rect.height || window.innerHeight - 140);
+          const isCompact = w < 600;
+          const topHeaderReserve = isCompact ? 46 : 76;
+          const bottomReserve = isCompact ? 44 : 38;
+          const sidePad = isCompact ? 20 : 48;
           const bw = Math.max(40, this.bounds.maxX - this.bounds.minX);
           const bh = Math.max(40, this.bounds.maxY - this.bounds.minY);
-          const sx = (w - 48) / bw;
-          const sy = (h - topHeaderReserve - 34) / bh;
-          this.scale = Math.max(1.2, Math.min(7.5, Math.min(sx, sy)));
+          const sx = (w - sidePad) / bw;
+          const sy = (h - topHeaderReserve - bottomReserve) / bh;
+          this.scale = Math.max(0.35, Math.min(7.5, Math.min(sx, sy)));
           const midX = (this.bounds.minX + this.bounds.maxX) / 2;
           const midY = (this.bounds.minY + this.bounds.maxY) / 2;
           this.panX = w / 2 - midX * this.scale;
-          this.panY = topHeaderReserve + (h - topHeaderReserve) / 2 + midY * this.scale;
-        }
-
-        focusCurrentStep() {
-          const ops = (this.steps[this.stepIdx] && this.steps[this.stepIdx].ops) || [];
-          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-          const add = (x, y) => {
-            if (Number.isFinite(x) && Number.isFinite(y)) {
-              minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-              minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-            }
-          };
-          for (const op of ops) {
-            if (['line', 'dim', 'locusStop'].includes(op.type)) {
-              add(op.x1, op.y1); add(op.x2, op.y2);
-              if (op.tx !== undefined) add(op.tx, op.ty);
-            } else if (['polyline', 'hatch'].includes(op.type)) {
-              (op.pts || []).forEach(p => add(p.x, p.y));
-            } else if (op.type === 'circle' || op.type === 'arc') {
-              add(op.cx - op.r, op.cy - op.r); add(op.cx + op.r, op.cy + op.r);
-            } else if (op.type === 'point' || op.type === 'text') add(op.x, op.y);
-          }
-          if (!Number.isFinite(minX)) { this.fitToScreen(); return; }
-          const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
-          const pad = Math.min(90, Math.max(34, Math.min(w, h) * 0.10));
-          const bw = Math.max(24, maxX - minX), bh = Math.max(24, maxY - minY);
-          this.scale = Math.max(1.2, Math.min(10, (w - pad * 2) / bw, (h - pad * 2) / bh));
-          const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-          this.panX = w / 2 - cx * this.scale;
-          this.panY = h / 2 + cy * this.scale;
+          this.panY = topHeaderReserve + (h - topHeaderReserve - bottomReserve) / 2 + midY * this.scale;
         }
 
         toScreen(wx, wy) {
@@ -1021,12 +1172,17 @@
         }
 
         start() {
+          if (this._raf) cancelAnimationFrame(this._raf);
           this._lastTs = performance.now();
           const tick = (ts) => {
             const dt = Math.min(0.1, Math.max(0.001, (ts - this._lastTs) / 1000));
             this._lastTs = ts;
-            this.update(dt);
-            this.render();
+            try {
+              this.update(dt);
+              this.render();
+            } catch (err) {
+              console.error('Render loop error:', err);
+            }
             this._raf = requestAnimationFrame(tick);
           };
           this._raf = requestAnimationFrame(tick);
@@ -1055,82 +1211,84 @@
         }
 
         _applyStrokeStyle(ctx, style) {
+          const lwScale = Math.max(0.72, Math.min(1.08, this.scale / 2.6));
           ctx.setLineDash([]);
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           switch (style) {
             case 'hb':
               ctx.strokeStyle = '#0f172a';
-              ctx.lineWidth = 2.15;
+              ctx.lineWidth = 2.15 * lwScale;
               break;
             case 'cut':
               ctx.strokeStyle = '#dc2626';
-              ctx.lineWidth = 2.2;
+              ctx.lineWidth = 2.2 * lwScale;
               break;
             case 'axis':
               ctx.strokeStyle = '#475569';
-              ctx.lineWidth = 1.1;
+              ctx.lineWidth = 1.1 * lwScale;
               break;
             case 'hidden':
               ctx.strokeStyle = '#334155';
-              ctx.lineWidth = 1.25;
+              ctx.lineWidth = 1.25 * lwScale;
               break;
             case 'proj':
               ctx.strokeStyle = '#94a3b8';
-              ctx.lineWidth = 0.95;
+              ctx.lineWidth = 0.95 * lwScale;
               break;
             case 'locus':
               ctx.strokeStyle = '#0284c7';
-              ctx.lineWidth = 1.05;
+              ctx.lineWidth = 1.05 * lwScale;
               break;
             case 'cyan':
               ctx.strokeStyle = '#0284c7';
-              ctx.lineWidth = 1.45;
+              ctx.lineWidth = 1.45 * lwScale;
               break;
             case 'teal':
               ctx.strokeStyle = '#0d9488';
-              ctx.lineWidth = 1.55;
+              ctx.lineWidth = 1.55 * lwScale;
               break;
             case 'coral':
               ctx.strokeStyle = '#e11d48';
-              ctx.lineWidth = 1.5;
+              ctx.lineWidth = 1.5 * lwScale;
               break;
             case 'purple':
               ctx.strokeStyle = '#7c3aed';
-              ctx.lineWidth = 1.55;
+              ctx.lineWidth = 1.55 * lwScale;
               break;
             case 'brown':
               ctx.strokeStyle = '#92400e';
-              ctx.lineWidth = 1.55;
+              ctx.lineWidth = 1.55 * lwScale;
               break;
             case 'green':
               ctx.strokeStyle = '#15803d';
-              ctx.lineWidth = 1.55;
+              ctx.lineWidth = 1.55 * lwScale;
               break;
             case '4h':
               ctx.strokeStyle = '#cbd5e1';
-              ctx.lineWidth = 0.8;
+              ctx.lineWidth = 0.8 * lwScale;
               break;
             case '2h':
             default:
               ctx.strokeStyle = '#64748b';
-              ctx.lineWidth = 1.15;
+              ctx.lineWidth = 1.15 * lwScale;
               break;
           }
         }
 
         _drawEngineerScale(ctx, sx1, sy1, sx2, sy2, progress) {
+          const sf = this._uiScale();
           const ang = Math.atan2(sy2 - sy1, sx2 - sx1);
           const cx = sx1 + (sx2 - sx1) * progress;
           const cy = sy1 + (sy2 - sy1) * progress;
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(ang);
-          const len = 135;
-          const h = 18;
+          const len = 125 * sf;
+          const h = 16 * sf;
           ctx.fillStyle = 'rgba(254, 243, 199, 0.88)';
           ctx.strokeStyle = '#b45309';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
           if (ctx.roundRect) {
             ctx.roundRect(-len * 0.35, 3, len, h, 3);
@@ -1141,9 +1299,10 @@
           ctx.stroke();
 
           ctx.strokeStyle = '#78350f';
-          ctx.lineWidth = 0.8;
-          for (let x = -len * 0.35 + 6; x < len * 0.65 - 4; x += 6) {
-            const tickH = ((Math.round(x) % 18) === 0) ? 7 : 4;
+          ctx.lineWidth = 0.75;
+          const tickStep = Math.max(4, 6 * sf);
+          for (let x = -len * 0.35 + tickStep; x < len * 0.65 - 3; x += tickStep) {
+            const tickH = ((Math.round(x / tickStep) % 3) === 0) ? 6.5 * sf : 3.5 * sf;
             ctx.beginPath();
             ctx.moveTo(x, 3);
             ctx.lineTo(x, 3 + tickH);
@@ -1153,13 +1312,14 @@
         }
 
         _drawCompass(ctx, pcx, pcy, tx, ty) {
+          const sf = this._uiScale();
           const ang = Math.atan2(ty - pcy, tx - pcx);
           const dist = Math.hypot(tx - pcx, ty - pcy);
-          const midX = (pcx + tx) / 2 - Math.sin(ang) * Math.max(26, dist * 0.45);
-          const midY = (pcy + ty) / 2 + Math.cos(ang) * Math.max(26, dist * 0.45);
+          const midX = (pcx + tx) / 2 - Math.sin(ang) * Math.max(20 * sf, dist * 0.45);
+          const midY = (pcy + ty) / 2 + Math.cos(ang) * Math.max(20 * sf, dist * 0.45);
           ctx.save();
           ctx.strokeStyle = '#312e81';
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.3 * sf;
           ctx.beginPath();
           ctx.moveTo(pcx, pcy);
           ctx.lineTo(midX, midY);
@@ -1168,23 +1328,24 @@
 
           ctx.fillStyle = '#10b981';
           ctx.beginPath();
-          ctx.arc(midX, midY, 5.2, 0, Math.PI * 2);
+          ctx.arc(midX, midY, 4.8 * sf, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = '#6366f1';
           ctx.beginPath();
-          ctx.arc(pcx, pcy, 3.4, 0, Math.PI * 2);
+          ctx.arc(pcx, pcy, 3.1 * sf, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = '#059669';
           ctx.beginPath();
-          ctx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+          ctx.arc(tx, ty, 2.9 * sf, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
         _drawHatch(ctx, pts, angleDeg = 45, spacing = 2.8, t = 1) {
           if (!pts || pts.length < 3 || t <= 0) return;
+          const safeSpacing = Math.max(0.8, Number(spacing) || 2.8);
           const rad = angleDeg * DEG;
           const cos = Math.cos(rad);
           const sin = Math.sin(rad);
@@ -1198,15 +1359,16 @@
           });
 
           const totalSpan = maxU - minU;
-          if (totalSpan < 0.2) return;
+          if (!Number.isFinite(totalSpan) || totalSpan < 0.2) return;
           const limitU = minU + totalSpan * Math.min(1, t);
 
           ctx.save();
           ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 0.9;
+          ctx.lineWidth = 0.85;
           ctx.setLineDash([]);
 
-          for (let u = minU + spacing * 0.6; u <= limitU; u += spacing) {
+          let guard = 0;
+          for (let u = minU + safeSpacing * 0.6; u <= limitU && guard < 400; u += safeSpacing, guard++) {
             const vs = [];
             for (let i = 0; i < rotPts.length; i++) {
               const a = rotPts[i];
@@ -1256,10 +1418,11 @@
               }
 
               if (op.label && frac >= 0.85) {
+                const sf = this._uiScale();
                 ctx.save();
-                ctx.font = 'bold 11.5px "Segoe UI", sans-serif';
+                ctx.font = `bold ${Math.max(9, 11.5 * sf).toFixed(1)}px "Segoe UI", sans-serif`;
                 ctx.fillStyle = op.style === 'cut' ? '#dc2626' : '#0f172a';
-                const lx = op.labelPos === 'start' ? s1.x - 14 : s2.x + 6;
+                const lx = op.labelPos === 'start' ? s1.x - 14 * sf : s2.x + 5 * sf;
                 const ly = op.labelPos === 'start' ? s1.y + 4 : s2.y + 4;
                 ctx.fillText(op.label, lx, ly);
                 ctx.restore();
@@ -1296,7 +1459,7 @@
 
             case 'circle': {
               const c = this.toScreen(op.cx, op.cy);
-              const r = op.r * this.scale;
+              const r = Math.max(0.1, (Number(op.r) || 0) * this.scale);
               ctx.save();
               this._applyStrokeStyle(ctx, op.style || '2h');
               ctx.beginPath();
@@ -1308,7 +1471,7 @@
 
             case 'arc': {
               const c = this.toScreen(op.cx, op.cy);
-              const r = op.r * this.scale;
+              const r = Math.max(0.1, (Number(op.r) || 0) * this.scale);
               const sRad = -op.startDeg * DEG;
               const eRad = -op.endDeg * DEG;
               const curRad = sRad + (eRad - sRad) * frac;
@@ -1335,15 +1498,26 @@
 
             case 'point': {
               const s = this.toScreen(op.x, op.y);
+              const sf = this._uiScale();
+              const dotR = Math.max(1.3, (op.r || 2.5) * sf) * Math.min(1.15, frac * 1.35);
               ctx.save();
               ctx.fillStyle = op.color || '#0f172a';
               ctx.beginPath();
-              ctx.arc(s.x, s.y, (op.r || 2.6) * Math.min(1.2, frac * 1.4), 0, Math.PI * 2);
+              ctx.arc(s.x, s.y, dotR, 0, Math.PI * 2);
               ctx.fill();
               if (op.label) {
-                ctx.font = 'bold 11.5px "Segoe UI", sans-serif';
-                ctx.fillStyle = op.color || '#0f172a';
-                ctx.fillText(op.label, s.x + (op.dx !== undefined ? op.dx : 4), s.y + (op.dy !== undefined ? op.dy : -4));
+                const fontPx = Math.max(8, Math.min(12, 11.2 * sf));
+                ctx.font = `bold ${fontPx.toFixed(1)}px "Segoe UI", sans-serif`;
+                const dx = (op.dx !== undefined ? op.dx : 4) * sf;
+                const dy = (op.dy !== undefined ? op.dy : -4) * sf;
+                const pos = this._placeLabel(ctx, op.label, s.x, s.y, dx, dy, fontPx);
+                if (pos) {
+                  ctx.lineWidth = 2.4;
+                  ctx.strokeStyle = 'rgba(252, 249, 242, 0.85)';
+                  ctx.strokeText(op.label, pos.x, pos.y);
+                  ctx.fillStyle = op.color || '#0f172a';
+                  ctx.fillText(op.label, pos.x, pos.y);
+                }
               }
               ctx.restore();
               break;
@@ -1351,10 +1525,12 @@
 
             case 'text': {
               const s = this.toScreen(op.x, op.y);
+              const sf = this._uiScale();
+              const fontPx = Math.max(8, Math.min(13, (op.size || 11.5) * sf));
               ctx.save();
               ctx.translate(s.x, s.y);
               if (op.angleDeg) ctx.rotate(-op.angleDeg * DEG);
-              ctx.font = `${op.bold ? 'bold ' : ''}${op.size || 11.5}px "Segoe UI", sans-serif`;
+              ctx.font = `${op.bold ? 'bold ' : ''}${fontPx.toFixed(1)}px "Segoe UI", sans-serif`;
               ctx.fillStyle = op.color || '#1e293b';
               ctx.textAlign = op.align || 'left';
               ctx.textBaseline = op.baseline || 'alphabetic';
@@ -1364,6 +1540,8 @@
             }
 
             case 'dim': {
+              if (!this.showDims) break;
+              const sf = this._uiScale();
               const s1 = this.toScreen(op.x1, op.y1);
               const s2 = this.toScreen(op.x2, op.y2);
               const ang = Math.atan2(s2.y - s1.y, s2.x - s1.x);
@@ -1374,7 +1552,7 @@
               const d2x = s2.x + nx * off, d2y = s2.y + ny * off;
               ctx.save();
               ctx.strokeStyle = '#64748b';
-              ctx.lineWidth = 0.9;
+              ctx.lineWidth = 0.85;
               ctx.setLineDash([]);
               ctx.beginPath();
               ctx.moveTo(s1.x, s1.y); ctx.lineTo(d1x, d1y);
@@ -1382,67 +1560,52 @@
               ctx.moveTo(d1x, d1y); ctx.lineTo(d2x, d2y);
               ctx.stroke();
 
+              const arrL = 6 * sf;
               const drawArr = (ax, ay, dir) => {
                 ctx.fillStyle = '#475569';
                 ctx.beginPath();
                 ctx.moveTo(ax, ay);
-                ctx.lineTo(ax - Math.cos(dir - 0.32) * 7, ay - Math.sin(dir - 0.32) * 7);
-                ctx.lineTo(ax - Math.cos(dir + 0.32) * 7, ay - Math.sin(dir + 0.32) * 7);
+                ctx.lineTo(ax - Math.cos(dir - 0.32) * arrL, ay - Math.sin(dir - 0.32) * arrL);
+                ctx.lineTo(ax - Math.cos(dir + 0.32) * arrL, ay - Math.sin(dir + 0.32) * arrL);
                 ctx.closePath();
                 ctx.fill();
               };
               drawArr(d1x, d1y, ang + Math.PI);
               drawArr(d2x, d2y, ang);
 
-              ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
+              ctx.font = `bold ${Math.max(8, 10.5 * sf).toFixed(1)}px "Segoe UI", sans-serif`;
               ctx.fillStyle = '#334155';
               ctx.textAlign = 'center';
-              ctx.fillText(op.text || '', (d1x + d2x) / 2 + nx * 6, (d1y + d2y) / 2 + ny * 6);
+              ctx.fillText(op.text || '', (d1x + d2x) / 2 + nx * 6 * sf, (d1y + d2y) / 2 + ny * 6 * sf);
               ctx.restore();
               break;
             }
 
             case 'protractor': {
               if (!isCurrentStep && frac >= 1) break;
+              const sf = this._uiScale();
               const c = this.toScreen(op.cx, op.cy);
               const r = (op.r || 18) * this.scale;
               const bRad = -op.baseDeg * DEG;
               const tRad = -op.targetDeg * DEG;
               const curRad = bRad + (tRad - bRad) * frac;
+              const anticlockwise = tRad < bRad;
               ctx.save();
-              ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-              ctx.strokeStyle = '#0284c7';
+              ctx.fillStyle = 'rgba(251, 123, 82, 0.16)';
+              ctx.strokeStyle = '#e35252';
               ctx.lineWidth = 1.2;
               ctx.setLineDash([]);
               ctx.beginPath();
               ctx.moveTo(c.x, c.y);
-              ctx.arc(c.x, c.y, r, bRad, curRad, op.targetDeg > op.baseDeg);
+              ctx.arc(c.x, c.y, r, bRad, curRad, anticlockwise);
               ctx.closePath();
               ctx.fill();
               ctx.stroke();
 
-              ctx.font = 'bold 11px "Segoe UI", sans-serif';
-              ctx.fillStyle = '#0369a1';
+              ctx.font = `bold ${Math.max(8.5, 11 * sf).toFixed(1)}px "Segoe UI", sans-serif`;
+              ctx.fillStyle = '#b91c1c';
               const mid = (bRad + curRad) / 2;
-              ctx.fillText(op.label || '', c.x + (r + 12) * Math.cos(mid), c.y + (r + 12) * Math.sin(mid));
-              ctx.restore();
-              break;
-            }
-
-            case 'rightAngle': {
-              const v = this.toScreen(op.vx, op.vy);
-              const sz = (op.size || 2.6) * this.scale;
-              const d1x = op.ux1 * sz, d1y = -op.uy1 * sz;
-              const d2x = op.ux2 * sz, d2y = -op.uy2 * sz;
-              ctx.save();
-              ctx.strokeStyle = '#0284c7';
-              ctx.lineWidth = 1.1;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(v.x + d1x, v.y + d1y);
-              ctx.lineTo(v.x + d1x + d2x, v.y + d1y + d2y);
-              ctx.lineTo(v.x + d2x, v.y + d2y);
-              ctx.stroke();
+              ctx.fillText(op.label || '', c.x + (r + 10 * sf) * Math.cos(mid), c.y + (r + 10 * sf) * Math.sin(mid));
               ctx.restore();
               break;
             }
@@ -1451,8 +1614,8 @@
               const s1 = this.toScreen(op.x1, op.y1);
               const s2 = this.toScreen(op.x2, op.y2);
               const st = this.toScreen(op.tx, op.ty);
-              const hasCompass = Boolean(op.compass);
-              const rayFrac = Math.min(1, frac / (hasCompass ? 0.36 : 0.72));
+              const hasCompass = (op.cSrcX !== undefined && op.cDstX !== undefined);
+              const rayFrac = Math.min(1, frac / (hasCompass ? 0.35 : 0.72));
               const cx = s1.x + (s2.x - s1.x) * rayFrac;
               const cy = s1.y + (s2.y - s1.y) * rayFrac;
 
@@ -1461,7 +1624,7 @@
                 const g2 = this.toScreen(op.guideX2, op.guideY2);
                 ctx.save();
                 ctx.strokeStyle = '#06b6d4';
-                ctx.lineWidth = 1.6;
+                ctx.lineWidth = 1.5;
                 ctx.setLineDash([]);
                 ctx.beginPath();
                 ctx.moveTo(g1.x, g1.y);
@@ -1472,7 +1635,7 @@
 
               ctx.save();
               ctx.strokeStyle = isCurrentStep ? '#0284c7' : '#94a3b8';
-              ctx.lineWidth = isCurrentStep ? 1.35 : 0.9;
+              ctx.lineWidth = isCurrentStep ? 1.3 : 0.9;
               ctx.setLineDash([]);
               ctx.beginPath();
               ctx.moveTo(s1.x, s1.y);
@@ -1480,119 +1643,107 @@
               ctx.stroke();
               ctx.restore();
 
-              if (isCurrentStep && rayFrac < 1) {
+              if (isCurrentStep && !hasCompass && rayFrac < 1) {
                 this._drawEngineerScale(ctx, s1.x, s1.y, s2.x, s2.y, rayFrac);
               }
 
-              // Bow Compass distance-transfer animation (measure -> carry -> mark arc)
-              if (hasCompass) {
-                const src1 = this.toScreen(op.compass.sx1, op.compass.sy1);
-                const src2 = this.toScreen(op.compass.sx2, op.compass.sy2);
-                const base = this.toScreen(op.compass.bx, op.compass.by);
-                const rScr = Math.hypot(st.x - base.x, st.y - base.y);
-                const tgtAng = Math.atan2(st.y - base.y, st.x - base.x);
-                const tickHalf = rScr > 8 ? Math.min(0.16, 7 / rScr) : 0;
+              // Animated Bow Compass Distance Transfer (Measure -> Carry -> Swing Mark Arc)
+              if (hasCompass && frac > 0.25) {
+                const cSrc = this.toScreen(op.cSrcX, op.cSrcY);
+                const cTip = this.toScreen(op.cTipX, op.cTipY);
+                const cDst = this.toScreen(op.cDstX, op.cDstY);
+                const rPx = Math.hypot(cTip.x - cSrc.x, cTip.y - cSrc.y);
+                const markAng = Math.atan2(st.y - cDst.y, st.x - cDst.x);
 
-                if (isCurrentStep && frac >= 0.30 && frac < 0.99) {
-                  if (frac < 0.54) {
-                    // Phase 1: Measure source distance on reference view
-                    const mT = Math.max(0, Math.min(1, (frac - 0.30) / 0.24));
-                    const curTx = src1.x + (src2.x - src1.x) * mT;
-                    const curTy = src1.y + (src2.y - src1.y) * mT;
+                if (rPx > 2) {
+                  const arcProg = frac <= 0.70 ? 0 : Math.min(1, (frac - 0.70) / 0.30);
+                  if (arcProg > 0) {
+                    const span = 0.32;
+                    const aStart = markAng - span * 0.6;
+                    const aCur = aStart + span * arcProg;
                     ctx.save();
                     ctx.strokeStyle = '#10b981';
-                    ctx.lineWidth = 2.1;
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([]);
                     ctx.beginPath();
-                    ctx.moveTo(src1.x, src1.y);
-                    ctx.lineTo(curTx, curTy);
+                    ctx.arc(cDst.x, cDst.y, rPx, aStart, aCur, false);
                     ctx.stroke();
                     ctx.restore();
-                    this._drawCompass(ctx, src1.x, src1.y, curTx, curTy);
-                  } else if (frac < 0.78) {
-                    // Phase 2: Carry opened compass across sheet to X1Y1 / O
-                    const rawT = Math.max(0, Math.min(1, (frac - 0.54) / 0.24));
-                    const eT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
-                    const px = src1.x + (base.x - src1.x) * eT;
-                    const py = src1.y + (base.y - src1.y) * eT;
-                    const tx = src2.x + (st.x - src2.x) * eT;
-                    const ty = src2.y + (st.y - src2.y) * eT;
-                    ctx.save();
-                    ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
-                    ctx.lineWidth = 1.6;
-                    ctx.beginPath();
-                    ctx.moveTo(src1.x, src1.y);
-                    ctx.lineTo(src2.x, src2.y);
-                    ctx.stroke();
-                    ctx.restore();
-                    this._drawCompass(ctx, px, py, tx, ty);
-                  } else {
-                    // Phase 3: Plant needle on X1Y1 / O and swing short mark arc through target point
-                    const aT = Math.max(0, Math.min(1, (frac - 0.78) / 0.20));
-                    const curAng = (tgtAng - tickHalf) + 2 * tickHalf * aT;
-                    const tx = rScr > 2 ? base.x + rScr * Math.cos(curAng) : st.x;
-                    const ty = rScr > 2 ? base.y + rScr * Math.sin(curAng) : st.y;
-                    if (rScr > 8) {
+                  }
+
+                  if (isCurrentStep && frac < 0.99) {
+                    if (frac <= 0.48) {
+                      const k = (frac - 0.25) / 0.23;
+                      const tx = cSrc.x + (cTip.x - cSrc.x) * k;
+                      const ty = cSrc.y + (cTip.y - cSrc.y) * k;
                       ctx.save();
                       ctx.strokeStyle = '#6366f1';
-                      ctx.lineWidth = 1.6;
+                      ctx.lineWidth = 1.3;
+                      ctx.setLineDash([]);
                       ctx.beginPath();
-                      ctx.arc(base.x, base.y, rScr, tgtAng - tickHalf, curAng, false);
+                      ctx.moveTo(cSrc.x, cSrc.y);
+                      ctx.lineTo(tx, ty);
                       ctx.stroke();
                       ctx.restore();
+                      this._drawCompass(ctx, cSrc.x, cSrc.y, tx, ty);
+                    } else if (frac <= 0.70) {
+                      const k = (frac - 0.48) / 0.22;
+                      const srcAng = Math.atan2(cTip.y - cSrc.y, cTip.x - cSrc.x);
+                      const dstStartAng = markAng - 0.32 * 0.6;
+                      const curAng = srcAng + (dstStartAng - srcAng) * k;
+                      const px = cSrc.x + (cDst.x - cSrc.x) * k;
+                      const py = cSrc.y + (cDst.y - cSrc.y) * k;
+                      this._drawCompass(ctx, px, py, px + rPx * Math.cos(curAng), py + rPx * Math.sin(curAng));
+                    } else {
+                      const span = 0.32;
+                      const aCur = (markAng - span * 0.6) + span * arcProg;
+                      this._drawCompass(ctx, cDst.x, cDst.y, cDst.x + rPx * Math.cos(aCur), cDst.y + rPx * Math.sin(aCur));
                     }
-                    this._drawCompass(ctx, base.x, base.y, tx, ty);
                   }
-                }
-
-                // Persistent crisp compass mark tick once plotted
-                if ((!isCurrentStep || frac >= 0.90) && rScr > 8) {
-                  ctx.save();
-                  ctx.strokeStyle = '#6366f1';
-                  ctx.lineWidth = 1.3;
-                  ctx.beginPath();
-                  ctx.arc(base.x, base.y, rScr, tgtAng - tickHalf, tgtAng + tickHalf, false);
-                  ctx.stroke();
-                  ctx.restore();
                 }
               }
 
               const stopThreshold = hasCompass ? 0.84 : 0.65;
               if (frac >= stopThreshold) {
-                const pulse = 1 + 0.25 * Math.sin(performance.now() * 0.01);
+                const sf = this._uiScale();
+                const pulse = 1 + 0.22 * Math.sin(performance.now() * 0.01);
                 ctx.save();
                 ctx.setLineDash([]);
                 if (isCurrentStep) {
                   ctx.strokeStyle = '#e11d48';
-                  ctx.lineWidth = 2;
+                  ctx.lineWidth = Math.max(1.3, 2 * sf);
                   ctx.beginPath();
-                  ctx.arc(st.x, st.y, 8 * pulse, 0, Math.PI * 2);
+                  ctx.arc(st.x, st.y, 7.5 * sf * pulse, 0, Math.PI * 2);
                   ctx.stroke();
 
                   ctx.strokeStyle = '#06b6d4';
-                  ctx.lineWidth = 1.4;
+                  ctx.lineWidth = Math.max(1, 1.35 * sf);
+                  const ch = 10.5 * sf;
                   ctx.beginPath();
-                  ctx.moveTo(st.x - 12, st.y); ctx.lineTo(st.x + 12, st.y);
-                  ctx.moveTo(st.x, st.y - 12); ctx.lineTo(st.x, st.y + 12);
+                  ctx.moveTo(st.x - ch, st.y); ctx.lineTo(st.x + ch, st.y);
+                  ctx.moveTo(st.x, st.y - ch); ctx.lineTo(st.x, st.y + ch);
                   ctx.stroke();
 
                   if (op.tag) {
-                    const pillW = ctx.measureText(op.tag).width + 14;
+                    const tagFont = Math.max(8.5, 10 * sf);
+                    ctx.font = `bold ${tagFont.toFixed(1)}px "Segoe UI", sans-serif`;
+                    const pillW = ctx.measureText(op.tag).width + 12;
+                    const pillH = tagFont + 6;
                     ctx.fillStyle = '#be123c';
                     ctx.beginPath();
                     if (ctx.roundRect) {
-                      ctx.roundRect(st.x + 10, st.y - 18, pillW, 16, 4);
+                      ctx.roundRect(st.x + 8 * sf, st.y - pillH - 2, pillW, pillH, 4);
                     } else {
-                      ctx.rect(st.x + 10, st.y - 18, pillW, 16);
+                      ctx.rect(st.x + 8 * sf, st.y - pillH - 2, pillW, pillH);
                     }
                     ctx.fill();
-                    ctx.font = 'bold 10px "Segoe UI", sans-serif';
                     ctx.fillStyle = '#fff';
-                    ctx.fillText(op.tag, st.x + 17, st.y - 6.5);
+                    ctx.fillText(op.tag, st.x + 8 * sf + 6, st.y - 5);
                   }
                 }
                 ctx.fillStyle = '#be123c';
                 ctx.beginPath();
-                ctx.arc(st.x, st.y, 3.1, 0, Math.PI * 2);
+                ctx.arc(st.x, st.y, Math.max(1.6, 2.9 * sf), 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
               }
@@ -1603,15 +1754,19 @@
 
         render() {
           const ctx = this.ctx;
-          const dpr = window.devicePixelRatio || 1;
+          if (!ctx) return;
+          const dpr = Math.min(2.5, window.devicePixelRatio || 1);
           const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(300, rect.width || window.innerWidth);
-          const h = Math.max(200, rect.height || window.innerHeight - 110);
+          const w = Math.max(240, rect.width || window.innerWidth);
+          const h = Math.max(180, rect.height || window.innerHeight - 140);
+          const isCompact = w < 600;
 
           if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
             this.canvas.width = Math.round(w * dpr);
             this.canvas.height = Math.round(h * dpr);
           }
+
+          this._placedLabels = [];
 
           ctx.save();
           ctx.scale(dpr, dpr);
@@ -1670,8 +1825,8 @@
           // Render Measure Tool Overlay
           if (this.measurePts.length > 0) {
             ctx.save();
-            ctx.strokeStyle = '#0284c7';
-            ctx.fillStyle = '#0284c7';
+            ctx.strokeStyle = '#e35252';
+            ctx.fillStyle = '#e35252';
             ctx.lineWidth = 1.8;
             ctx.setLineDash([]);
             const scrPts = this.measurePts.map((p) => this.toScreen(p.x, p.y));
@@ -1693,7 +1848,7 @@
                 const mx = (scrPts[idx - 1].x + sp.x) / 2;
                 const my = (scrPts[idx - 1].y + sp.y) / 2;
                 ctx.font = 'bold 11px "Segoe UI", sans-serif';
-                ctx.fillStyle = '#0369a1';
+                ctx.fillStyle = '#b91c1c';
                 ctx.fillText(`${dist.toFixed(1)} mm`, mx + 6, my - 6);
               }
             });
@@ -1703,7 +1858,7 @@
           if (this.hoverSnap) {
             const sp = this.toScreen(this.hoverSnap.x, this.hoverSnap.y);
             ctx.save();
-            ctx.strokeStyle = '#e11d48';
+            ctx.strokeStyle = '#e35252';
             ctx.lineWidth = 1.6;
             ctx.setLineDash([]);
             ctx.strokeRect(sp.x - 5, sp.y - 5, 10, 10);
@@ -1712,44 +1867,47 @@
 
           // Top Question Statement Banner
           const qText = `${this.questionMeta.code}${this.questionMeta.badge ? ' (' + this.questionMeta.badge + ')' : ''}: ${this.questionMeta.question}`;
+          const bannerH = isCompact ? 38 : 56;
           ctx.save();
           ctx.fillStyle = 'rgba(252, 249, 242, 0.96)';
-          ctx.fillRect(10, 10, w - 20, 56);
+          ctx.fillRect(10, 10, w - 20, bannerH);
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1;
           ctx.setLineDash([]);
           ctx.beginPath();
-          ctx.moveTo(10, 66);
-          ctx.lineTo(w - 10, 66);
+          ctx.moveTo(10, 10 + bannerH);
+          ctx.lineTo(w - 10, 10 + bannerH);
           ctx.stroke();
 
-          ctx.font = 'bold 11.5px "Segoe UI", sans-serif';
+          ctx.font = `bold ${isCompact ? '10px' : '11.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#0f172a';
-          const lines = wrapTextLines(ctx, qText, w - 36).slice(0, 3);
+          const maxLines = isCompact ? 2 : 3;
+          const lineStep = isCompact ? 13 : 15;
+          const lines = wrapTextLines(ctx, qText, w - 32).slice(0, maxLines);
           lines.forEach((ln, idx) => {
-            ctx.fillText(ln, 18, 26 + idx * 15);
+            ctx.fillText(ln, 16, (isCompact ? 23 : 26) + idx * lineStep);
           });
           ctx.restore();
 
           // Bottom-Right TRUE SHAPE & Title Block
-          const boxW = Math.min(265, w * 0.34);
-          const boxH = 44;
-          const bx = w - boxW - 16;
-          const by = h - boxH - 16;
+          const boxW = isCompact ? Math.min(188, w * 0.52) : Math.min(265, w * 0.34);
+          const boxH = isCompact ? 32 : 44;
+          const bx = w - boxW - 12;
+          const by = h - boxH - 12;
           ctx.save();
           ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
           ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.setLineDash([]);
           ctx.fillRect(bx, by, boxW, boxH);
           ctx.strokeRect(bx, by, boxW, boxH);
 
-          ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
-          ctx.fillStyle = '#0284c7';
-          ctx.fillText(`TRUE SHAPE: ${this.questionMeta.trueShape}`, bx + 8, by + 17);
-          ctx.font = '600 10px "Segoe UI", sans-serif';
+          ctx.font = `bold ${isCompact ? '9px' : '10.5px'} "Segoe UI", sans-serif`;
+          ctx.fillStyle = '#e35252';
+          ctx.fillText(`TRUE SHAPE: ${this.questionMeta.trueShape}`, bx + 7, by + (isCompact ? 13 : 17), boxW - 14);
+          ctx.font = `600 ${isCompact ? '8.5px' : '10px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#475569';
-          ctx.fillText('ALL DIMENSIONS IN MM · 1ST ANGLE PROJECTION', bx + 8, by + 33);
+          ctx.fillText(isCompact ? 'ALL DIMS IN MM · 1ST ANGLE' : 'ALL DIMENSIONS IN MM · 1ST ANGLE PROJECTION', bx + 7, by + (isCompact ? 26 : 33), boxW - 14);
           ctx.restore();
 
           ctx.restore();
@@ -1853,7 +2011,7 @@
           {
             phase: 'Step 5',
             title: 'Project Auxiliary True Shape on X1Y1 || V.T.',
-            just: 'Draw auxiliary reference line X1Y1 parallel to V.T. Project perpendicular rays from 1\', 2\', 3\', 4\' and transfer the respective Top View depths below XY onto X1Y1 to obtain the true shape.',
+            just: 'Draw auxiliary reference line X1Y1 parallel to V.T. Project perpendicular rays from 1\', 2\', 3\', 4\' and transfer the respective Top View depths below XY via Bow Compass onto X1Y1 to obtain the true shape.',
             ops: [
               { type: 'line', x1: ox - 10 * Math.cos(cutAng * DEG), y1: oy - 10 * Math.sin(cutAng * DEG), x2: ox + 65 * Math.cos(cutAng * DEG), y2: oy + 65 * Math.sin(cutAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
               { type: 'text', x: ox - 14 * Math.cos(cutAng * DEG), y: oy - 14 * Math.sin(cutAng * DEG), text: 'X1', bold: true, dur: 0.2 },
@@ -1862,9 +2020,11 @@
                 x1: cutsFV[i].x, y1: cutsFV[i].y,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                compass: { sx1: verts[i].x, sy1: 0, sx2: verts[i].x, sy2: verts[i].y, bx: ap.bx, by: ap.by },
+                cSrcX: verts[i].x, cSrcY: 0,
+                cTipX: verts[i].x, cTipY: verts[i].y,
+                cDstX: ap.bx, cDstY: ap.by,
                 tag: `${i + 1}₁`,
-                dur: 0.75
+                dur: 0.55
               })),
               { type: 'polyline', pts: auxPoly, closed: true, style: 'hb', dur: 0.5 },
               { type: 'hatch', pts: auxPoly, angleDeg: 45, spacing: 2.4, dur: 0.7 }
@@ -1875,7 +2035,7 @@
 
       // S6-Q2: Pentagonal Prism (25 x 60 mm, resting on rectangular face on HP, cut by H.T. at 30° to VP bisecting axis)
       function buildS6PentagonLying() {
-        const side = 25, len = 60;
+        const side = 25;
         const xc1 = -62;
         const hEC = side * Math.sin(72 * DEG);
         const hD = hEC + side * Math.sin(36 * DEG);
@@ -2021,7 +2181,7 @@
           {
             phase: 'Step 5',
             title: 'Project Auxiliary True Shape on X1Y1 || H.T.',
-            just: 'Draw X1Y1 parallel to H.T., project perpendicular rays from the section points, and transfer their Front View heights above XY to obtain the 7-sided True Shape.',
+            just: 'Draw X1Y1 parallel to H.T., project perpendicular rays from the section points, and transfer their Front View heights above XY via Bow Compass to obtain the 7-sided True Shape.',
             ops: [
               { type: 'line', x1: ox, y1: oy, x2: ox + 75 * Math.cos(htAng * DEG), y2: oy + 75 * Math.sin(htAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
               { type: 'text', x: ox - 10, y: oy + 6, text: 'X1', bold: true, dur: 0.2 },
@@ -2032,9 +2192,11 @@
                   x1: c.x, y1: c.y,
                   x2: ap.x, y2: ap.y,
                   tx: ap.x, ty: ap.y,
-                  compass: { sx1: c.x, sy1: 0, sx2: c.x, sy2: c.h, bx: ap.bx, by: ap.by },
+                  cSrcX: c.x, cSrcY: 0,
+                  cTipX: c.x, cTipY: c.h,
+                  cDstX: ap.bx, cDstY: ap.by,
                   tag: ap.lbl,
-                  dur: 0.7
+                  dur: 0.5
                 };
               }),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.5 },
@@ -2132,7 +2294,7 @@
           {
             phase: 'Step 5',
             title: 'Project Auxiliary True Shape on X1Y1 || V.T.',
-            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-5\', and transfer Top View depths below XY onto X1Y1 to plot and hatch the pentagonal True Shape.',
+            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-5\', and transfer Top View depths below XY via Bow Compass onto X1Y1 to plot and hatch the pentagonal True Shape.',
             ops: [
               { type: 'line', x1: ox - 8, y1: oy - 8, x2: ox + 58, y2: oy + 58, style: 'hb', label: 'Y1', dur: 0.45 },
               { type: 'text', x: ox - 14, y: oy - 12, text: 'X1', bold: true, dur: 0.2 },
@@ -2141,9 +2303,11 @@
                 x1: cuts[i].fx, y1: cuts[i].fy,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                compass: { sx1: cuts[i].tx, sy1: 0, sx2: cuts[i].tx, sy2: cuts[i].ty, bx: ap.bx, by: ap.by },
+                cSrcX: cuts[i].tx, cSrcY: 0,
+                cTipX: cuts[i].tx, cTipY: cuts[i].ty,
+                cDstX: ap.bx, cDstY: ap.by,
                 tag: ap.lbl,
-                dur: 0.7
+                dur: 0.5
               })),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.5 },
               { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
@@ -2414,7 +2578,7 @@
           {
             phase: 'Step 5',
             title: 'Project Auxiliary True Shape (Ellipse 56.6 × 40 mm)',
-            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-12\', and transfer Top View depths below XY onto X1Y1 to construct and hatch the true elliptical section.',
+            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-12\', and transfer Top View depths below XY via Bow Compass onto X1Y1 to construct and hatch the true elliptical section.',
             ops: [
               { type: 'line', x1: ox, y1: oy, x2: ox + 56, y2: oy + 56, style: 'hb', label: 'Y1', dur: 0.4 },
               { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
@@ -2423,9 +2587,11 @@
                 x1: cuts[i].x, y1: cuts[i].y,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                compass: { sx1: cuts[i].tvX, sy1: 0, sx2: cuts[i].tvX, sy2: cuts[i].tvY, bx: ap.bx, by: ap.by },
+                cSrcX: cuts[i].tvX, cSrcY: 0,
+                cTipX: cuts[i].tvX, cTipY: cuts[i].tvY,
+                cDstX: ap.bx, cDstY: ap.by,
                 tag: i % 2 === 0 ? `${i + 1}₁` : '',
-                dur: 0.48
+                dur: 0.35
               })),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.55 },
               { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
@@ -2443,6 +2609,8 @@
           cPts.push({
             x: xc1 + r * Math.cos(deg * DEG),
             y: cy1 + r * Math.sin(deg * DEG),
+            dx: r * Math.cos(deg * DEG),
+            dy: r * Math.sin(deg * DEG),
             idx: i + 1
           });
         }
@@ -2581,8 +2749,8 @@
           },
           {
             phase: 'Step 8',
-            title: 'Trace End-Face Chords (p3\'-p5\' & p11\'-p9\') from Stage 1',
-            just: 'Trace rows 3,5 and 9,11 back to the Stage 1 circle to confirm the vertical cut chords on the left end (y = 30 & 10) and right end (y = 30 & 10).',
+            title: 'Draw End-Face Chords (p3\'-p5\' & p11\'-p9\')',
+            just: 'Draw the vertical cut chords on the left end (y = 30 & 10 mm) and right end (y = 30 & 10 mm) and label all 10 section vertices on the Front View.',
             ops: [
               { type: 'line', x1: xL, y1: h35, x2: xL, y2: h911, style: 'hb', dur: 0.35 },
               { type: 'line', x1: xR, y1: h35, x2: xR, y2: h911, style: 'hb', dur: 0.35 },
@@ -2610,17 +2778,19 @@
           },
           {
             phase: 'Step 11',
-            title: 'Project Perpendicular Rays & Transfer Heights',
-            just: 'Project 90° rays from H.T. across X1Y1 and step off the corresponding Front View heights (0 to 40 mm) via Bow Compass to plot p1₁–p12₁.',
+            title: 'Project Perpendicular Rays & Transfer Heights via Bow Compass',
+            just: 'Project 90° rays from H.T. across X1Y1, measure each Front View height above XY with the Bow Compass, and swing the arc onto X1Y1 to plot p1₁–p12₁.',
             ops: [
               ...auxLoop.map((ap, i) => ({
                 type: 'locusStop',
                 x1: fvLoop[i].tvX, y1: fvLoop[i].tvY,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                compass: { sx1: fvLoop[i].x, sy1: 0, sx2: fvLoop[i].x, sy2: fvLoop[i].y, bx: ap.bx, by: ap.by },
+                cSrcX: fvLoop[i].x, cSrcY: 0,
+                cTipX: fvLoop[i].x, cTipY: fvLoop[i].y,
+                cDstX: ap.bx, cDstY: ap.by,
                 tag: ap.lbl,
-                dur: 0.65
+                dur: 0.55
               }))
             ]
           },
@@ -2673,6 +2843,7 @@
         });
 
         const r410 = Math.abs(secPts[3].tx - cx);
+
         const x2y2 = 18, svCenter = x2y2 + (-cy);
         const svPts = secPts.map((s) => ({ x: x2y2 + (-s.ty), y: s.fy }));
 
@@ -2725,8 +2896,8 @@
             just: 'Drop vertical projectors onto inclined Top View generators. For vertical generators o-4 and o-10, project p4\'10\' horizontally onto extreme generator o\'7\' and swing radius via Bow Compass.',
             ops: [
               { type: 'line', x1: cx, y1: secPts[3].fy, x2: secPts[3].fx + r410, y2: secPts[3].fy, style: 'cyan', dur: 0.35 },
-              { type: 'arc', cx: cx, cy: cy, r: r410, startDeg: 0, endDeg: -90, ccw: true, style: 'cyan', dur: 0.45 },
-              { type: 'arc', cx: cx, cy: cy, r: r410, startDeg: 0, endDeg: 90, ccw: false, style: 'cyan', dur: 0.45 },
+              { type: 'arc', cx: cx, cy: cy, r: r410, startDeg: 0, endDeg: -90, style: 'cyan', dur: 0.45 },
+              { type: 'arc', cx: cx, cy: cy, r: r410, startDeg: 0, endDeg: 90, style: 'cyan', dur: 0.45 },
               ...secPts.map((s) => ({
                 type: 'locusStop',
                 x1: s.fx, y1: s.fy,
@@ -2756,7 +2927,7 @@
           {
             phase: 'Step 6',
             title: 'Project Auxiliary True Shape (Ellipse) on X1Y1 || V.T.',
-            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from p1\'-p12\', and transfer Top View depths below XY to construct and hatch the true elliptical section.',
+            just: 'Draw X1Y1 parallel to V.T., project perpendiculars from p1\'-p12\', and transfer Top View depths below XY via Bow Compass to construct and hatch the true elliptical section.',
             ops: [
               { type: 'line', x1: ox, y1: oy, x2: ox + 52, y2: oy + 52, style: 'hb', label: 'Y1', dur: 0.4 },
               { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
@@ -2765,9 +2936,11 @@
                 x1: secPts[i].fx, y1: secPts[i].fy,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                compass: { sx1: secPts[i].tx, sy1: 0, sx2: secPts[i].tx, sy2: secPts[i].ty, bx: ap.bx, by: ap.by },
+                cSrcX: secPts[i].tx, cSrcY: 0,
+                cTipX: secPts[i].tx, cTipY: secPts[i].ty,
+                cDstX: ap.bx, cDstY: ap.by,
                 tag: i % 2 === 0 ? `p${i + 1}₁` : '',
-                dur: 0.48
+                dur: 0.35
               })),
               { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.55 },
               { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.2, dur: 0.7 }
@@ -2849,11 +3022,14 @@
           lbl: i === 0 ? 'a₁' : (i === hypFV.length - 1 ? 'b₁' : pt.auxLbl)
         }));
 
+        const angO1 = Math.atan2(y1_2 - oy2, x1_2 - ox2) * RAD;
+        const ang71 = Math.atan2(y1_2 - y7_2, x1_2 - x7_2) * RAD;
+
         return [
           {
             phase: 'Step 1',
-            title: 'Draw XY & Stage 1 Full Base Circle (12 Equal Parts CCW)',
-            just: 'Draw XY. On the left below XY, draw the complete Ø50 mm base circle divided into 12 equal parts (1–12 counter-clockwise) with radial Top View generators to apex o.',
+            title: 'Draw XY & Stage 1 Base Circle (12 Equal Parts CCW)',
+            just: 'Draw XY. On the left below XY, draw the Ø50 mm base circle divided into 12 equal parts (1–12 counter-clockwise) and draw all 12 radial Top View generators to apex o.',
             ops: [
               { type: 'line', x1: -115, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
               { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
@@ -2867,7 +3043,7 @@
           {
             phase: 'Step 2',
             title: 'Generate Stage 1 Front View Directly from Top View Circle',
-            just: 'Project vertical rays upward from all 7 base columns (1, 2/12, 3/11, 4/10, 5/9, 6/8, 7) to XY, extend the center axis 60 mm to apex o\', and draw the cone triangle and generators directly from those projectors.',
+            just: 'Project vertical rays upward from all 7 circle columns (1, 2/12, 3/11, 4/10, 5/9, 6/8, 7) to XY, extend the center axis 60 mm to apex o\', and draw the cone triangle and generators directly from those projectors.',
             ops: [
               ...cols1.map((col) => ({ type: 'line', x1: col.bx, y1: cy1, x2: col.bx, y2: 0, style: 'proj', dur: 0.25 })),
               ...cols1.map((col) => ({ type: 'point', x: col.bx, y: 0, label: col.lbl, dx: -5, dy: 10, dur: 0.16 })),
@@ -2882,14 +3058,14 @@
           },
           {
             phase: 'Step 3',
-            title: 'Stage 2: Lay Generator o\'7\' on XY & Locate 1\' with Short Intersecting Arcs',
-            just: 'Lay true slant length o\'7\' (65 mm) along XY. Swing only two short intersecting Compass arcs right at 1\' (R = 65 mm from o\' and R = 50 mm from 7\') to form the tilted cone triangle.',
+            title: 'Stage 2: Lay Generator o\'7\' on XY & Mark 1\' with Short Compass Arcs',
+            just: 'Lay true slant length o\'7\' (65 mm) along XY. Swing two short intersecting Compass marks at 1\' (R = 65 mm from o\' and R = 50 mm from 7\') to form the tilted triangle.',
             ops: [
               { type: 'line', x1: ox2, y1: oy2, x2: x7_2, y2: y7_2, style: 'hb', dur: 0.45 },
               { type: 'point', x: ox2, y: oy2, label: "o'", dx: -10, dy: -5, dur: 0.2 },
               { type: 'point', x: x7_2, y: y7_2, label: "7'", dx: 4, dy: -5, dur: 0.2 },
-              { type: 'arc', cx: ox2, cy: oy2, r: slant, startDeg: 42.2, endDeg: 48.2, ccw: true, style: 'cyan', dur: 0.35 },
-              { type: 'arc', cx: x7_2, cy: y7_2, r: dia, startDeg: 109.6, endDeg: 115.6, ccw: true, style: 'cyan', dur: 0.35 },
+              { type: 'arc', cx: ox2, cy: oy2, r: slant, startDeg: angO1 - 3, endDeg: angO1 + 3, style: 'cyan', dur: 0.45 },
+              { type: 'arc', cx: x7_2, cy: y7_2, r: dia, startDeg: ang71 - 3, endDeg: ang71 + 3, style: 'cyan', dur: 0.45 },
               { type: 'point', x: x1_2, y: y1_2, label: "1'", dx: -10, dy: -5, dur: 0.25 },
               { type: 'polyline', pts: [
                 { x: ox2, y: oy2 }, { x: x7_2, y: y7_2 }, { x: x1_2, y: y1_2 }
@@ -2939,7 +3115,7 @@
           {
             phase: 'Step 6',
             title: 'Plot Ellipse Base Points (1–12) & Tangent Generators Column-by-Column',
-            just: 'At each column intersection where a vertical projector from Stage 2 Front View meets its matching horizontal locus row from Stage 1, plot apex o and base points 1–12.',
+            just: 'At each column intersection where a vertical projector from Stage 2 Front View meets its matching horizontal locus row from Stage 1, plot apex o and base points 1–12. Notice NO H.T. line is drawn yet—only the clean foreshortened ellipse and visible front generators o-2 to o-6.',
             ops: [
               { type: 'point', x: apex2.tx, y: apex2.ty, label: 'o', dx: -10, dy: 4, dur: 0.2 },
               ...base2.map((b) => ({
@@ -3012,7 +3188,7 @@
           },
           {
             phase: 'Step 10',
-            title: 'Draw Auxiliary Line X1Y1 || H.T. & Transfer Heights',
+            title: 'Draw Auxiliary Line X1Y1 || H.T. & Transfer Heights via Bow Compass',
             just: 'Draw X1Y1 parallel to H.T. below the Top View, project downward from a, p2–p6, b, and transfer their Front View heights above XY via Bow Compass.',
             ops: [
               { type: 'line', x1: ox2 - 4, y1: yX1Y1, x2: x7_2 + 8, y2: yX1Y1, style: 'hb', label: 'Y1', dur: 0.4 },
@@ -3022,9 +3198,11 @@
                 x1: hypFV[i].tx, y1: hypFV[i].ty,
                 x2: ap.x, y2: ap.y,
                 tx: ap.x, ty: ap.y,
-                compass: { sx1: hypFV[i].fx, sy1: 0, sx2: hypFV[i].fx, sy2: hypFV[i].fy, bx: ap.x, by: yX1Y1 },
+                cSrcX: hypFV[i].fx, cSrcY: 0,
+                cTipX: hypFV[i].fx, cTipY: hypFV[i].fy,
+                cDstX: ap.x, cDstY: yX1Y1,
                 tag: ap.lbl,
-                dur: 0.6
+                dur: 0.45
               }))
             ]
           },
@@ -3287,6 +3465,7 @@
         ];
       }
 
+      // Helper for Sheet 7 Pyramids (Pentagonal & Hexagonal)
       function buildS7PyramidDev({ n, side, h, rotDeg, cutAng, cutH, labels }) {
         const cx = -74, cy = -36;
         const base = regularPolygon(cx, cy, side, n, rotDeg);
@@ -3355,7 +3534,7 @@
             title: 'Lay Out Uncut Radial Sector Development (Radius = L)',
             just: `With center O and radius L = ${L.toFixed(1)} mm, swing an arc and step off ${n} equal chords of ${side} mm each to draw the uncut pyramid development.`,
             ops: [
-              { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg: startDeg + n * alphaDeg, ccw: false, style: '2h', dur: 0.55 },
+              { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg: startDeg + n * alphaDeg, style: '2h', dur: 0.55 },
               ...radialCols.map((c) => ({ type: 'line', x1: oxDev, y1: oyDev, x2: c.rimX, y2: c.rimY, style: '2h', dur: 0.22 })),
               ...radialCols.slice(0, n).map((c, i) => ({
                 type: 'line',
@@ -3392,19 +3571,21 @@
           },
           {
             phase: 'Step 5',
-            title: 'Swing True Cut Radii onto Sector Edges with Locus-Stop Indicators',
-            just: 'With Bow Compass centered at apex O, swing each true cut distance from the true-length slant edge onto its matching radial fold line in the development, stopping at each animated bullseye.',
+            title: 'Swing True Cut Radii onto Sector Edges via Bow Compass',
+            just: 'With Bow Compass centered at apex O, measure each true cut distance from the true-length slant edge and swing the arc onto its matching radial fold line in the development.',
             ops: [
               ...radialCols.map((c) => ({
                 type: 'locusStop',
                 x1: oxDev, y1: oyDev,
                 x2: c.cutX, y2: c.cutY,
                 tx: c.cutX, ty: c.cutY,
+                cSrcX: cx, cSrcY: h,
+                cTipX: cx + (1 - c.t) * R, cTipY: c.fy,
+                cDstX: oxDev, cDstY: oyDev,
                 guideX1: oxDev, guideY1: oyDev,
                 guideX2: c.rimX, guideY2: c.rimY,
-                compass: { sx1: cx, sy1: h, sx2: cx + (1 - c.t) * R, sy2: c.fy, bx: oxDev, by: oyDev },
                 tag: `STOP @ O-${c.lbl.toUpperCase()}`,
-                dur: 0.65
+                dur: 0.5
               }))
             ]
           },
@@ -3859,7 +4040,7 @@
             title: `Lay Out Uncut Cone Sector (θ = ${thetaDeg.toFixed(1)}°, 8 Divisions)`,
             just: `Calculate sector angle θ = 360° × (R / L) = ${thetaDeg.toFixed(1)}°. With radius L = ${L.toFixed(1)} mm, draw the sector divided into 8 equal radial generators (1–8–1).`,
             ops: [
-              { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg: startDeg + thetaDeg, ccw: false, style: '2h', dur: 0.55 },
+              { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg: startDeg + thetaDeg, style: '2h', dur: 0.55 },
               ...genCuts.map((g) => ({ type: 'line', x1: oxDev, y1: oyDev, x2: g.rimX, y2: g.rimY, style: '2h', dur: 0.2 })),
               ...genCuts.map((g) => ({ type: 'text', x: g.rimX - 2, y: g.rimY - 9, text: `${g.idx}`, bold: true, size: 10.5, dur: 0.12 })),
               { type: 'point', x: oxDev, y: oyDev, label: 'O', dx: 3, dy: 5, dur: 0.16 }
@@ -3882,19 +4063,21 @@
           },
           {
             phase: 'Step 5',
-            title: 'Swing True Radii onto Radial Generators with Locus-Stop Indicators',
-            just: 'Transfer each true cut distance from apex O onto its matching radial generator in the sector development, stopping at each animated bullseye.',
+            title: 'Swing True Radii onto Radial Generators via Bow Compass',
+            just: 'Measure each true cut distance from apex o\' along extreme generator o\'5\' with the Bow Compass and swing the arc onto its matching radial generator in the development.',
             ops: [
               ...activeCuts.map((g) => ({
                 type: 'locusStop',
                 x1: oxDev, y1: oyDev,
                 x2: g.cutX, y2: g.cutY,
                 tx: g.cutX, ty: g.cutY,
+                cSrcX: cx, cSrcY: h,
+                cTipX: cx + g.tApex * r, cTipY: g.fy,
+                cDstX: oxDev, cDstY: oyDev,
                 guideX1: oxDev, guideY1: oyDev,
                 guideX2: g.rimX, guideY2: g.rimY,
-                compass: { sx1: cx, sy1: h, sx2: cx + g.tApex * r, sy2: g.fy, bx: oxDev, by: oyDev },
                 tag: `STOP @ Gen ${g.idx}`,
-                dur: 0.6
+                dur: 0.45
               }))
             ]
           },
@@ -3915,7 +4098,6 @@
          QUESTION REGISTRY (Sheet 6: Q1–Q8, Sheet 7: Q1–Q10)
          ============================================================================ */
       const QUESTIONS = [
-        // SHEET 6
         {
           id: 'S6-Q1',
           sheet: 6,
@@ -4090,7 +4272,10 @@
       /* ============================================================================
          UI & APPLICATION INITIALIZATION
          ============================================================================ */
-      document.addEventListener('DOMContentLoaded', () => {
+      function initApp() {
+        if (window.__gcettsStudioInit) return;
+        window.__gcettsStudioInit = true;
+
         const canvas = document.getElementById('sheetCanvas');
         const canvasWrap = document.getElementById('canvasWrap');
         const sheetTabs = document.getElementById('sheetTabs');
@@ -4105,7 +4290,9 @@
         const zoomOutBtn = document.getElementById('zoomOutBtn');
         const zoomFitBtn = document.getElementById('zoomFitBtn');
         const zoomInBtn = document.getElementById('zoomInBtn');
-        const focusDrawingBtn = document.getElementById('focusDrawingBtn');
+        const centerViewBtn = document.getElementById('centerViewBtn');
+        const floatingCenterBtn = document.getElementById('floatingCenterBtn');
+        const dimsToggleBtn = document.getElementById('dimsToggleBtn');
         const measureBtn = document.getElementById('measureBtn');
         const measureHud = document.getElementById('measureHud');
         const measureReadout = document.getElementById('measureReadout');
@@ -4120,10 +4307,25 @@
         const customCancelBtn = document.getElementById('customCancelBtn');
         const customApplyBtn = document.getElementById('customApplyBtn');
 
+        if (!canvas) return;
         const engine = new DraftingEngine(canvas);
         let activeSheet = 6;
         let activeQuestion = QUESTIONS[0];
         let measureMode = false;
+
+        if (window.innerWidth <= 768) {
+          detailsDrawer.classList.add('collapsed');
+          drawerToggleBtn.classList.remove('active');
+        }
+
+        function centerDrawingView(silent = false) {
+          if (window.innerWidth <= 768 && !detailsDrawer.classList.contains('collapsed')) {
+            detailsDrawer.classList.add('collapsed');
+            drawerToggleBtn.classList.remove('active');
+          }
+          engine.fitToScreen();
+          if (!silent) showToast('Centered on main drawing sheet');
+        }
 
         function populateQuestionSelect(sheetNum) {
           questionSelect.innerHTML = '';
@@ -4167,6 +4369,10 @@
               engine.stepProgress = 0;
               engine.playing = true;
               engine._collectSnapPoints();
+              if (window.innerWidth <= 768) {
+                detailsDrawer.classList.add('collapsed');
+                drawerToggleBtn.classList.remove('active');
+              }
               syncUI();
             });
             tl.appendChild(btn);
@@ -4210,6 +4416,13 @@
         engine.onStepChange = () => {
           syncUI();
         };
+
+        dimsToggleBtn.addEventListener('click', () => {
+          engine.showDims = !engine.showDims;
+          dimsToggleBtn.classList.toggle('active', engine.showDims);
+          dimsToggleBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
+          showToast(engine.showDims ? 'Dimension lines shown' : 'Dimension lines hidden');
+        });
 
         sheetTabs.querySelectorAll('.sheet-tab').forEach((tab) => {
           tab.addEventListener('click', () => {
@@ -4290,15 +4503,28 @@
         });
 
         zoomInBtn.addEventListener('click', () => {
-          engine.scale = Math.min(10, engine.scale * 1.2);
+          const rect = canvas.getBoundingClientRect();
+          const cx = rect.width / 2;
+          const cy = rect.height / 2;
+          const before = engine.toWorld(cx, cy);
+          engine.scale = Math.min(12, engine.scale * 1.25);
+          const after = engine.toScreen(before.x, before.y);
+          engine.panX += cx - after.x;
+          engine.panY += cy - after.y;
         });
         zoomOutBtn.addEventListener('click', () => {
-          engine.scale = Math.max(1, engine.scale / 1.2);
+          const rect = canvas.getBoundingClientRect();
+          const cx = rect.width / 2;
+          const cy = rect.height / 2;
+          const before = engine.toWorld(cx, cy);
+          engine.scale = Math.max(0.35, engine.scale / 1.25);
+          const after = engine.toScreen(before.x, before.y);
+          engine.panX += cx - after.x;
+          engine.panY += cy - after.y;
         });
-        zoomFitBtn.addEventListener('click', () => {
-          engine.fitToScreen();
-        });
-        focusDrawingBtn.addEventListener('click', () => engine.focusCurrentStep());
+        zoomFitBtn.addEventListener('click', () => centerDrawingView(true));
+        centerViewBtn.addEventListener('click', () => centerDrawingView(false));
+        floatingCenterBtn.addEventListener('click', () => centerDrawingView(false));
 
         canvasWrap.addEventListener('wheel', (e) => {
           e.preventDefault();
@@ -4306,15 +4532,18 @@
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
           const before = engine.toWorld(sx, sy);
-          const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-          engine.scale = Math.max(1, Math.min(10, engine.scale * factor));
+          const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+          engine.scale = Math.max(0.35, Math.min(12, engine.scale * factor));
           const after = engine.toScreen(before.x, before.y);
           engine.panX += sx - after.x;
           engine.panY += sy - after.y;
         }, { passive: false });
 
+        // Multi-touch Pinch-to-Zoom & Single-Finger / Mouse Pan via Pointer Events
+        const activePointers = new Map();
         let dragging = false;
         let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0;
+        let pinchStartDist = 0, pinchStartScale = 1, pinchWorldMid = null;
 
         function updateMeasureReadout() {
           const pts = engine.measurePts;
@@ -4347,78 +4576,94 @@
           }
         }
 
-        const activePointers = new Map();
-        let pinchStartDistance = 0, pinchStartScale = 1, pinchWorldAnchor = null, pinchCenter = null;
-        const pointerDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
         canvas.addEventListener('pointerdown', (e) => {
-          if (e.pointerType === 'touch') {
-            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-            if (activePointers.size === 2) {
-              dragging = false;
-              const pts = [...activePointers.values()];
-              pinchStartDistance = pointerDistance(pts[0], pts[1]);
-              pinchStartScale = engine.scale;
-              const rect = canvas.getBoundingClientRect();
-              pinchCenter = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
-              pinchWorldAnchor = engine.toWorld(pinchCenter.x, pinchCenter.y);
-              e.preventDefault();
-              return;
-            }
+          if (canvas.setPointerCapture) {
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
           }
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
-          if (measureMode) {
-            const snap = engine.findNearestSnap(sx, sy, 14);
+          activePointers.set(e.pointerId, { x: sx, y: sy });
+
+          if (activePointers.size === 2) {
+            dragging = false;
+            const [p1, p2] = Array.from(activePointers.values());
+            pinchStartDist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+            pinchStartScale = engine.scale;
+            pinchWorldMid = engine.toWorld((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+            return;
+          }
+
+          if (measureMode && activePointers.size === 1) {
+            const snap = engine.findNearestSnap(sx, sy, 16);
             const pt = snap ? { x: snap.x, y: snap.y } : engine.toWorld(sx, sy);
             engine.measurePts.push(pt);
             updateMeasureReadout();
             return;
           }
+
           dragging = true;
-          dragStartX = e.clientX;
-          dragStartY = e.clientY;
+          dragStartX = sx;
+          dragStartY = sy;
           startPanX = engine.panX;
           startPanY = engine.panY;
         });
 
-        window.addEventListener('pointermove', (e) => {
-          if (activePointers.has(e.pointerId)) {
-            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-            if (activePointers.size >= 2) {
-              const pts = [...activePointers.values()];
-              const dist = pointerDistance(pts[0], pts[1]);
-              const rect = canvas.getBoundingClientRect();
-              const center = { x: (pts[0].x + pts[1].x) / 2 - rect.left, y: (pts[0].y + pts[1].y) / 2 - rect.top };
-              engine.scale = Math.max(1, Math.min(14, pinchStartScale * (dist / Math.max(1, pinchStartDistance))));
-              const anchored = engine.toScreen(pinchWorldAnchor.x, pinchWorldAnchor.y);
-              engine.panX += center.x - anchored.x;
-              engine.panY += center.y - anchored.y;
-              pinchCenter = center;
-              return;
-            }
-          }
+        canvas.addEventListener('pointermove', (e) => {
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
+
+          if (activePointers.has(e.pointerId)) {
+            activePointers.set(e.pointerId, { x: sx, y: sy });
+          }
+
+          if (activePointers.size === 2 && pinchWorldMid && pinchStartDist > 0) {
+            const [p1, p2] = Array.from(activePointers.values());
+            const curDist = Math.max(8, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+            const midX = (p1.x + p2.x) / 2;
+            const midY = (p1.y + p2.y) / 2;
+            engine.scale = Math.max(0.35, Math.min(12, pinchStartScale * (curDist / pinchStartDist)));
+            const after = engine.toScreen(pinchWorldMid.x, pinchWorldMid.y);
+            engine.panX += midX - after.x;
+            engine.panY += midY - after.y;
+            return;
+          }
+
           if (measureMode) {
-            engine.hoverSnap = engine.findNearestSnap(sx, sy, 14);
+            engine.hoverSnap = engine.findNearestSnap(sx, sy, 16);
           } else {
             engine.hoverSnap = null;
           }
-          if (!dragging) return;
-          engine.panX = startPanX + (e.clientX - dragStartX);
-          engine.panY = startPanY + (e.clientY - dragStartY);
+
+          if (!dragging || activePointers.size !== 1) return;
+          engine.panX = startPanX + (sx - dragStartX);
+          engine.panY = startPanY + (sy - dragStartY);
         });
 
-        const finishPointer = (e) => {
-          if (activePointers.has(e.pointerId)) activePointers.delete(e.pointerId);
-          if (activePointers.size < 2) pinchStartDistance = 0;
-          dragging = false;
-        };
-        window.addEventListener('pointerup', finishPointer);
-        window.addEventListener('pointercancel', finishPointer);
+        function handlePointerEnd(e) {
+          activePointers.delete(e.pointerId);
+          if (activePointers.size < 2) {
+            pinchWorldMid = null;
+            pinchStartDist = 0;
+          }
+          if (activePointers.size === 1) {
+            const [rem] = Array.from(activePointers.values());
+            dragging = !measureMode;
+            dragStartX = rem.x;
+            dragStartY = rem.y;
+            startPanX = engine.panX;
+            startPanY = engine.panY;
+          } else {
+            dragging = false;
+          }
+        }
+
+        canvas.addEventListener('pointerup', handlePointerEnd);
+        canvas.addEventListener('pointercancel', handlePointerEnd);
+        window.addEventListener('pointerup', () => {
+          if (activePointers.size === 0) dragging = false;
+        });
 
         measureBtn.addEventListener('click', () => {
           measureMode = !measureMode;
@@ -4525,9 +4770,22 @@
           engine.fitToScreen();
         });
 
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => engine.fitToScreen());
+          ro.observe(canvasWrap);
+        }
+
         loadQuestion(QUESTIONS[0]);
         engine.start();
-      });
+        requestAnimationFrame(() => engine.fitToScreen());
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+      window.addEventListener('load', initApp);
     })();
   </script>
 </body>
