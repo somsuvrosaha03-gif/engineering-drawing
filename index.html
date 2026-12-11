@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
   <title>GCETTS Engineering Drawing Studio — Sheet 6 & Sheet 7</title>
   <style>
     :root {
@@ -32,7 +32,8 @@
     html, body {
       width: 100%;
       height: 100%;
-      height: 100dvh;
+      min-height: 100vh;
+      min-height: 100dvh;
       overflow: hidden;
       background: var(--bg-app);
       color: var(--text-main);
@@ -45,8 +46,10 @@
       display: flex;
       flex-direction: column;
       width: 100%;
-      height: 100%;
+      height: 100vh;
       height: 100dvh;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     /* Full Screen Mode (CSS Fallback + Native Fullscreen) */
@@ -194,6 +197,7 @@
     .workspace {
       position: relative;
       flex: 1;
+      min-height: 0;
       display: flex;
       overflow: hidden;
       background: #1d080b;
@@ -202,7 +206,9 @@
     .canvas-wrap {
       position: relative;
       flex: 1;
+      width: 100%;
       height: 100%;
+      min-height: 160px;
       overflow: hidden;
       cursor: grab;
       touch-action: none;
@@ -223,14 +229,15 @@
       touch-action: none;
     }
 
-    /* Floating Canvas Quick-Action Buttons (Center Drawing + Full Screen) */
+    /* Floating Canvas Quick-Action Buttons (Center Drawing + Rotate + Full Screen) */
     .canvas-fab-group {
       position: absolute;
-      bottom: 14px;
-      left: 14px;
+      bottom: 12px;
+      left: 12px;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+      flex-wrap: wrap;
       z-index: 16;
     }
 
@@ -239,13 +246,13 @@
       color: #ffd38b;
       border: 1.5px solid #fc9e42;
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       transition: transform 0.12s ease, background 0.15s ease;
     }
@@ -378,7 +385,7 @@
     .bottombar {
       background: linear-gradient(90deg, #3b1218, #4a171f);
       border-top: 1px solid var(--border-panel);
-      padding: 7px 12px 9px;
+      padding: 7px 12px calc(9px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -502,6 +509,8 @@
       pointer-events: none;
       transition: opacity 0.2s ease;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      max-width: 90vw;
+      text-align: center;
     }
 
     .toast.show {
@@ -575,11 +584,11 @@
       font-size: 12.5px;
     }
 
-    /* Mobile Screen Adaptation */
-    @media (max-width: 768px) {
+    /* Mobile Portrait & Small Screen Adaptation */
+    @media (max-width: 900px) {
       .topbar {
-        padding: 6px 8px;
-        gap: 6px;
+        padding: 5px 8px;
+        gap: 5px;
       }
 
       .brand {
@@ -589,6 +598,7 @@
       .nav-controls {
         width: 100%;
         justify-content: space-between;
+        gap: 5px;
       }
 
       .sheet-tabs {
@@ -598,7 +608,7 @@
       .sheet-tab {
         flex: 1;
         text-align: center;
-        padding: 5px 6px;
+        padding: 4px 6px;
         font-size: 11.5px;
       }
 
@@ -606,6 +616,7 @@
         width: 100%;
         max-width: 100%;
         font-size: 12px;
+        padding: 4px 8px;
       }
 
       .tool-group {
@@ -616,7 +627,7 @@
       }
 
       .btn {
-        padding: 5px 8px;
+        padding: 4px 8px;
         font-size: 11.5px;
       }
 
@@ -634,18 +645,75 @@
       }
 
       .bottombar {
-        padding: 6px 8px 8px;
-        gap: 5px;
+        padding: 5px 8px calc(7px + env(safe-area-inset-bottom));
+        gap: 4px;
       }
 
       .canvas-fab-group {
-        bottom: 10px;
-        left: 10px;
+        bottom: 8px;
+        left: 8px;
       }
 
       .canvas-fab {
-        padding: 5px 10px;
+        padding: 5px 9px;
         font-size: 11px;
+      }
+    }
+
+    /* Mobile Landscape Mode (short screen height when phone is rotated horizontally) */
+    @media (max-height: 520px) and (orientation: landscape) {
+      .topbar {
+        padding: 4px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+
+      .brand {
+        display: none;
+      }
+
+      .nav-controls {
+        width: auto;
+        flex: 1;
+        min-width: 0;
+        flex-wrap: nowrap;
+      }
+
+      .sheet-tabs {
+        width: auto;
+        flex-shrink: 0;
+      }
+
+      .sheet-tab {
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+
+      .q-select {
+        flex: 1;
+        min-width: 120px;
+        max-width: none;
+        padding: 4px 7px;
+        font-size: 11.5px;
+      }
+
+      .tool-group {
+        width: auto;
+        flex-shrink: 0;
+        overflow-x: visible;
+      }
+
+      .bottombar {
+        padding: 4px 8px 5px;
+        gap: 3px;
+      }
+
+      .speed-group {
+        display: none;
+      }
+
+      .step-title-pill {
+        max-width: 190px;
       }
     }
   </style>
@@ -670,6 +738,7 @@
 
       <div class="tool-group">
         <button id="centerViewBtn" class="btn" title="Center & fit active drawing on screen">🎯 Center View</button>
+        <button id="rotateSheetBtn" class="btn" title="Rotate drawing sheet 90° for portrait/landscape mobile screens">🔄 Rotate 90°</button>
         <button id="fullscreenBtn" class="btn" title="Toggle full screen view">⛶ Full Screen</button>
         <button id="toggleDimsBtn" class="btn active" title="Show or hide dimension lines">📐 Hide Dims</button>
         <button id="measureBtn" class="btn" title="Measure distance & angles on sheet">📏 Measure</button>
@@ -686,7 +755,8 @@
 
         <!-- Floating Canvas Quick Controls -->
         <div class="canvas-fab-group">
-          <button class="canvas-fab" id="fabCenterBtn" title="Center drawing on screen">🎯 Center Drawing</button>
+          <button class="canvas-fab" id="fabCenterBtn" title="Center drawing on screen">🎯 Center</button>
+          <button class="canvas-fab" id="fabRotateBtn" title="Rotate sheet 90° for portrait/landscape view">🔄 Rotate 90°</button>
           <button class="canvas-fab" id="fabFullscreenBtn" title="Toggle full screen">⛶ Full Screen</button>
         </div>
 
@@ -737,7 +807,7 @@
           <button id="playPauseBtn" class="btn btn-primary">Pause</button>
           <button id="prevStepBtn" class="btn" title="Previous Step">⏮ Prev</button>
           <button id="nextStepBtn" class="btn" title="Next Step">Next ⏭</button>
-          <span class="step-badge" id="stepCounter">Step 1 / 5</span>
+          <span class="step-badge" id="stepCounter">Step 1 / 6</span>
           <span class="step-title-pill" id="compactStepTitle">Loading...</span>
         </div>
 
@@ -903,7 +973,7 @@
       }
 
       /* ============================================================================
-         DRAFTING ENGINE (Canvas Renderer + Continuous Video Scrubber + Anti-Clustering)
+         DRAFTING ENGINE (Canvas Renderer + Orientation Rotation + Video Scrubber)
          ============================================================================ */
       class DraftingEngine {
         constructor(canvas) {
@@ -917,6 +987,7 @@
           this.playing = true;
           this.isScrubbing = false;
           this.showDims = true;
+          this.sheetQuarterTurns = 0;
           this.speed = 1;
           this.panX = 400;
           this.panY = 300;
@@ -1038,24 +1109,46 @@
           }
         }
 
-        fitToScreen() {
+        _getCanvasSize() {
           const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(280, rect.width || window.innerWidth);
-          const h = Math.max(220, rect.height || window.innerHeight - 110);
-          const isMobile = w <= 768;
-          const topHeaderReserve = isMobile ? 64 : 74;
-          const bw = Math.max(40, this.bounds.maxX - this.bounds.minX);
-          const bh = Math.max(40, this.bounds.maxY - this.bounds.minY);
-          const sx = (w - (isMobile ? 24 : 44)) / bw;
-          const sy = (h - topHeaderReserve - (isMobile ? 36 : 32)) / bh;
+          const w = Math.max(260, rect.width || window.innerWidth || 360);
+          const h = Math.max(180, rect.height || (window.innerHeight - 105) || 480);
+          return { w, h };
+        }
+
+        fitToScreen() {
+          const { w, h } = this._getCanvasSize();
+          const isLandscapeShort = h <= 520 && w > h;
+          const isMobile = w <= 900;
+          const topHeaderReserve = isLandscapeShort ? 36 : (isMobile ? 58 : 72);
+          const rotated = (this.sheetQuarterTurns % 2) === 1;
+          const rawW = Math.max(40, this.bounds.maxX - this.bounds.minX);
+          const rawH = Math.max(40, this.bounds.maxY - this.bounds.minY);
+          const bw = rotated ? rawH : rawW;
+          const bh = rotated ? rawW : rawH;
+          const sx = (w - (isMobile ? 20 : 44)) / bw;
+          const sy = (h - topHeaderReserve - (isMobile ? 32 : 32)) / bh;
           this.scale = Math.max(0.35, Math.min(8.5, Math.min(sx, sy)));
           const midX = (this.bounds.minX + this.bounds.maxX) / 2;
           const midY = (this.bounds.minY + this.bounds.maxY) / 2;
-          this.panX = w / 2 - midX * this.scale;
-          this.panY = topHeaderReserve + (h - topHeaderReserve) / 2 + midY * this.scale;
+          const targetCx = w / 2;
+          const targetCy = topHeaderReserve + (h - topHeaderReserve) / 2;
+          if (!rotated) {
+            this.panX = targetCx - midX * this.scale;
+            this.panY = targetCy + midY * this.scale;
+          } else {
+            this.panX = targetCx - midY * this.scale;
+            this.panY = targetCy - midX * this.scale;
+          }
         }
 
         toScreen(wx, wy) {
+          if ((this.sheetQuarterTurns % 2) === 1) {
+            return {
+              x: this.panX + wy * this.scale,
+              y: this.panY + wx * this.scale
+            };
+          }
           return {
             x: this.panX + wx * this.scale,
             y: this.panY - wy * this.scale
@@ -1063,6 +1156,12 @@
         }
 
         toWorld(sx, sy) {
+          if ((this.sheetQuarterTurns % 2) === 1) {
+            return {
+              x: (sy - this.panY) / this.scale,
+              y: (sx - this.panX) / this.scale
+            };
+          }
           return {
             x: (sx - this.panX) / this.scale,
             y: (this.panY - sy) / this.scale
@@ -1103,7 +1202,6 @@
           const fy = sy + chosen.dy;
           this._placedLabels.push({ x: fx, y: fy - fontPx + 2, w, h });
 
-          // Crisp cream halo so text never blurs with lines
           ctx.strokeStyle = 'rgba(252, 249, 242, 0.92)';
           ctx.lineWidth = 3;
           ctx.lineJoin = 'round';
@@ -1189,7 +1287,6 @@
         }
 
         _applyStrokeStyle(ctx, style) {
-          // Continuous solid lines everywhere (no discontinuous/dashed lines)
           ctx.setLineDash([]);
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
@@ -1284,7 +1381,6 @@
           ctx.restore();
         }
 
-        // Cool Indigo & Emerald Bow Compass Animation
         _drawCompass(ctx, pcx, pcy, tx, ty) {
           const us = this._uiScale();
           const ang = Math.atan2(ty - pcy, tx - pcx);
@@ -1295,7 +1391,6 @@
 
           ctx.save();
           ctx.setLineDash([]);
-          // Handle stem
           const handleLen = 14 * us;
           const hAng = Math.atan2(midY - (pcy + ty) / 2, midX - (pcx + tx) / 2);
           ctx.strokeStyle = '#312E81';
@@ -1305,7 +1400,6 @@
           ctx.lineTo(midX + Math.cos(hAng) * handleLen, midY + Math.sin(hAng) * handleLen);
           ctx.stroke();
 
-          // Compass legs
           ctx.strokeStyle = '#4F46E5';
           ctx.lineWidth = 2.2 * us;
           ctx.beginPath();
@@ -1314,19 +1408,16 @@
           ctx.lineTo(tx, ty);
           ctx.stroke();
 
-          // Hinge joint
           ctx.fillStyle = '#312E81';
           ctx.beginPath();
           ctx.arc(midX, midY, 4.5 * us, 0, Math.PI * 2);
           ctx.fill();
 
-          // Steel needle point
           ctx.fillStyle = '#0EA5E9';
           ctx.beginPath();
           ctx.arc(pcx, pcy, 3.2 * us, 0, Math.PI * 2);
           ctx.fill();
 
-          // Emerald graphite lead tip
           ctx.fillStyle = '#10B981';
           ctx.beginPath();
           ctx.arc(tx, ty, 3.2 * us, 0, Math.PI * 2);
@@ -1459,8 +1550,9 @@
             case 'arc': {
               const c = this.toScreen(op.cx, op.cy);
               const r = Math.max(0.1, (Number(op.r) || 0) * this.scale);
-              const sRad = -op.startDeg * DEG;
-              const eRad = -op.endDeg * DEG;
+              const rotOff = (this.sheetQuarterTurns % 2) === 1 ? 90 : 0;
+              const sRad = -(op.startDeg - rotOff) * DEG;
+              const eRad = -(op.endDeg - rotOff) * DEG;
               const curRad = sRad + (eRad - sRad) * frac;
               const anticlockwise = eRad < sRad;
               ctx.save();
@@ -1479,7 +1571,6 @@
             }
 
             case 'compassTransfer': {
-              // 3-phase Bow Compass transfer: (1) measure source distance -> (2) carry to destination -> (3) swing mark arc
               const sp1 = this.toScreen(op.srcX1, op.srcY1);
               const sp2 = this.toScreen(op.srcX2, op.srcY2);
               const dp1 = this.toScreen(op.dstX1, op.dstY1);
@@ -1615,8 +1706,9 @@
               if (!isCurrentStep && frac >= 1) break;
               const c = this.toScreen(op.cx, op.cy);
               const r = Math.max(0.1, (Number(op.r) || 18) * this.scale);
-              const bRad = -op.baseDeg * DEG;
-              const tRad = -op.targetDeg * DEG;
+              const rotOff = (this.sheetQuarterTurns % 2) === 1 ? 90 : 0;
+              const bRad = -(op.baseDeg - rotOff) * DEG;
+              const tRad = -(op.targetDeg - rotOff) * DEG;
               const curRad = bRad + (tRad - bRad) * frac;
               ctx.save();
               ctx.setLineDash([]);
@@ -1717,10 +1809,9 @@
         render() {
           const ctx = this.ctx;
           const dpr = window.devicePixelRatio || 1;
-          const rect = this.canvas.getBoundingClientRect();
-          const w = Math.max(280, rect.width || window.innerWidth);
-          const h = Math.max(200, rect.height || window.innerHeight - 110);
-          const isMobile = w <= 768;
+          const { w, h } = this._getCanvasSize();
+          const isLandscapeShort = h <= 520 && w > h;
+          const isMobile = w <= 900;
 
           if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
             this.canvas.width = Math.round(w * dpr);
@@ -1824,7 +1915,7 @@
 
           // Top Question Statement Banner
           const qText = `${this.questionMeta.code}${this.questionMeta.badge ? ' (' + this.questionMeta.badge + ')' : ''}: ${this.questionMeta.question}`;
-          const bannerH = isMobile ? 48 : 54;
+          const bannerH = isLandscapeShort ? 30 : (isMobile ? 46 : 54);
           ctx.save();
           ctx.fillStyle = 'rgba(252, 249, 242, 0.96)';
           ctx.fillRect(8, 8, w - 16, bannerH);
@@ -1835,19 +1926,20 @@
           ctx.lineTo(w - 8, 8 + bannerH);
           ctx.stroke();
 
-          ctx.font = `bold ${isMobile ? '10.2px' : '11.5px'} "Segoe UI", sans-serif`;
+          ctx.font = `bold ${isMobile ? '10px' : '11.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#0f172a';
-          const lines = wrapTextLines(ctx, qText, w - 28).slice(0, 3);
+          const maxBannerLines = isLandscapeShort ? 1 : 3;
+          const lines = wrapTextLines(ctx, qText, w - 26).slice(0, maxBannerLines);
           lines.forEach((ln, idx) => {
-            ctx.fillText(ln, 14, (isMobile ? 21 : 24) + idx * (isMobile ? 13 : 15));
+            ctx.fillText(ln, 13, (isLandscapeShort ? 26 : (isMobile ? 21 : 24)) + idx * (isMobile ? 12.5 : 15));
           });
           ctx.restore();
 
           // Bottom-Right TRUE SHAPE & Title Block
-          const boxW = isMobile ? Math.min(205, w * 0.52) : Math.min(265, w * 0.34);
-          const boxH = isMobile ? 36 : 42;
-          const bx = w - boxW - 12;
-          const by = h - boxH - 12;
+          const boxW = isMobile ? Math.min(185, w * 0.46) : Math.min(265, w * 0.34);
+          const boxH = isMobile ? 32 : 42;
+          const bx = w - boxW - 10;
+          const by = h - boxH - 10;
           ctx.save();
           ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
           ctx.strokeStyle = '#64748b';
@@ -1855,12 +1947,12 @@
           ctx.fillRect(bx, by, boxW, boxH);
           ctx.strokeRect(bx, by, boxW, boxH);
 
-          ctx.font = `bold ${isMobile ? '9.5px' : '10.5px'} "Segoe UI", sans-serif`;
+          ctx.font = `bold ${isMobile ? '9px' : '10.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#e35252';
-          ctx.fillText(`TRUE SHAPE: ${this.questionMeta.trueShape}`, bx + 7, by + (isMobile ? 14 : 16));
-          ctx.font = `600 ${isMobile ? '8.5px' : '9.5px'} "Segoe UI", sans-serif`;
+          ctx.fillText(`TRUE SHAPE: ${this.questionMeta.trueShape}`, bx + 6, by + (isMobile ? 13 : 16));
+          ctx.font = `600 ${isMobile ? '8px' : '9.5px'} "Segoe UI", sans-serif`;
           ctx.fillStyle = '#475569';
-          ctx.fillText('ALL DIMENSIONS IN MM · 1ST ANGLE', bx + 7, by + (isMobile ? 28 : 31));
+          ctx.fillText('ALL DIMENSIONS IN MM · 1ST ANGLE', bx + 6, by + (isMobile ? 25 : 31));
           ctx.restore();
 
           ctx.restore();
@@ -1887,6 +1979,7 @@
           lbl: `${v.lbl}'`
         }));
 
+        // Second reference line X1Y1 parallel to V.T.
         const ox = cx - 42, oy = 30 - 42 * tanA + 22;
         const auxPts = verts.map((v, i) => auxProjectFromXY(v, cutsFV[i], ox, oy, cutAng));
 
@@ -1963,29 +2056,44 @@
           },
           {
             phase: 'Step 5',
-            title: 'Project Auxiliary True Shape on X1Y1 || V.T. (Bow Compass Transfer)',
-            just: 'Draw auxiliary reference line X1Y1 parallel to V.T., project perpendicular rays from 1\', 2\', 3\', 4\', and transfer the respective Top View depths below XY onto X1Y1 via Bow Compass.',
+            title: 'Draw Second Reference X1Y1 || V.T. & Project Perpendiculars',
+            just: 'Draw the second auxiliary reference line X1Y1 parallel to V.T. and project perpendicular rays from section points 1\', 2\', 3\', 4\' across X1Y1.',
             ops: [
-              { type: 'line', x1: ox - 10 * Math.cos(cutAng * DEG), y1: oy - 10 * Math.sin(cutAng * DEG), x2: ox + 65 * Math.cos(cutAng * DEG), y2: oy + 65 * Math.sin(cutAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
+              { type: 'line', x1: ox - 10 * Math.cos(cutAng * DEG), y1: oy - 10 * Math.sin(cutAng * DEG), x2: ox + 65 * Math.cos(cutAng * DEG), y2: oy + 65 * Math.sin(cutAng * DEG), style: 'hb', label: 'Y1', dur: 0.5 },
               { type: 'text', x: ox - 14 * Math.cos(cutAng * DEG), y: oy - 14 * Math.sin(cutAng * DEG), text: 'X1', bold: true, dur: 0.2 },
+              ...auxPts.map((ap, i) => ({
+                type: 'locusStop',
+                x1: cutsFV[i].x, y1: cutsFV[i].y,
+                x2: ap.x, y2: ap.y,
+                tx: ap.x, ty: ap.y,
+                tag: `Proj ${i + 1}'`,
+                dur: 0.45
+              }))
+            ]
+          },
+          {
+            phase: 'Step 6',
+            title: 'Transfer Top View Depths via Bow Compass & Hatch True Shape',
+            just: 'Measure each corner\'s depth below XY in the Top View with the Bow Compass, carry it to X1Y1, plot 1₁, 2₁, 3₁, 4₁, and hatch the True Shape parallelogram at 45°.',
+            ops: [
               ...auxPts.map((ap, i) => ({
                 type: 'compassTransfer',
                 srcX1: verts[i].x, srcY1: 0,
                 srcX2: verts[i].x, srcY2: verts[i].y,
                 dstX1: ap.bx, dstY1: ap.by,
                 dstX2: ap.x, dstY2: ap.y,
-                dur: 0.42
+                dur: 0.48
               })),
               ...auxPts.map((ap, i) => ({
-                type: 'locusStop',
-                x1: cutsFV[i].x, y1: cutsFV[i].y,
-                x2: ap.x, y2: ap.y,
-                tx: ap.x, ty: ap.y,
-                tag: `${i + 1}₁`,
-                dur: 0.35
+                type: 'point',
+                x: ap.x, y: ap.y,
+                label: `${i + 1}₁`,
+                color: '#0f172a',
+                dx: -12, dy: -4,
+                dur: 0.24
               })),
-              { type: 'polyline', pts: auxPoly, closed: true, style: 'hb', dur: 0.5 },
-              { type: 'hatch', pts: auxPoly, angleDeg: 45, spacing: 2.4, dur: 0.7 }
+              { type: 'polyline', pts: auxPoly, closed: true, style: 'hb', dur: 0.55 },
+              { type: 'hatch', pts: auxPoly, angleDeg: 45, spacing: 2.4, dur: 0.75 }
             ]
           }
         ];
@@ -2941,7 +3049,7 @@
       // S6-Q8: Cone (Ø50 x 60 mm, resting on generator on HP, cut by H.T. 6 mm in front of axis -> Rectangular Hyperbola)
       function buildS6ConeHyperbola() {
         const dia = 50, r = 25, h = 60;
-        const slant = Math.hypot(r, h); // 65 mm
+        const slant = Math.hypot(r, h);
         const xc1 = -74, cy1 = -34;
 
         const c1 = [];
@@ -4101,7 +4209,6 @@
          QUESTION REGISTRY (Sheet 6: Q1–Q8, Sheet 7: Q1–Q10)
          ============================================================================ */
       const QUESTIONS = [
-        // SHEET 6
         {
           id: 'S6-Q1',
           sheet: 6,
@@ -4174,8 +4281,6 @@
           trueShape: 'Rectangular Hyperbola',
           build: buildS6ConeHyperbola
         },
-
-        // SHEET 7
         {
           id: 'S7-Q1',
           sheet: 7,
@@ -4299,6 +4404,8 @@
         const zoomInBtn = document.getElementById('zoomInBtn');
         const centerViewBtn = document.getElementById('centerViewBtn');
         const fabCenterBtn = document.getElementById('fabCenterBtn');
+        const rotateSheetBtn = document.getElementById('rotateSheetBtn');
+        const fabRotateBtn = document.getElementById('fabRotateBtn');
         const fullscreenBtn = document.getElementById('fullscreenBtn');
         const fabFullscreenBtn = document.getElementById('fabFullscreenBtn');
         const toggleDimsBtn = document.getElementById('toggleDimsBtn');
@@ -4321,8 +4428,7 @@
         let activeQuestion = QUESTIONS[0];
         let measureMode = false;
 
-        // Auto-collapse Details drawer on narrow mobile screens so drawing opens in full view
-        if (window.innerWidth <= 768) {
+        if (window.innerWidth <= 900) {
           detailsDrawer.classList.add('collapsed');
           drawerToggleBtn.classList.remove('active');
         }
@@ -4369,7 +4475,7 @@
               engine.stepProgress = 0;
               engine.playing = true;
               engine._collectSnapPoints();
-              if (window.innerWidth <= 768) {
+              if (window.innerWidth <= 900) {
                 detailsDrawer.classList.add('collapsed');
                 drawerToggleBtn.classList.remove('active');
               }
@@ -4403,7 +4509,7 @@
         }
 
         function centerDrawingView() {
-          if (window.innerWidth <= 768 && !detailsDrawer.classList.contains('collapsed')) {
+          if (window.innerWidth <= 900 && !detailsDrawer.classList.contains('collapsed')) {
             detailsDrawer.classList.add('collapsed');
             drawerToggleBtn.classList.remove('active');
           }
@@ -4414,14 +4520,28 @@
         centerViewBtn.addEventListener('click', centerDrawingView);
         fabCenterBtn.addEventListener('click', centerDrawingView);
 
-        // Full Screen Toggle (Native Fullscreen API + CSS Fullscreen fallback for mobile/iOS/iFrames)
+        // Rotate Sheet 90° (Portrait <-> Landscape sheet orientation on mobile)
+        function toggleRotateSheet() {
+          engine.sheetQuarterTurns = (engine.sheetQuarterTurns + 1) % 2;
+          const isRotated = engine.sheetQuarterTurns === 1;
+          rotateSheetBtn.classList.toggle('active', isRotated);
+          rotateSheetBtn.textContent = isRotated ? '🔄 Normal 0°' : '🔄 Rotate 90°';
+          fabRotateBtn.textContent = isRotated ? '🔄 Normal 0°' : '🔄 Rotate 90°';
+          engine.fitToScreen();
+          showToast(isRotated ? 'Rotated drawing 90° for portrait screen' : 'Restored 0° orientation');
+        }
+
+        rotateSheetBtn.addEventListener('click', toggleRotateSheet);
+        fabRotateBtn.addEventListener('click', toggleRotateSheet);
+
+        // Full Screen Toggle + Landscape Screen Orientation Lock attempt
         function updateFullscreenLabels() {
           const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('is-fullscreen'));
           const label = isFs ? '✕ Exit Full' : '⛶ Full Screen';
           fullscreenBtn.textContent = label;
           fabFullscreenBtn.textContent = label;
           fullscreenBtn.classList.toggle('active', isFs);
-          setTimeout(() => engine.fitToScreen(), 50);
+          setTimeout(() => engine.fitToScreen(), 60);
         }
 
         function toggleFullScreen() {
@@ -4431,6 +4551,9 @@
 
           if (nativeFs || cssFs) {
             document.body.classList.remove('is-fullscreen');
+            if (screen.orientation && screen.orientation.unlock) {
+              try { screen.orientation.unlock(); } catch (_) {}
+            }
             if (nativeFs) {
               const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
               if (exitFn) exitFn.call(document).catch(() => {});
@@ -4438,14 +4561,18 @@
             updateFullscreenLabels();
             showToast('Exited full screen');
           } else {
-            if (window.innerWidth <= 768) {
+            if (window.innerWidth <= 900) {
               detailsDrawer.classList.add('collapsed');
               drawerToggleBtn.classList.remove('active');
             }
             document.body.classList.add('is-fullscreen');
             const reqFn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
             if (reqFn) {
-              reqFn.call(docEl).catch(() => {});
+              reqFn.call(docEl).then(() => {
+                if (window.innerWidth <= 900 && screen.orientation && screen.orientation.lock) {
+                  screen.orientation.lock('landscape').catch(() => {});
+                }
+              }).catch(() => {});
             }
             updateFullscreenLabels();
             showToast('Full screen active');
@@ -4461,7 +4588,6 @@
           updateFullscreenLabels();
         });
 
-        // Dimension Lines Toggle
         toggleDimsBtn.addEventListener('click', () => {
           engine.showDims = !engine.showDims;
           toggleDimsBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
@@ -4727,13 +4853,13 @@
         drawerToggleBtn.addEventListener('click', () => {
           detailsDrawer.classList.toggle('collapsed');
           drawerToggleBtn.classList.toggle('active', !detailsDrawer.classList.contains('collapsed'));
-          setTimeout(() => engine.fitToScreen(), 30);
+          setTimeout(() => engine.fitToScreen(), 40);
         });
 
         drawerCloseBtn.addEventListener('click', () => {
           detailsDrawer.classList.add('collapsed');
           drawerToggleBtn.classList.remove('active');
-          setTimeout(() => engine.fitToScreen(), 30);
+          setTimeout(() => engine.fitToScreen(), 40);
         });
 
         exportBtn.addEventListener('click', () => {
@@ -4807,15 +4933,26 @@
           }
         });
 
+        // Recenter smoothly on mobile device orientation changes & viewport resizes
+        const handleOrientationOrResize = () => {
+          engine.fitToScreen();
+          setTimeout(() => engine.fitToScreen(), 160);
+          setTimeout(() => engine.fitToScreen(), 360);
+        };
+
         if (typeof ResizeObserver !== 'undefined') {
           const ro = new ResizeObserver(() => engine.fitToScreen());
           ro.observe(canvasWrap);
         }
-        window.addEventListener('resize', () => engine.fitToScreen());
+        window.addEventListener('resize', handleOrientationOrResize);
+        window.addEventListener('orientationchange', handleOrientationOrResize);
+        if (screen.orientation && screen.orientation.addEventListener) {
+          screen.orientation.addEventListener('change', handleOrientationOrResize);
+        }
 
         loadQuestion(QUESTIONS[0]);
         engine.start();
-        setTimeout(() => engine.fitToScreen(), 60);
+        handleOrientationOrResize();
       }
 
       if (document.readyState === 'loading') {
