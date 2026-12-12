@@ -52,7 +52,6 @@
       padding-right: env(safe-area-inset-right);
     }
 
-    /* Full Screen Mode (CSS Fallback + Native Fullscreen) */
     body.is-fullscreen .topbar {
       display: none !important;
     }
@@ -66,7 +65,6 @@
       display: none;
     }
 
-    /* Top Navigation Bar */
     .topbar {
       display: flex;
       align-items: center;
@@ -193,7 +191,6 @@
       background: linear-gradient(135deg, #ec5f4a, #fb7b52);
     }
 
-    /* Main Workspace */
     .workspace {
       position: relative;
       flex: 1;
@@ -229,7 +226,6 @@
       touch-action: none;
     }
 
-    /* Floating Canvas Quick-Action Buttons */
     .canvas-fab-group {
       position: absolute;
       bottom: 12px;
@@ -261,7 +257,6 @@
       transform: scale(0.95);
     }
 
-    /* Floating Measure HUD */
     .measure-hud {
       position: absolute;
       top: 74px;
@@ -291,7 +286,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Slide-over Details Drawer */
     .drawer {
       width: 350px;
       max-width: 92vw;
@@ -381,7 +375,6 @@
       font-weight: 700;
     }
 
-    /* Bottom Video-Style Scrubber & Controls */
     .bottombar {
       background: linear-gradient(90deg, #3b1218, #4a171f);
       border-top: 1px solid var(--border-panel);
@@ -491,7 +484,6 @@
       color: #fff;
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       bottom: 84px;
@@ -523,7 +515,6 @@
       color: #fff;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -584,7 +575,6 @@
       font-size: 12.5px;
     }
 
-    /* Mobile Portrait & Small Screen Adaptation */
     @media (max-width: 900px) {
       .topbar {
         padding: 5px 8px;
@@ -660,7 +650,6 @@
       }
     }
 
-    /* Mobile Landscape Mode */
     @media (max-height: 520px) and (orientation: landscape) {
       .topbar {
         padding: 4px 8px;
@@ -720,7 +709,6 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
         <span class="brand-badge">GCETTS ED</span>
@@ -750,19 +738,16 @@
       </div>
     </header>
 
-    <!-- Main Workspace -->
     <main class="workspace">
       <div class="canvas-wrap" id="canvasWrap">
         <canvas id="sheetCanvas"></canvas>
 
-        <!-- Floating Canvas Quick-Action Buttons -->
         <div class="canvas-fab-group">
           <button class="canvas-fab" id="fabCenterBtn" title="Center drawing on screen">🎯 Center</button>
           <button class="canvas-fab" id="fabRotateBtn" title="Rotate sheet 90° for portrait/landscape view">🔄 Rotate 90°</button>
           <button class="canvas-fab" id="fabFullscreenBtn" title="Toggle full screen">⛶ Full Screen</button>
         </div>
 
-        <!-- Measure HUD -->
         <div class="measure-hud" id="measureHud">
           <span class="measure-readout" id="measureReadout">Tap/click points on sheet to measure (mm / °)</span>
           <button class="btn" id="measureUndoBtn">Undo</button>
@@ -770,7 +755,6 @@
         </div>
       </div>
 
-      <!-- Details Drawer -->
       <aside class="drawer" id="detailsDrawer">
         <div class="drawer-header">
           <h3 id="drawerHeaderCode">S6-Q1 · Section of Solids</h3>
@@ -798,7 +782,6 @@
       </aside>
     </main>
 
-    <!-- Bottom Playback & Video Scrubber -->
     <footer class="bottombar">
       <div class="scrubber-row">
         <input type="range" id="stepSlider" class="scrubber-slider" min="0" max="1000" value="0" aria-label="Drawing timeline scrubber" />
@@ -831,10 +814,8 @@
     </footer>
   </div>
 
-  <!-- Toast -->
   <div id="toast" class="toast"></div>
 
-  <!-- Custom Question Modal -->
   <div class="modal-backdrop" id="customModal">
     <div class="modal-card">
       <h3>Custom Section / Development Generator</h3>
@@ -851,6 +832,7 @@
           <select id="custSolid">
             <option value="prism4">Square Prism</option>
             <option value="prism5">Pentagonal Prism</option>
+            <option value="pyramid4">Square Pyramid</option>
             <option value="pyramid5">Pentagonal Pyramid</option>
             <option value="pyramid6">Hexagonal Pyramid</option>
             <option value="cylinder">Cylinder</option>
@@ -957,6 +939,29 @@
         };
       }
 
+      function auxSpanAlongLine(pts, originX, originY, angleDeg, padStart = 8, padEnd = 8) {
+        const ux = Math.cos(angleDeg * DEG);
+        const uy = Math.sin(angleDeg * DEG);
+        let minS = Infinity, maxS = -Infinity;
+        for (const p of pts) {
+          const s = (p.bx - originX) * ux + (p.by - originY) * uy;
+          if (s < minS) minS = s;
+          if (s > maxS) maxS = s;
+        }
+        if (!Number.isFinite(minS)) {
+          minS = 0;
+          maxS = 60;
+        }
+        const s1 = Math.min(0, minS) - padStart;
+        const s2 = maxS + padEnd;
+        return {
+          x1: originX + s1 * ux,
+          y1: originY + s1 * uy,
+          x2: originX + s2 * ux,
+          y2: originY + s2 * uy
+        };
+      }
+
       function wrapTextLines(ctx, text, maxWidth) {
         const words = String(text || '').split(/\s+/);
         const lines = [];
@@ -974,12 +979,10 @@
         return lines;
       }
 
-      // Smooth cubic spline sampler (passes strictly through every plotted generator point with C1 continuous tangents & zero sharp ends)
       function sampleSmoothCurve(pts, closed = false, mode = true, sub = 10) {
         if (!Array.isArray(pts) || pts.length < 3) return pts || [];
         const n = pts.length;
         const out = [];
-        // Optimal tangent tension for 12-division ellipses/circles (matches exact circular/elliptical Bezier handles)
         const k = 0.1755;
 
         const pushCubic = (p0, p1, p2, p3) => {
@@ -1013,7 +1016,6 @@
           return out;
         }
 
-        // Open smooth curve with exact ghost endpoint tangents for semi-ellipses & periodic stretchouts
         let startGhost, endGhost;
         if (mode === 'semi') {
           startGhost = {
@@ -1357,7 +1359,6 @@
             ctx.strokeStyle = '#16a34a';
             ctx.lineWidth = Math.max(0.85, 1.15 * u);
           } else {
-            // 'proj' thin 2H construction line
             ctx.strokeStyle = '#64748b';
             ctx.lineWidth = Math.max(0.75, 1.0 * u);
           }
@@ -1924,11 +1925,9 @@
           ctx.scale(dpr, dpr);
           this._placedLabels = [];
 
-          // Drawing Sheet Paper Background
           ctx.fillStyle = '#fcf9f2';
           ctx.fillRect(0, 0, w, h);
 
-          // Graph Grid (10 mm major, 5 mm minor)
           const stepPx = 10 * this.scale;
           if (stepPx >= 10) {
             const ox = ((this.panX % stepPx) + stepPx) % stepPx;
@@ -1947,12 +1946,10 @@
             ctx.stroke();
           }
 
-          // Outer Border Frame
           ctx.strokeStyle = '#94a3b8';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(6, 6, w - 12, h - 12);
 
-          // Draw Completed Steps + Current Step
           let activeBadge = null;
           for (let s = 0; s <= this.stepIdx && s < this.steps.length; s++) {
             const st = this.steps[s];
@@ -1977,12 +1974,10 @@
             }
           }
 
-          // Live Question-Data Measurement Pop-Up Callout
           if (activeBadge) {
             this._drawActiveMeasurementBadge(activeBadge.text, activeBadge.sx, activeBadge.sy);
           }
 
-          // Measure Tool Overlay
           if (this.measurePts.length > 0) {
             ctx.save();
             ctx.strokeStyle = '#e35252';
@@ -2017,7 +2012,6 @@
             ctx.restore();
           }
 
-          // Title Header Strip Inside Drawing Sheet (Displays FULL Untruncated Question Text)
           const isLandscapeShort = h <= 520 && w > h;
           const isMobile = w <= 900;
           let curHeaderH = 0;
@@ -2048,7 +2042,6 @@
             this._headerHeight = 0;
           }
 
-          // Bottom-right Title Block
           if (w > 460 && !isLandscapeShort) {
             const tbW = 240;
             const tbH = 38;
@@ -2072,12 +2065,12 @@
       }
 
       /* ============================================================================
-         SHEET 6 BUILDERS (S6-Q1 through S6-Q8 — Restored from Original Reference)
+         SHEET 6 BUILDERS (S6-Q1 through S6-Q8 — Matched to 26-ESME191_Sheet_6_2.pdf)
          ============================================================================ */
 
-      // S6-Q1: Square Prism (30 x 60 mm, vertical face at 30° to VP, cut by V.T. at 40° to HP bisecting axis)
+      // S6-Q1: Square Prism (30 x 60 mm, base side at 30° to VP, cut by V.T. at 40° to HP bisecting axis)
       function buildS6SquarePrism() {
-        const side = 30, h = 60, cx = -25, cy = -36;
+        const side = 30, h = 60, cx = -28, cy = -36;
         const pts = regularPolygon(cx, cy, side, 4, -15);
         const labels = ['a', 'b', 'c', 'd'];
         const topLabels = ['1', '2', '3', '4'];
@@ -2091,8 +2084,9 @@
           lbl: `${v.lbl}'`
         }));
 
-        const ox = cx - 42, oy = 30 - 42 * tanA + 22;
+        const ox = cx - 44, oy = 30 - 44 * tanA + 28;
         const auxPts = verts.map((v, i) => auxProjectFromXY(v, cutsFV[i], ox, oy, cutAng));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, cutAng, 10, 10);
 
         const orderPoly = (arr) => {
           const mx = arr.reduce((s, p) => s + p.x, 0) / arr.length;
@@ -2106,29 +2100,29 @@
           code: 'S6-Q1',
           sheet: 6,
           badge: '1ST ANGLE PROJECTION',
-          title: 'Q1 · Square Prism (30 × 60 mm, Face at 30° to VP, Cut at 40°)',
-          question: 'A square prism, base 30 mm side and axis 60 mm long, is resting on its base on the HP with a vertical face inclined at 30° to the VP. It is cut by a section plane perpendicular to the VP, inclined at 40° to the HP and bisecting the axis. Draw its front view, sectional top view and true shape of the section.',
+          title: 'Q1 · Square Prism (30 × 60 mm, Side at 30° to VP, Cut at 40° to HP)',
+          question: 'A square prism of base side on 30 mm and axis length 60 mm is resting on HP on one of its bases, with a base side inclined at 30° to V.P. It is cut by a plane inclined at 40° to H.P. and perpendicular to V.P. and is bisecting the axis of the prism. Draw its front view, sectional top view and true shape of section.',
           trueShape: 'Parallelogram (39.2 × 30 mm)',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Draw XY & Top View Square at 30° to VP',
-              just: 'Draw the reference line XY (VP above, HP below). Construct the 30 mm square base (a-b-c-d) below XY with edge a-b inclined at 30° to VP using the Protractor.',
+              title: 'Draw XY & Top View Square with Base Side a–b at 30° to VP',
+              just: 'Draw the reference line XY (VP above, HP below). Construct the 30 mm square base (a-b-c-d) below XY with base side a-b inclined at 30° to VP using the Protractor.',
               ops: [
                 { type: 'line', x1: -115, y1: 0, x2: 95, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
-                { type: 'text', x: -112, y: 5, text: 'VP', bold: true, size: 10, color: '#0284c7', dur: 0.15 },
-                { type: 'text', x: -112, y: -11, text: 'HP', bold: true, size: 10, color: '#0284c7', dur: 0.15 },
+                { type: 'text', x: -123, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'text', x: -112, y: 5, text: 'VP', bold: true, color: '#0284c7', dur: 0.15 },
+                { type: 'text', x: -112, y: -11, text: 'HP', bold: true, color: '#0284c7', dur: 0.15 },
                 { type: 'protractor', cx: verts[0].x, cy: verts[0].y, r: 16, baseDeg: 0, targetDeg: 30, label: '30°', measLabel: 'Given Angle: 30° to VP', dur: 0.6 },
                 { type: 'polyline', pts: tvPoly, closed: true, style: 'hb', dur: 0.7 },
                 ...verts.map((v) => ({ type: 'point', x: v.x, y: v.y, label: `${v.lbl}(${v.tLbl})`, dx: 3, dy: 9, dur: 0.25 })),
-                { type: 'dim', x1: verts[0].x, y1: verts[0].y, x2: verts[1].x, y2: verts[1].y, offset: -7, text: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.35 }
+                { type: 'dim', x1: verts[0].x, y1: verts[0].y, x2: verts[1].x, y2: verts[1].y, offset: -7, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 2',
               title: 'Project Front View of Square Prism (60 mm)',
-              just: 'Project vertical lines upward from corners a, b, c, d to XY and extend to height 60 mm to complete the Front View rectangle and vertical edges.',
+              just: 'Project vertical generator lines upward from corners a, b, c, d to XY and extend to height 60 mm to complete the Front View rectangle and vertical edges.',
               ops: [
                 ...verts.map((v) => ({ type: 'line', x1: v.x, y1: v.y, x2: v.x, y2: h, style: 'proj', dur: 0.35 })),
                 { type: 'line', x1: cx, y1: -5, x2: cx, y2: h + 6, style: 'axis', dur: 0.35 },
@@ -2144,13 +2138,13 @@
                   style: v.y === Math.max(...verts.map(p => p.y)) ? 'hidden' : 'hb',
                   dur: 0.3
                 })),
-                { type: 'dim', x1: Math.max(...verts.map(v => v.x)), y1: 0, x2: Math.max(...verts.map(v => v.x)), y2: h, offset: 8, text: '60', measLabel: 'Given: Axis Height = 60 mm', dur: 0.35 }
+                { type: 'dim', x1: Math.max(...verts.map(v => v.x)), y1: 0, x2: Math.max(...verts.map(v => v.x)), y2: h, offset: 8, label: '60', measLabel: 'Given: Axis Height = 60 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Draw Cutting Plane V.T. at 40° Bisecting Axis',
-              just: 'Locate the axis midpoint 30 mm above XY and draw the cutting plane trace V.T. inclined at 40° to HP. Mark section points 1\', 2\', 3\', 4\' on the vertical edges.',
+              title: 'Draw Cutting Plane V.T. at 40° Bisecting Axis & Mark Intersections 1\'–4\'',
+              just: 'Locate the axis midpoint 30 mm above XY and draw the cutting plane trace V.T. inclined at 40° to HP. Mark section intersection points 1\', 2\', 3\', 4\' on the four vertical edges.',
               ops: [
                 { type: 'protractor', cx: cx, cy: 30, r: 16, baseDeg: 0, targetDeg: 40, label: '40°', measLabel: 'Given Angle: 40° to HP', dur: 0.55 },
                 { type: 'line', x1: cx - 34, y1: 30 - 34 * tanA, x2: cx + 34, y2: 30 + 34 * tanA, style: 'cut', label: 'V.T.', dur: 0.6 },
@@ -2174,11 +2168,14 @@
             },
             {
               phase: 'Step 5',
-              title: 'Project Auxiliary True Shape on X1Y1 || V.T.',
-              just: 'Draw auxiliary reference line X1Y1 parallel to V.T. Project perpendicular rays from 1\', 2\', 3\', 4\' and transfer the respective Top View depths below XY onto X1Y1 via Bow Compass to obtain the true shape.',
+              title: 'Project Auxiliary True Shape on X1Y1 || V.T. via Bow Compass',
+              just: 'Draw auxiliary reference line X1Y1 parallel to V.T. Project perpendicular rays from 1\', 2\', 3\', 4\' across X1Y1 and transfer Top View depths below XY onto X1Y1 via Bow Compass to obtain and hatch the True Shape.',
               ops: [
-                { type: 'line', x1: ox - 10 * Math.cos(cutAng * DEG), y1: oy - 10 * Math.sin(cutAng * DEG), x2: ox + 65 * Math.cos(cutAng * DEG), y2: oy + 65 * Math.sin(cutAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
-                { type: 'text', x: ox - 14 * Math.cos(cutAng * DEG), y: oy - 14 * Math.sin(cutAng * DEG), text: 'X1', bold: true, dur: 0.2 },
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.45 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 - 8, text: 'X1', bold: true, dur: 0.2 },
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.bx, y: ap.by, color: '#0284c7', r: 2.2, dur: 0.14
+                })),
                 ...auxPts.map((ap, i) => ({
                   type: 'locusStop',
                   x1: cutsFV[i].x, y1: cutsFV[i].y,
@@ -2196,15 +2193,14 @@
         };
       }
 
-      // S6-Q2: Pentagonal Prism (25 x 60 mm, resting on rectangular face on HP, cut by H.T. at 30° to VP bisecting axis)
+      // S6-Q2: Pentagonal Prism (50 x 100 mm, rectangular face on HP, axis || VP, cut by H.T. at 30° to XY bisecting axis)
       function buildS6PentagonLying() {
-        const side = 25, len = 60;
-        const xc1 = -62;
-        const hEC = side * Math.sin(72 * DEG); // 23.7764 mm
-        const hD = hEC + side * Math.sin(36 * DEG); // 38.4710 mm
-        const wEC = side / 2 + side * Math.cos(72 * DEG); // 20.2254 mm
+        const side = 50, len = 100;
+        const xc1 = -88;
+        const hEC = side * Math.sin(72 * DEG); // 47.5528 mm
+        const hD = hEC + side * Math.sin(36 * DEG); // 76.9421 mm
+        const wEC = side / 2 + side * Math.cos(72 * DEG); // 40.4508 mm
 
-        // Stage 1 Front View: True-Shape Pentagon representing BOTH end faces (a'b'c'd'e' and p'q'r's't')
         const p1 = [
           { x: xc1 - side / 2, y: 0, lbl: "a'(p')", dx: -16, dy: -8 },
           { x: xc1 + side / 2, y: 0, lbl: "b'(q')", dx: 4, dy: -8 },
@@ -2213,8 +2209,7 @@
           { x: xc1 - wEC, y: hEC, lbl: "e'(t')", dx: -28, dy: 3 }
         ];
 
-        // Stage 1 Upright Top View: All 5 longitudinal generators (e-t, a-p, d-s, b-q, c-r)
-        const yTV1Top = -12, yTV1Bot = -72;
+        const yTV1Top = -14, yTV1Bot = -114;
         const tv1Cols = [
           { x: xc1 - wEC, topLbl: 'e', botLbl: 't' },
           { x: xc1 - side / 2, topLbl: 'a', botLbl: 'p' },
@@ -2223,8 +2218,7 @@
           { x: xc1 + wEC, topLbl: 'c', botLbl: 'r' }
         ];
 
-        // Stage 2 Lying Prism: Tilted 90° onto HP so face a-b-q-p rests on HP, axis parallel to VP
-        const xL = 15, xR = 75, xMid = 45, yMid = -38;
+        const xL = 16, xR = 116, xMid = 66, yMid = -64;
         const yRows = {
           e: yMid + wEC,
           a: yMid + side / 2,
@@ -2233,32 +2227,28 @@
           c: yMid - wEC
         };
 
-        // 45° Mitre Transfer line (slope -1 through (xc1, yMid)) mapping Stage 1 columns x = xc1 + off -> y = yMid - off
         const rowKeys = ['e', 'a', 'd', 'b', 'c'];
         const mitrePts = tv1Cols.map((col, idx) => {
           const ry = yRows[rowKeys[idx]];
           return { x: col.x, mx: col.x, my: ry, ry };
         });
 
-        // Cutting Plane H.T. inclined at 30° to VP (XY) bisecting axis at (xMid, yMid)
         const htAng = -30;
         const tan30 = Math.tan(30 * DEG);
-        const yLeftCut = yMid + 30 * tan30;  // -20.6795 (cuts left end face a-e-d)
-        const yRightCut = yMid - 30 * tan30; // -55.3205 (cuts right end face s-r-q)
-        const x1 = xMid - (yRows.a - yMid) / tan30; // 23.3494 (cuts resting edge a-p, h = 0)
-        const x4 = xMid;                            // 45.0000 (cuts top ridge d-s, h = hD)
-        const x7 = xMid - (yRows.b - yMid) / tan30; // 66.6506 (cuts resting edge b-q, h = 0)
+        const yLeftCut = yMid + 50 * tan30;
+        const yRightCut = yMid - 50 * tan30;
+        const x1 = xMid - (yRows.a - yMid) / tan30;
+        const x4 = xMid;
+        const x7 = xMid - (yRows.b - yMid) / tan30;
 
-        // Exact trace back via 45° Mitre to Stage 1 Pentagon for end-face cuts 2,3 (left) & 5,6 (right)
-        const xTraceL = xc1 - (yLeftCut - yMid); // -79.3205 (between e' and a')
-        const h2 = intersectLineX(p1[4], p1[0], xTraceL).y; // cuts slant edge a'(p')-e'(t')
-        const h3 = intersectLineX(p1[4], p1[3], xTraceL).y; // cuts slant edge e'(t')-d'(s')
+        const xTraceL = xc1 - (yLeftCut - yMid);
+        const h2 = intersectLineX(p1[4], p1[0], xTraceL).y;
+        const h3 = intersectLineX(p1[4], p1[3], xTraceL).y;
 
-        const xTraceR = xc1 - (yRightCut - yMid); // -44.6795 (between b' and c')
-        const h6 = intersectLineX(p1[1], p1[2], xTraceR).y; // cuts slant edge b'(q')-c'(r')
-        const h5 = intersectLineX(p1[3], p1[2], xTraceR).y; // cuts slant edge d'(s')-c'(r')
+        const xTraceR = xc1 - (yRightCut - yMid);
+        const h6 = intersectLineX(p1[1], p1[2], xTraceR).y;
+        const h5 = intersectLineX(p1[3], p1[2], xTraceR).y;
 
-        // Sequential section points 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 around cut perimeter
         const secPts = [
           { x: x1, y: yRows.a, h: 0, lbl: '1', fvLbl: "1'", auxLbl: '1₁' },
           { x: xL, y: yLeftCut, h: h2, lbl: '2', fvLbl: "2'", auxLbl: '2₁' },
@@ -2270,8 +2260,7 @@
         ];
         const fvPoly = secPts.map((pt) => ({ x: pt.x, y: pt.h }));
 
-        // Auxiliary Reference Line X1Y1 || H.T. placed cleanly BELOW Stage 2 Top View so 1₁ and 7₁ touch X1Y1 directly
-        const ox = xL - 8, oy = yRows.c - 10;
+        const ox = xL - 8, oy = yRows.c - 12;
         const auxPts = secPts.map((pt) => ({
           ...auxProjectBelowHT(pt.h, pt, ox, oy, htAng),
           lbl: pt.auxLbl,
@@ -2279,22 +2268,23 @@
           srcY: pt.y,
           h: pt.h
         }));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, htAng, 8, 10);
 
         return {
           code: 'S6-Q2',
           sheet: 6,
           badge: 'VERTICAL SECTION PLANE (H.T.)',
-          title: 'Q2 · Pentagonal Prism (25 × 60 mm, Lying on HP, Cut at 30° to VP)',
-          question: 'A pentagonal prism, base 25 mm side and axis 60 mm long, is resting on one of its rectangular faces on the HP with its axis parallel to the VP. It is cut by a vertical section plane inclined at 30° to the VP and bisecting the axis. Draw its top view, sectional front view and true shape of the section.',
-          trueShape: 'Irregular 7-Sided Polygon (1₁–2₁–3₁–4₁–5₁–6₁–7₁ with base 1₁–7₁ touching X1Y1)',
+          title: 'Q2 · Pentagonal Prism (50 × 100 mm, Face on HP, Cut at 30° to XY)',
+          question: 'A pentagonal prism, side of base 50 mm and length 100 mm has a rectangular face on the H.P. and the axis parallel to the V.P. It is cut by a vertical section plane, the H.T. of which makes an angle of 30° with XY and bisects the axis. Draw the sectional front view, top view and true shape of the section.',
+          trueShape: 'Irregular 7-Sided Polygon (1₁–2₁–3₁–4₁–5₁–6₁–7₁ with 1₁ & 7₁ touching X1Y1)',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: True-Shape Pentagon a\'(p\')–e\'(t\') & Upright Top View (5 Generators)',
-              just: 'Draw XY. On the left, construct the 25 mm regular pentagon in Front View representing both end faces: front face a\'b\'c\'d\'e\' and back face p\'q\'r\'s\'t\', with edge a\'(p\')–b\'(q\') resting on XY. Project all 5 corners vertically downward to draw the 60 mm upright Top View showing all 5 longitudinal edge generators (e–t, a–p, d–s, b–q, c–r).',
+              title: 'Stage 1: True-Shape Pentagon a\'(p\')–e\'(t\') (50 mm) & Upright Top View (100 mm)',
+              just: 'Draw XY. Construct the 50 mm regular pentagon in Front View representing both end faces a\'b\'c\'d\'e\' and p\'q\'r\'s\'t\' resting on edge a\'(p\')–b\'(q\') on XY. Project all 5 corners vertically down to draw the 100 mm upright Top View with all 5 generators (e–t, a–p, d–s, b–q, c–r).',
               ops: [
-                { type: 'line', x1: -112, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -116, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
+                { type: 'line', x1: -140, y1: 0, x2: 140, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -148, y: 2, text: 'X', bold: true, dur: 0.15 },
                 { type: 'polyline', pts: p1, closed: true, style: 'hb', dur: 0.55 },
                 ...p1.map((pt) => ({ type: 'point', x: pt.x, y: pt.y, label: pt.lbl, dx: pt.dx, dy: pt.dy, dur: 0.18 })),
                 ...tv1Cols.map((col) => ({ type: 'line', x1: col.x, y1: 0, x2: col.x, y2: yTV1Top, style: 'proj', dur: 0.22 })),
@@ -2306,18 +2296,18 @@
                   type: 'line', x1: col.x, y1: yTV1Top, x2: col.x, y2: yTV1Bot, style: 'hb', dur: 0.24
                 })),
                 ...tv1Cols.map((col) => ({
-                  type: 'text', x: col.x - 2, y: yTV1Top + 3, text: col.topLbl, bold: true, size: 10, color: '#0284c7', dur: 0.12
+                  type: 'text', x: col.x - 2, y: yTV1Top + 3, text: col.topLbl, bold: true, color: '#0284c7', dur: 0.12
                 })),
                 ...tv1Cols.map((col) => ({
-                  type: 'text', x: col.x - 2, y: yTV1Bot - 9, text: col.botLbl, bold: true, size: 10, color: '#0284c7', dur: 0.12
+                  type: 'text', x: col.x - 2, y: yTV1Bot - 9, text: col.botLbl, bold: true, color: '#0284c7', dur: 0.12
                 })),
-                { type: 'dim', x1: p1[0].x, y1: 0, x2: p1[1].x, y2: 0, offset: -6, label: '25', measLabel: 'Given: Base Side = 25 mm', dur: 0.3 }
+                { type: 'dim', x1: p1[0].x, y1: 0, x2: p1[1].x, y2: 0, offset: -6, label: '50', measLabel: 'Given: Base Side = 50 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
               title: 'Stage 2: Tilt Prism 90° onto HP — Transfer All 5 Generators via 45° Mitre & Height Loci',
-              just: 'Tilt the prism 90° onto HP so rectangular face a–b–q–p rests on HP with axis parallel to VP. (1) Project horizontal height loci from Stage 1 Front View (a\'b\'p\'q\' on XY, e\'c\'t\'r\' at 23.8 mm, d\'s\' at 38.5 mm) to build the lying Front View (60 mm); (2) Bounce all 5 vertical Top View generators (e–t, a–p, d–s, b–q, c–r) off the 45° mitre line horizontally across to build the exact matching 5 longitudinal edges in the lying Top View.',
+              just: 'Tilt the 100 mm prism 90° onto HP so rectangular face a–b–q–p rests on HP with axis parallel to VP. Transfer Stage 1 Front View heights horizontally and bounce all 5 Stage 1 Top View generators off the 45° Mitre line into the lying Top View.',
               ops: [
                 { type: 'line', x1: p1[2].x, y1: hEC, x2: xR, y2: hEC, style: 'locus', dur: 0.28 },
                 { type: 'line', x1: p1[3].x, y1: hD, x2: xR, y2: hD, style: 'locus', dur: 0.28 },
@@ -2326,12 +2316,12 @@
                   { x: xR, y: hD }, { x: xL, y: hD }
                 ], closed: true, style: 'proj', dur: 0.45 },
                 { type: 'line', x1: xL, y1: hEC, x2: xR, y2: hEC, style: 'proj', dur: 0.25 },
-                { type: 'text', x: xL - 18, y: 2, text: "a'(b')", size: 9.5, dur: 0.12 },
-                { type: 'text', x: xL - 18, y: hEC + 1, text: "e'(c')", size: 9.5, dur: 0.12 },
-                { type: 'text', x: xL - 9, y: hD + 2, text: "d'", size: 9.5, dur: 0.12 },
-                { type: 'text', x: xR + 2, y: 2, text: "p'(q')", size: 9.5, dur: 0.12 },
-                { type: 'text', x: xR + 2, y: hEC + 1, text: "t'(r')", size: 9.5, dur: 0.12 },
-                { type: 'text', x: xR + 2, y: hD + 2, text: "s'", size: 9.5, dur: 0.12 },
+                { type: 'text', x: xL - 22, y: 2, text: "a'(b')", dur: 0.12 },
+                { type: 'text', x: xL - 22, y: hEC + 1, text: "e'(c')", dur: 0.12 },
+                { type: 'text', x: xL - 10, y: hD + 2, text: "d'", dur: 0.12 },
+                { type: 'text', x: xR + 2, y: 2, text: "p'(q')", dur: 0.12 },
+                { type: 'text', x: xR + 2, y: hEC + 1, text: "t'(r')", dur: 0.12 },
+                { type: 'text', x: xR + 2, y: hD + 2, text: "s'", dur: 0.12 },
                 { type: 'line', x1: xc1 - wEC - 4, y1: yRows.e + 4, x2: xc1 + wEC + 4, y2: yRows.c - 4, style: 'locus', label: '45° Mitre', dur: 0.4 },
                 ...mitrePts.map((m) => ({ type: 'line', x1: m.x, y1: yTV1Bot, x2: m.mx, y2: m.my, style: 'proj', dur: 0.2 })),
                 ...mitrePts.map((m) => ({ type: 'line', x1: m.mx, y1: m.my, x2: xR, y2: m.ry, style: 'locus', dur: 0.24 })),
@@ -2342,26 +2332,26 @@
                 { type: 'line', x1: xL, y1: yRows.a, x2: xR, y2: yRows.a, style: 'hidden', dur: 0.25 },
                 { type: 'line', x1: xL, y1: yRows.b, x2: xR, y2: yRows.b, style: 'hidden', dur: 0.25 },
                 { type: 'line', x1: xL, y1: yRows.d, x2: xR, y2: yRows.d, style: 'hb', dur: 0.25 },
-                { type: 'text', x: xL - 8, y: yRows.e, text: 'e', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xL - 8, y: yRows.a, text: 'a', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xL - 8, y: yRows.d, text: 'd', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xL - 8, y: yRows.b, text: 'b', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xL - 8, y: yRows.c, text: 'c', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yRows.e, text: 't', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yRows.a, text: 'p', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yRows.d, text: 's', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yRows.b, text: 'q', bold: true, size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yRows.c, text: 'r', bold: true, size: 10, dur: 0.12 },
-                { type: 'dim', x1: xL, y1: hD, x2: xR, y2: hD, offset: 6, label: '60', measLabel: 'Given: Axis Length = 60 mm', dur: 0.35 }
+                { type: 'text', x: xL - 8, y: yRows.e, text: 'e', bold: true, dur: 0.12 },
+                { type: 'text', x: xL - 8, y: yRows.a, text: 'a', bold: true, dur: 0.12 },
+                { type: 'text', x: xL - 8, y: yRows.d, text: 'd', bold: true, dur: 0.12 },
+                { type: 'text', x: xL - 8, y: yRows.b, text: 'b', bold: true, dur: 0.12 },
+                { type: 'text', x: xL - 8, y: yRows.c, text: 'c', bold: true, dur: 0.12 },
+                { type: 'text', x: xR + 3, y: yRows.e, text: 't', bold: true, dur: 0.12 },
+                { type: 'text', x: xR + 3, y: yRows.a, text: 'p', bold: true, dur: 0.12 },
+                { type: 'text', x: xR + 3, y: yRows.d, text: 's', bold: true, dur: 0.12 },
+                { type: 'text', x: xR + 3, y: yRows.b, text: 'q', bold: true, dur: 0.12 },
+                { type: 'text', x: xR + 3, y: yRows.c, text: 'r', bold: true, dur: 0.12 },
+                { type: 'dim', x1: xL, y1: hD, x2: xR, y2: hD, offset: 6, label: '100', measLabel: 'Given: Axis Length = 100 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Draw Cutting Plane H.T. at 30° to VP & Mark Section Points 1 to 7',
-              just: 'Draw vertical section plane trace H.T. inclined at 30° to XY bisecting the axis at (45, -38). Number the 7 cut points sequentially around the cut perimeter: 1 on resting edge a–p, 2 & 3 on left end face a–e–d, 4 on top ridge d–s, 5 & 6 on right end face s–r–q, and 7 on resting edge b–q.',
+              title: 'Draw Cutting Plane H.T. at 30° to XY Bisecting Axis & Mark Intersections 1–7',
+              just: 'Draw vertical section plane trace H.T. inclined at 30° to XY through the axis midpoint. Mark the 7 cut intersections sequentially: 1 on a–p, 2 & 3 on left face, 4 on top ridge d–s, 5 & 6 on right face, 7 on b–q.',
               ops: [
-                { type: 'protractor', cx: xMid, cy: yMid, r: 15, baseDeg: 0, targetDeg: -30, label: '30°', measLabel: 'Given Angle: 30° to VP', dur: 0.5 },
-                { type: 'line', x1: xL - 8, y1: yMid + 38 * tan30, x2: xR + 8, y2: yMid - 38 * tan30, style: 'cut', label: 'H.T.', dur: 0.55 },
+                { type: 'protractor', cx: xMid, cy: yMid, r: 18, baseDeg: 0, targetDeg: -30, label: '30°', measLabel: 'Given Angle: 30° to XY', dur: 0.5 },
+                { type: 'line', x1: xL - 10, y1: yMid + 60 * tan30, x2: xR + 10, y2: yMid - 60 * tan30, style: 'cut', label: 'H.T.', dur: 0.55 },
                 { type: 'point', x: x1, y: yRows.a, label: '1', color: '#dc2626', dx: 2, dy: -6, dur: 0.22 },
                 { type: 'point', x: xL, y: yLeftCut, label: '2,3', color: '#dc2626', dx: -20, dy: 4, dur: 0.22 },
                 { type: 'point', x: x4, y: yRows.d, label: '4', color: '#dc2626', dx: 3, dy: -4, dur: 0.22 },
@@ -2372,7 +2362,7 @@
             {
               phase: 'Step 4',
               title: 'Project Sectional Front View (1\'–2\'–3\'–4\'–5\'–6\'–7\') Matching All Generators',
-              just: 'Project 1 (on a–p) and 7 (on b–q) vertically up to XY for 1\' and 7\', and 4 (on d–s) up to top edge d\'–s\' for 4\'. Trace end-face cuts 2,3 and 5,6 horizontally back via the 45° mitre line up into the Stage 1 pentagon to read their exact slant-edge heights (h2, h3 on left; h5, h6 on right), carry horizontally to the Front View, join 1\'–2\'–3\'–4\'–5\'–6\'–7\', and hatch at 45°.',
+              just: 'Project 1 (on a–p) and 7 (on b–q) vertically to XY (1\', 7\') and 4 (on d–s) to top ridge (4\'). Trace end-face cuts 2,3 and 5,6 back via the 45° Mitre line into the Stage 1 pentagon for exact heights (h2, h3, h5, h6), join 1\'–7\', and hatch at 45°.',
               ops: [
                 { type: 'line', x1: xL, y1: yLeftCut, x2: xTraceL, y2: yLeftCut, style: 'locus', dur: 0.3 },
                 { type: 'line', x1: xTraceL, y1: yLeftCut, x2: xTraceL, y2: h3, style: 'locus', dur: 0.35 },
@@ -2396,16 +2386,16 @@
                   dur: 0.18
                 })),
                 { type: 'polyline', pts: fvPoly, closed: true, style: 'hb', dur: 0.55 },
-                { type: 'hatch', pts: fvPoly, angleDeg: 45, spacing: 2.5, dur: 0.7 }
+                { type: 'hatch', pts: fvPoly, angleDeg: 45, spacing: 2.8, dur: 0.7 }
               ]
             },
             {
               phase: 'Step 5',
-              title: 'Draw X1Y1 || H.T. (Points 1₁ & 7₁ Touching X1Y1) & Hatch True Shape',
-              just: 'Draw auxiliary reference line X1Y1 parallel to H.T. cleanly below the Top View. Project perpendicular rays from 1–7 across X1Y1: since points 1\' and 7\' lie on XY (height = 0), points 1₁ and 7₁ touch X1Y1 directly! Transfer heights h2, h3, h4, h5, h6 from the Front View via Bow Compass to plot 2₁–6₁, join 1₁–2₁–3₁–4₁–5₁–6₁–7₁, and hatch at 45°.',
+              title: 'Draw X1Y1 || H.T. (1₁ & 7₁ Touching X1Y1) & Transfer Heights via Bow Compass',
+              just: 'Draw auxiliary reference line X1Y1 parallel to H.T. spanning all projected intersection points (with 1₁ and 7₁ touching X1Y1 directly). Transfer heights h2–h6 from Front View via Bow Compass to plot and hatch the 7-sided True Shape.',
               ops: [
-                { type: 'line', x1: ox, y1: oy, x2: ox + 96 * Math.cos(htAng * DEG), y2: oy + 96 * Math.sin(htAng * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
-                { type: 'text', x: ox - 10, y: oy + 5, text: 'X1', bold: true, dur: 0.2 },
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.45 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 + 5, text: 'X1', bold: true, dur: 0.2 },
                 ...auxPts.map((ap) => ({
                   type: 'line',
                   x1: ap.srcX, y1: ap.srcY,
@@ -2417,7 +2407,7 @@
                   type: 'point',
                   x: ap.bx, y: ap.by,
                   color: ap.h === 0 ? '#e11d48' : '#0284c7',
-                  r: ap.h === 0 ? 2.8 : 2.1,
+                  r: ap.h === 0 ? 2.8 : 2.2,
                   dur: 0.15
                 })),
                 ...auxPts.filter((ap) => ap.h > 0.1).map((ap) => ({
@@ -2438,310 +2428,170 @@
                   dur: 0.18
                 })),
                 { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.55 },
-                { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.4, dur: 0.75 }
+                { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.8, dur: 0.75 }
               ]
             }
           ]
         };
       }
 
-      // S6-Q3: Pentagonal Pyramid (30 x 60 mm, base edge perp to VP, cut by V.T. at 45° to HP, 25 mm above base)
+      // S6-Q3: Square Pyramid (40 x 65 mm, base on HP, all base edges equally inclined 45° to VP, cut by V.T. at 45° to HP bisecting axis)
       function buildS6PyramidVertical() {
-        const side = 30, h = 60, cx = -22, cy = -36;
-        const pts = regularPolygon(cx, cy, side, 5, 180 - 36);
-        const labels = ['a', 'b', 'c', 'd', 'e'];
-        const cutH = 25, cutAng = 45, tanA = Math.tan(cutAng * DEG);
+        const side = 40, h = 65, cx = -34, cy = -38;
+        const halfDiag = side / Math.SQRT2; // 28.2843 mm
+        const sq = [
+          { x: cx - halfDiag, y: cy, lbl: 'a', dx: -11, dy: 4 },
+          { x: cx, y: cy - halfDiag, lbl: 'b', dx: 3, dy: -8 },
+          { x: cx + halfDiag, y: cy, lbl: 'c', dx: 4, dy: 4 },
+          { x: cx, y: cy + halfDiag, lbl: 'd', dx: 3, dy: 6 }
+        ];
 
-        const cuts = pts.map((v, i) => {
-          const denom = h - (cx - v.x) * tanA;
-          const t = (cutH + (v.x - cx) * tanA) / denom;
-          const fx = v.x + t * (cx - v.x);
-          const fy = t * h;
-          const tx = v.x + t * (cx - v.x);
-          const ty = v.y + t * (cy - v.y);
-          return { fx, fy, tx, ty, t, lbl: labels[i], idx: i + 1 };
-        });
+        const cutH = 32.5; // bisecting 65 mm axis
+        // Slant edge o'a' (x from cx - halfDiag to cx, y from 0 to h)
+        const t1 = (cutH - halfDiag) / (h - halfDiag);
+        const p1FV = { x: sq[0].x + t1 * halfDiag, y: t1 * h };
+        // Vertical slant edges o'b' & o'd' (x = cx, y = cutH)
+        const p24FV = { x: cx, y: cutH };
+        // Slant edge o'c' (x from cx + halfDiag to cx, y from 0 to h)
+        const t3 = (cutH + halfDiag) / (h + halfDiag);
+        const p3FV = { x: sq[2].x - t3 * halfDiag, y: t3 * h };
 
-        const ox = cx - 44, oy = cutH - 44 * tanA + 20;
-        const auxPts = cuts.map((c) => ({
-          ...auxProjectFromXY({ x: c.tx, y: c.ty }, { x: c.fx, y: c.fy }, ox, oy, cutAng),
-          lbl: `${c.idx}₁`
+        // Exact Top View section points:
+        // 1 on o-a, 3 on o-c; 2 on o-b and 4 on o-d found by projecting 2'4' horizontally onto true-length edge o'c' (radius r24 = (1 - t24) * halfDiag)
+        const r24 = (1 - cutH / h) * halfDiag; // 14.1421 mm
+        const secTV = [
+          { x: p1FV.x, y: cy, fx: p1FV.x, fy: p1FV.y, lbl: '1', fvLbl: "1'" },
+          { x: cx, y: cy - r24, fx: p24FV.x, fy: p24FV.y, lbl: '2', fvLbl: "2'4'" },
+          { x: p3FV.x, y: cy, fx: p3FV.x, fy: p3FV.y, lbl: '3', fvLbl: "3'" },
+          { x: cx, y: cy + r24, fx: p24FV.x, fy: p24FV.y, lbl: '4', fvLbl: '' }
+        ];
+
+        // Sectional Side View via 45° Mitre Line on X2Y2
+        const x2y2 = 16;
+        const svCenter = x2y2 + (-cy); // 54
+        const svSec = secTV.map((pt) => ({
+          x: x2y2 + (-pt.y),
+          y: pt.fy,
+          mx: x2y2 + (-pt.y),
+          my: pt.y,
+          lbl: `${pt.lbl}"`
         }));
+
+        // Auxiliary Reference Line X1Y1 || V.T. (shifted clearly up-left so Y1 & True Shape never overlap the pyramid!)
+        const ox = cx - 64, oy = cutH - 64 + 62;
+        const auxPts = secTV.map((pt, i) => ({
+          ...auxProjectFromXY({ x: pt.x, y: pt.y }, { x: pt.fx, y: pt.fy }, ox, oy, 45),
+          lbl: `${i + 1}₁`
+        }));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, 45, 8, 8);
 
         return {
           code: 'S6-Q3',
           sheet: 6,
-          badge: 'SLANT EDGE INTERSECTIONS',
-          title: 'Q3 · Pentagonal Pyramid (30 × 60 mm, Base Edge ⊥ VP, Cut at 45°)',
-          question: 'A pentagonal pyramid, base 30 mm side and axis 60 mm long, has its base on the HP and an edge of the base perpendicular to the VP. It is cut by a section plane perpendicular to the VP, inclined at 45° to the HP and passing through a point on the axis 25 mm above the base. Draw its front view, sectional top view and true shape of the section.',
-          trueShape: 'Irregular Pentagon',
+          badge: '45° MITRE + TRUE SHAPE',
+          title: 'Q3 · Square Pyramid (40 × 65 mm, Base Edges at 45° to VP, Cut at 45°)',
+          question: 'A square pyramid, base 40 mm side and axis 65 mm long, has its base on the H.P. and all the edges of the base equally inclined to the V.P. It is cut by a section plane, perpendicular to the V.P., inclined at 45° to the H.P. and bisecting the axis. Draw its sectional top view, sectional side view and true shape of the section.',
+          trueShape: 'Isosceles Kite / Quadrilateral (50.6 × 28.3 mm)',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Draw XY & Base Pentagon (Edge a-b ⊥ VP)',
-              just: 'Draw XY. Construct the 30 mm regular pentagon below XY with edge a-b vertical (perpendicular to VP) and locate apex o at its center.',
-              ops: [
-                { type: 'line', x1: -115, y1: 0, x2: 95, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
-                { type: 'polyline', pts, closed: true, style: 'hb', dur: 0.6 },
-                ...pts.map((v) => ({ type: 'line', x1: v.x, y1: v.y, x2: cx, y2: cy, style: 'proj', dur: 0.3 })),
-                ...pts.map((v, i) => ({ type: 'point', x: v.x, y: v.y, label: labels[i], dx: -9, dy: 4, dur: 0.2 })),
-                { type: 'point', x: cx, y: cy, label: 'o', dx: 4, dy: -4, dur: 0.2 },
-                { type: 'dim', x1: pts[1].x, y1: pts[1].y, x2: pts[0].x, y2: pts[0].y, offset: 7, text: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.35 }
-              ]
-            },
-            {
-              phase: 'Step 2',
-              title: 'Project Front View of Pentagonal Pyramid (60 mm)',
-              just: 'Project base corners a, b, c, d, e vertically to XY and apex o to height 60 mm (o\'). Join all slant edges in Front View.',
-              ops: [
-                ...pts.map((v) => ({ type: 'line', x1: v.x, y1: v.y, x2: v.x, y2: 0, style: 'proj', dur: 0.3 })),
-                { type: 'line', x1: cx, y1: cy, x2: cx, y2: h, style: 'axis', dur: 0.35 },
-                ...pts.map((v, i) => ({
-                  type: 'line',
-                  x1: v.x, y1: 0, x2: cx, y2: h,
-                  style: i === 4 ? 'hidden' : 'hb',
-                  dur: 0.35
-                })),
-                { type: 'line', x1: pts[0].x, y1: 0, x2: pts[3].x, y2: 0, style: 'hb', dur: 0.3 },
-                { type: 'point', x: cx, y: h, label: "o'", dx: 3, dy: -5, dur: 0.25 },
-                { type: 'dim', x1: pts[3].x, y1: 0, x2: pts[3].x, y2: h, offset: 8, text: '60', measLabel: 'Given: Axis Height = 60 mm', dur: 0.35 }
-              ]
-            },
-            {
-              phase: 'Step 3',
-              title: 'Draw Cutting Plane V.T. at 45° (25 mm Above Base)',
-              just: 'Mark a point on the axis 25 mm above XY and draw V.T. inclined at 45° to HP, intersecting the five slant edges at 1\', 2\', 3\', 4\', 5\'.',
-              ops: [
-                { type: 'protractor', cx: cx, cy: cutH, r: 15, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.5 },
-                { type: 'line', x1: cx - 32, y1: cutH - 32 * tanA, x2: cx + 32, y2: cutH + 32 * tanA, style: 'cut', label: 'V.T.', dur: 0.55 },
-                ...cuts.map((c) => ({ type: 'point', x: c.fx, y: c.fy, label: `${c.idx}'`, color: '#dc2626', dx: 3, dy: -4, dur: 0.25 })),
-                { type: 'dim', x1: pts[3].x, y1: 0, x2: pts[3].x, y2: cutH, offset: 16, text: '25', measLabel: 'Given: Cut Height = 25 mm', dur: 0.35 }
-              ]
-            },
-            {
-              phase: 'Step 4',
-              title: 'Project Sectional Top View (1-2-3-4-5)',
-              just: 'Project each section point vertically down onto its corresponding slant edge in the Top View, join 1-2-3-4-5, and hatch at 45°.',
-              ops: [
-                ...cuts.map((c) => ({
-                  type: 'locusStop',
-                  x1: c.fx, y1: c.fy,
-                  x2: c.tx, y2: c.ty,
-                  tx: c.tx, ty: c.ty,
-                  tag: `${c.idx}`,
-                  dur: 0.4
-                })),
-                ...cuts.map((c) => ({ type: 'point', x: c.tx, y: c.ty, label: `${c.idx}`, color: '#0f172a', dx: 3, dy: 8, dur: 0.2 })),
-                { type: 'polyline', pts: cuts.map(c => ({ x: c.tx, y: c.ty })), closed: true, style: 'hb', dur: 0.5 },
-                { type: 'hatch', pts: cuts.map(c => ({ x: c.tx, y: c.ty })), angleDeg: 45, spacing: 2.3, dur: 0.7 }
-              ]
-            },
-            {
-              phase: 'Step 5',
-              title: 'Project Auxiliary True Shape on X1Y1 || V.T.',
-              just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-5\', and transfer Top View depths below XY onto X1Y1 via Bow Compass to plot and hatch the pentagonal True Shape.',
-              ops: [
-                { type: 'line', x1: ox - 8, y1: oy - 8, x2: ox + 58, y2: oy + 58, style: 'hb', label: 'Y1', dur: 0.45 },
-                { type: 'text', x: ox - 14, y: oy - 12, text: 'X1', bold: true, dur: 0.2 },
-                ...auxPts.map((ap, i) => ({
-                  type: 'locusStop',
-                  x1: cuts[i].fx, y1: cuts[i].fy,
-                  x2: ap.x, y2: ap.y,
-                  tx: ap.x, ty: ap.y,
-                  compass: { sx1: cuts[i].tx, sy1: 0, sx2: cuts[i].tx, sy2: cuts[i].ty, bx: ap.bx, by: ap.by },
-                  tag: ap.lbl,
-                  dur: 0.7
-                })),
-                { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.5 },
-                { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
-              ]
-            }
-          ]
-        };
-      }
-
-      // S6-Q4: Hexagonal Pyramid (30 x 65 mm, two base edges parallel to VP, cut at 45° 25 mm above base, 45° Mitre Side View + Linear Scale Auxiliary)
-      function buildS6HexPyramidVertical() {
-        const side = 30, h = 65, cx = -30, cy = -36;
-        const degs = [180, 120, 60, 0, -60, -120];
-        const names = ['a', 'b', 'c', 'd', 'e', 'f'];
-        const hex = degs.map((d, i) => ({
-          x: cx + side * Math.cos(d * DEG),
-          y: cy + side * Math.sin(d * DEG),
-          lbl: names[i]
-        }));
-        const [a, b, c, d, e, f] = hex;
-
-        const cutH = 25;
-        const x17 = cx - cutH;
-        const p1 = intersectLineX(a, b, x17);
-        const p7 = intersectLineX(a, f, x17);
-
-        const cutSlant = (v) => {
-          const t = (cutH + (v.x - cx)) / (h - (cx - v.x));
-          return {
-            fx: v.x + t * (cx - v.x),
-            fy: t * h,
-            tx: v.x + t * (cx - v.x),
-            ty: v.y + t * (cy - v.y)
-          };
-        };
-        const c2 = cutSlant(b);
-        const c6 = cutSlant(f);
-        const c3 = cutSlant(c);
-        const c5 = cutSlant(e);
-        const c4 = cutSlant(d);
-
-        const secTV = [
-          { x: p1.x, y: p1.y, fx: x17, fy: 0, lbl: '1', grp: 'locus' },
-          { x: c2.tx, y: c2.ty, fx: c2.fx, fy: c2.fy, lbl: '2', grp: 'locus' },
-          { x: c3.tx, y: c3.ty, fx: c3.fx, fy: c3.fy, lbl: '3', grp: 'fold' },
-          { x: c4.tx, y: c4.ty, fx: c4.fx, fy: c4.fy, lbl: '4', grp: 'fold' },
-          { x: c5.tx, y: c5.ty, fx: c5.fx, fy: c5.fy, lbl: '5', grp: 'fold' },
-          { x: c6.tx, y: c6.ty, fx: c6.fx, fy: c6.fy, lbl: '6', grp: 'locus' },
-          { x: p7.x, y: p7.y, fx: x17, fy: 0, lbl: '7', grp: 'locus' }
-        ];
-
-        const x2y2 = 18;
-        const svCenter = x2y2 + (-cy);
-        const svBasePts = [
-          { x: x2y2 + (-b.y), y: 0, lbl: 'b"c"' },
-          { x: x2y2 + (-a.y), y: 0, lbl: 'a"d"' },
-          { x: x2y2 + (-f.y), y: 0, lbl: 'f"e"' }
-        ];
-        const svSecPts = secTV.map((pt) => ({
-          x: x2y2 + (-pt.y),
-          y: pt.fy,
-          lbl: `${pt.lbl}"`
-        }));
-
-        const ox = cx - 52, oy = cutH - 52 + 36;
-        const auxPts = secTV.map((pt) => ({
-          ...auxProjectFromXY({ x: pt.x, y: pt.y }, { x: pt.fx, y: pt.fy }, ox, oy, 45),
-          lbl: `${pt.lbl}₁`,
-          grp: pt.grp
-        }));
-
-        return {
-          code: 'S6-Q4',
-          sheet: 6,
-          badge: '45° MITRE + LINEAR SCALE',
-          title: 'Q4 · Hexagonal Pyramid (30 × 65 mm, Two Edges || VP, 45° Mitre + Scale)',
-          question: 'A hexagonal pyramid, base 30 mm side and axis 65 mm long, is resting on its base on the HP, with two edges of the base parallel to the VP. It is cut by a section plane perpendicular to VP and inclined at 45° to the HP, intersecting the axis at a point 25 mm above the base. Draw the front view, sectional top view, sectional side view and true shape of the section.',
-          trueShape: 'Irregular 7-Sided Polygon (Linear Scale Transfer)',
-          steps: [
-            {
-              phase: 'Step 1',
-              title: 'Draw XY & Base Hexagon (Two Edges || VP)',
-              just: 'Draw XY. Construct the 30 mm regular hexagon (a-b-c-d-e-f) with its circumscribing circle so edges b-c and f-e are parallel to XY.',
+              title: 'Draw XY & Base Square (All Edges at 45° to VP) with Slant Generators',
+              just: 'Draw XY. Construct the 40 mm square base (a-b-c-d) below XY with all four base edges equally inclined at 45° to VP, and draw diagonals a-c and b-d meeting at apex o.',
               ops: [
                 { type: 'line', x1: -115, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
-                { type: 'circle', cx: cx, cy: cy, r: side, style: 'proj', dur: 0.35 },
-                { type: 'polyline', pts: hex, closed: true, style: 'hb', dur: 0.55 },
-                ...hex.map((v) => ({ type: 'line', x1: v.x, y1: v.y, x2: cx, y2: cy, style: 'proj', dur: 0.25 })),
-                ...hex.map((v) => ({ type: 'point', x: v.x, y: v.y, label: v.lbl, dx: -8, dy: 4, dur: 0.18 })),
-                { type: 'dim', x1: f.x, y1: f.y, x2: e.x, y2: e.y, offset: -6, text: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.35 }
+                { type: 'text', x: -123, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: sq, closed: true, style: 'hb', dur: 0.55 },
+                { type: 'line', x1: sq[0].x, y1: sq[0].y, x2: sq[2].x, y2: sq[2].y, style: 'proj', dur: 0.25 },
+                { type: 'line', x1: sq[1].x, y1: sq[1].y, x2: sq[3].x, y2: sq[3].y, style: 'proj', dur: 0.25 },
+                ...sq.map((v) => ({ type: 'point', x: v.x, y: v.y, label: v.lbl, dx: v.dx, dy: v.dy, dur: 0.18 })),
+                { type: 'point', x: cx, y: cy, label: 'o', dx: 3, dy: -5, dur: 0.18 },
+                { type: 'protractor', cx: sq[0].x, cy: sq[0].y, startDeg: 0, endDeg: 45, r: 12, label: '45°', measLabel: 'Given Angle: Edges 45° to VP', dur: 0.35 },
+                { type: 'dim', x1: sq[0].x, y1: sq[0].y, x2: sq[1].x, y2: sq[1].y, offset: 7, label: '40', measLabel: 'Given: Base Side = 40 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Project Front View of Hexagonal Pyramid (65 mm)',
-              just: 'Project base corners a, b/f, c/e, d up to XY and apex o to height 65 mm (o\'). Connect all slant edges in Front View.',
+              title: 'Project Front View of Square Pyramid (65 mm)',
+              just: 'Project base corners a, b/d, c upward to XY and apex o to height 65 mm (o\'). Connect extreme true-length slant edges o\'a\', o\'c\' and central edge o\'b\'(d\').',
               ops: [
-                ...hex.map((v) => ({ type: 'line', x1: v.x, y1: v.y, x2: v.x, y2: 0, style: 'proj', dur: 0.25 })),
+                ...sq.slice(0, 3).map((v) => ({ type: 'line', x1: v.x, y1: v.y, x2: v.x, y2: 0, style: 'proj', dur: 0.25 })),
                 { type: 'line', x1: cx, y1: cy, x2: cx, y2: h, style: 'axis', dur: 0.35 },
                 { type: 'polyline', pts: [
-                  { x: a.x, y: 0 }, { x: d.x, y: 0 }, { x: cx, y: h }
+                  { x: sq[0].x, y: 0 }, { x: sq[2].x, y: 0 }, { x: cx, y: h }
                 ], closed: true, style: 'hb', dur: 0.5 },
-                { type: 'line', x1: b.x, y1: 0, x2: cx, y2: h, style: 'hb', dur: 0.3 },
-                { type: 'line', x1: c.x, y1: 0, x2: cx, y2: h, style: 'hb', dur: 0.3 },
+                { type: 'line', x1: cx, y1: 0, x2: cx, y2: h, style: 'hb', dur: 0.3 },
+                { type: 'point', x: sq[0].x, y: 0, label: "a'", dx: -11, dy: 5, dur: 0.16 },
+                { type: 'point', x: cx, y: 0, label: "b'(d')", dx: -14, dy: 5, dur: 0.16 },
+                { type: 'point', x: sq[2].x, y: 0, label: "c'", dx: 4, dy: 5, dur: 0.16 },
                 { type: 'point', x: cx, y: h, label: "o'", dx: 3, dy: -5, dur: 0.2 },
-                { type: 'dim', x1: d.x, y1: 0, x2: d.x, y2: h, offset: 7, text: '65', measLabel: 'Given: Axis Height = 65 mm', dur: 0.35 }
+                { type: 'dim', x1: sq[2].x, y1: 0, x2: sq[2].x, y2: h, offset: 7, label: '65', measLabel: 'Given: Axis Height = 65 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Draw 45° Cutting Plane V.T. (25 mm Above Base)',
-              just: 'Mark the axis point 25 mm above XY and draw V.T. inclined at 45° to HP. Mark section intersections 1\'7\' on the base and 2\'6\', 3\'5\', 4\' on the slant edges.',
+              title: 'Draw 45° Cutting Plane V.T. Bisecting Axis & Project Sectional Top View (1–2–3–4)',
+              just: 'Draw V.T. inclined at 45° to HP through the axis midpoint (32.5 mm above XY) to cut slant edges at 1\', 2\'4\', 3\'. Project 1 and 3 vertically down to o-a and o-c; for vertical edges o-b and o-d, project 2\'4\' horizontally onto true-length edge o\'c\' and swing radius via Bow Compass to plot 2 and 4.',
               ops: [
-                { type: 'protractor', cx: cx, cy: cutH, r: 15, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.5 },
-                { type: 'line', x1: x17 - 8, y1: -8, x2: c4.fx + 8, y2: c4.fy + 8, style: 'cut', label: 'V.T.', dur: 0.55 },
-                { type: 'point', x: x17, y: 0, label: "1'7'", color: '#dc2626', dx: -16, dy: -5, dur: 0.25 },
-                { type: 'point', x: c2.fx, y: c2.fy, label: "2'6'", color: '#dc2626', dx: -18, dy: -4, dur: 0.25 },
-                { type: 'point', x: c3.fx, y: c3.fy, label: "3'5'", color: '#dc2626', dx: -18, dy: -4, dur: 0.25 },
-                { type: 'point', x: c4.fx, y: c4.fy, label: "4'", color: '#dc2626', dx: 4, dy: -4, dur: 0.25 },
-                { type: 'dim', x1: d.x, y1: 0, x2: d.x, y2: cutH, offset: 14, text: '25', measLabel: 'Given: Cut Height = 25 mm', dur: 0.35 }
+                { type: 'protractor', cx, cy: cutH, r: 14, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.45 },
+                { type: 'line', x1: p1FV.x - 8, y1: p1FV.y - 8, x2: p3FV.x + 8, y2: p3FV.y + 8, style: 'cut', label: 'V.T.', dur: 0.5 },
+                { type: 'point', x: p1FV.x, y: p1FV.y, label: "1'", color: '#dc2626', dx: -11, dy: -4, dur: 0.2 },
+                { type: 'point', x: p24FV.x, y: p24FV.y, label: "2'4'", color: '#dc2626', dx: -18, dy: -4, dur: 0.2 },
+                { type: 'point', x: p3FV.x, y: p3FV.y, label: "3'", color: '#dc2626', dx: 4, dy: -4, dur: 0.2 },
+                { type: 'line', x1: cx, y1: cutH, x2: cx + r24, y2: cutH, style: 'locus', dur: 0.35 },
+                { type: 'line', x1: cx + r24, y1: cutH, x2: cx + r24, y2: cy, style: 'proj', dur: 0.3 },
+                { type: 'arc', cx, cy, r: r24, startDeg: 0, endDeg: -90, style: 'locus', compass: true, dur: 0.4 },
+                { type: 'arc', cx, cy, r: r24, startDeg: 0, endDeg: 90, style: 'locus', compass: true, dur: 0.4 },
+                { type: 'locusStop', x1: p1FV.x, y1: p1FV.y, x2: secTV[0].x, y2: secTV[0].y, tx: secTV[0].x, ty: secTV[0].y, tag: '1', dur: 0.35 },
+                { type: 'locusStop', x1: p3FV.x, y1: p3FV.y, x2: secTV[2].x, y2: secTV[2].y, tx: secTV[2].x, ty: secTV[2].y, tag: '3', dur: 0.35 },
+                ...secTV.map((pt) => ({ type: 'point', x: pt.x, y: pt.y, label: pt.lbl, dx: 3, dy: 7, dur: 0.16 })),
+                { type: 'polyline', pts: secTV, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'hatch', pts: secTV, angleDeg: 45, spacing: 2.4, dur: 0.7 }
               ]
             },
             {
               phase: 'Step 4',
-              title: 'Project 7-Sided Sectional Top View (1–7)',
-              just: 'Drop vertical projectors from 1\'7\', 2\'6\', 3\'5\', 4\' onto their corresponding base and slant edges in the Top View, connect 1-2-3-4-5-6-7, and hatch at 45°.',
-              ops: [
-                ...secTV.map((pt) => ({
-                  type: 'locusStop',
-                  x1: pt.fx, y1: pt.fy,
-                  x2: pt.x, y2: pt.y,
-                  tx: pt.x, ty: pt.y,
-                  tag: pt.lbl,
-                  dur: 0.35
-                })),
-                ...secTV.map((pt) => ({ type: 'point', x: pt.x, y: pt.y, label: pt.lbl, dx: 3, dy: 7, dur: 0.18 })),
-                { type: 'polyline', pts: secTV, closed: true, style: 'hb', dur: 0.5 },
-                { type: 'hatch', pts: secTV, angleDeg: 45, spacing: 2.3, dur: 0.7 }
-              ]
-            },
-            {
-              phase: 'Step 5',
-              title: 'Sectional Side View via 45° Mitre Line (Zero Compass)',
-              just: 'Draw vertical axis X2Y2 and a 45° mitre line below XY. Bounce horizontal rays from Top View points 1–7 off the 45° mitre line straight up to meet horizontal height rays from Front View.',
+              title: 'Project Sectional Side View (1"–2"–3"–4") via 45° Mitre Line',
+              just: 'Draw vertical line X2Y2 and a 45° Mitre line below XY. Bounce horizontal rays from Top View section points 1, 2, 3, 4 off the 45° Mitre line straight up to meet horizontal height rays from 1\', 2\'4\', 3\' in Front View, and hatch the Sectional Side View.',
               ops: [
                 { type: 'line', x1: x2y2, y1: -72, x2: x2y2, y2: 72, style: 'hb', label: 'X2', dur: 0.35 },
                 { type: 'text', x: x2y2 + 3, y: -70, text: 'Y2', bold: true, dur: 0.15 },
                 { type: 'line', x1: x2y2, y1: 0, x2: x2y2 + 68, y2: -68, style: 'locus', label: '45° Mitre', dur: 0.45 },
                 { type: 'line', x1: svCenter, y1: 0, x2: svCenter, y2: h, style: 'axis', dur: 0.25 },
                 { type: 'polyline', pts: [
-                  { x: svBasePts[0].x, y: 0 }, { x: svBasePts[2].x, y: 0 }, { x: svCenter, y: h }
+                  { x: svCenter - halfDiag, y: 0 }, { x: svCenter + halfDiag, y: 0 }, { x: svCenter, y: h }
                 ], closed: true, style: 'hb', dur: 0.4 },
-                { type: 'line', x1: svBasePts[1].x, y1: 0, x2: svCenter, y2: h, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: svCenter, y1: 0, x2: svCenter, y2: h, style: 'hb', dur: 0.25 },
                 ...secTV.flatMap((pt, i) => {
-                  const mx = x2y2 + (-pt.y);
-                  const my = pt.y;
-                  const sp = svSecPts[i];
+                  const sp = svSec[i];
                   return [
-                    { type: 'line', x1: pt.x, y1: pt.y, x2: mx, y2: my, style: 'check', dur: 0.18 },
-                    { type: 'line', x1: mx, y1: my, x2: sp.x, y2: sp.y, style: 'check', dur: 0.18 },
-                    { type: 'line', x1: pt.fx, y1: pt.fy, x2: sp.x, y2: sp.y, style: 'check', dur: 0.18 },
+                    { type: 'line', x1: pt.x, y1: pt.y, x2: sp.mx, y2: sp.my, style: 'check', dur: 0.2 },
+                    { type: 'line', x1: sp.mx, y1: sp.my, x2: sp.x, y2: sp.y, style: 'check', dur: 0.2 },
+                    { type: 'line', x1: pt.fx, y1: pt.fy, x2: sp.x, y2: sp.y, style: 'check', dur: 0.2 },
                     { type: 'point', x: sp.x, y: sp.y, label: sp.lbl, dx: 2, dy: -4, dur: 0.15 }
                   ];
                 }),
-                { type: 'polyline', pts: svSecPts, closed: true, style: 'hb', dur: 0.45 },
-                { type: 'hatch', pts: svSecPts, angleDeg: 45, spacing: 2.3, dur: 0.65 }
+                { type: 'polyline', pts: svSec, closed: true, style: 'hb', dur: 0.45 },
+                { type: 'hatch', pts: svSec, angleDeg: 45, spacing: 2.4, dur: 0.65 }
               ]
             },
             {
-              phase: 'Step 6',
-              title: 'Auxiliary True Shape via Linear Scale Transfer (Zero Compass)',
-              just: 'Draw X1Y1 parallel to V.T. (36 mm clear of apex o\'). Measure Top View depths below XY linearly with the Engineer\'s Scale and step them off from X1Y1.',
+              phase: 'Step 5',
+              title: 'Project Auxiliary True Shape on X1Y1 || V.T. via Bow Compass',
+              just: 'Draw X1Y1 parallel to V.T. clear of the pyramid, project perpendicular rays from 1\', 2\'4\', 3\' across X1Y1, and transfer Top View depths below XY onto X1Y1 via Bow Compass to plot and hatch the True Shape.',
               ops: [
-                { type: 'line', x1: ox, y1: oy, x2: ox + 66, y2: oy + 66, style: 'hb', label: 'Y1', dur: 0.4 },
-                { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.4 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 - 8, text: 'X1', bold: true, dur: 0.15 },
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.bx, y: ap.by, color: '#0284c7', r: 2.2, dur: 0.14
+                })),
                 ...auxPts.map((ap, i) => ({
-                  type: 'line',
+                  type: 'locusStop',
                   x1: secTV[i].fx, y1: secTV[i].fy,
                   x2: ap.x, y2: ap.y,
-                  style: ap.grp,
-                  dur: 0.35
-                })),
-                ...auxPts.map((ap) => ({
-                  type: 'point',
-                  x: ap.x, y: ap.y,
-                  label: ap.lbl,
-                  color: '#0f172a',
-                  dx: -12, dy: -4,
-                  dur: 0.2
+                  tx: ap.x, ty: ap.y,
+                  compass: { sx1: secTV[i].x, sy1: 0, sx2: secTV[i].x, sy2: secTV[i].y, bx: ap.bx, by: ap.by },
+                  tag: ap.lbl,
+                  dur: 0.65
                 })),
                 { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.5 },
                 { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
@@ -2751,9 +2601,229 @@
         };
       }
 
-      // S6-Q5: Cylinder (Ø40 x 60 mm, 12 equal parts, cut by V.T. at 45° bisecting axis)
+      // S6-Q4: Regular Pentagonal Pyramid (30 x 60 mm, lying on HP on triangular face, base edge ⊥ VP, cut by H.T. at 30° to VP bisecting axis)
+      function buildS6PentagonPyramidLying() {
+        const side = 30, h = 60;
+        const R = side / (2 * Math.sin(Math.PI / 5)); // 25.5195 mm
+        const r = R * Math.cos(Math.PI / 5); // 20.6457 mm
+        const cx1 = -88 + r, cy1 = -44;
+
+        // Stage 1: Upright in HP with base edge a-b vertical (⊥ VP) on left
+        const tv1 = [
+          { lbl: 'a', x: -88, y: cy1 + side / 2 },
+          { lbl: 'b', x: -88, y: cy1 - side / 2 },
+          { lbl: 'c', x: cx1 + R * Math.cos(-72 * DEG), y: cy1 + R * Math.sin(-72 * DEG) },
+          { lbl: 'd', x: cx1 + R, y: cy1 },
+          { lbl: 'e', x: cx1 + R * Math.cos(72 * DEG), y: cy1 + R * Math.sin(72 * DEG) }
+        ];
+        const dxCE = tv1[2].x - tv1[0].x; // 28.5317
+        const dxD = tv1[3].x - tv1[0].x;  // 46.1653
+        const slantD = Math.hypot(dxD, h); // 75.7049 (true slant length o'-d' of triangular face oab)
+
+        // Stage 2: Tilted onto HP so triangular face o'a'b' lies flat on XY
+        // In Stage 1 FV: a'(b') = (-88, 0), d' = (-88 + dxD, 0), o' = (cx1, h)
+        // Tilt angle α of face o'a'b' to XY: cos α = dxD / slantD, sin α = h / slantD
+        const cosA = dxD / slantD;
+        const sinA = h / slantD;
+        const xApex2 = 16;
+        const apex2FV = { x: xApex2, y: 0 };
+        const ab2FV = { x: xApex2 + slantD, y: 0 };
+        // Rotation of vector (x - (-88), y) by angle -α about a'(b') then placed so o' lands at (xApex2, 0):
+        const mapStage2FV = (dxFromAB, yVal) => {
+          const uAlong = dxFromAB * cosA - yVal * sinA;
+          const vPerp = dxFromAB * sinA + yVal * cosA;
+          return { x: ab2FV.x - uAlong, y: vPerp };
+        };
+        const ec2FV = mapStage2FV(dxCE, 0);
+        const d2FV = mapStage2FV(dxD, 0);
+
+        const fv2Pts = [
+          { x: ab2FV.x, y: 0, lbl: "a'(b')" },
+          { x: ab2FV.x, y: 0, lbl: '' },
+          { x: ec2FV.x, y: ec2FV.y, lbl: "c'(e')" },
+          { x: d2FV.x, y: d2FV.y, lbl: "d'" },
+          { x: ec2FV.x, y: ec2FV.y, lbl: '' }
+        ];
+        const tv2Pts = tv1.map((v, i) => ({
+          x: fv2Pts[i].x,
+          y: v.y,
+          lbl: v.lbl
+        }));
+        const apex2TV = { x: xApex2, y: cy1, lbl: 'o' };
+
+        // Axis midpoint in Stage 2:
+        // Base center M in Stage 1: dxM = r = 20.6457, y = 0; Apex O: dxO = r, y = h
+        const m2FV = mapStage2FV(r, 0);
+        const xMidAxis = 0.5 * (apex2FV.x + m2FV.x);
+        const yMidAxis = cy1;
+
+        // Vertical cutting plane H.T. inclined at 30° to VP (XY) bisecting axis at (xMidAxis, yMidAxis)
+        const htAng = -30;
+        const tan30 = Math.tan(30 * DEG);
+        const lineHTY = (x) => yMidAxis - (x - xMidAxis) * tan30;
+
+        // Intersect H.T. with Stage 2 TV edges:
+        const intersectHTSeg = (pA, pB, hA, hB, lbl, fvLbl, auxLbl) => {
+          const fA = pA.y - lineHTY(pA.x);
+          const fB = pB.y - lineHTY(pB.x);
+          const t = fA / (fA - fB);
+          return {
+            x: pA.x + t * (pB.x - pA.x),
+            y: pA.y + t * (pB.y - pA.y),
+            h: hA + t * (hB - hA),
+            lbl,
+            fvLbl,
+            auxLbl
+          };
+        };
+
+        // Sequential perimeter around the 6-sided cut:
+        // 1 on o-e, 2 on o-d, 3 on o-c, 4 on base edge c-b, 5 on base edge b-a (resting on HP -> h=0), 6 on o-a (resting on HP -> h=0)
+        const secPts = [
+          intersectHTSeg(apex2TV, tv2Pts[4], 0, ec2FV.y, '1', "1'", '1₁'),
+          intersectHTSeg(apex2TV, tv2Pts[3], 0, d2FV.y, '2', "2'", '2₁'),
+          intersectHTSeg(apex2TV, tv2Pts[2], 0, ec2FV.y, '3', "3'", '3₁'),
+          intersectHTSeg(tv2Pts[2], tv2Pts[1], ec2FV.y, 0, '4', "4'", '4₁'),
+          intersectHTSeg(tv2Pts[1], tv2Pts[0], 0, 0, '5', "5'", '5₁'),
+          intersectHTSeg(apex2TV, tv2Pts[0], 0, 0, '6', "6'", '6₁')
+        ];
+        const fvPoly = secPts.map((p) => ({ x: p.x, y: p.h }));
+
+        // Auxiliary Reference Line X1Y1 || H.T. cleanly below Stage 2 TV (points 5₁ and 6₁ touch X1Y1 directly!)
+        const ox = xApex2 - 6, oy = tv2Pts[1].y - 12;
+        const auxPts = secPts.map((pt) => ({
+          ...auxProjectBelowHT(pt.h, pt, ox, oy, htAng),
+          lbl: pt.auxLbl,
+          srcX: pt.x,
+          srcY: pt.y,
+          h: pt.h
+        }));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, htAng, 8, 10);
+
+        return {
+          code: 'S6-Q4',
+          sheet: 6,
+          badge: 'LYING ON TRIANGULAR FACE',
+          title: 'Q4 · Pentagonal Pyramid (30 × 60 mm, Triangular Face on HP, Cut at 30° to VP)',
+          question: 'A regular pentagonal pyramid of side 30 mm and height 60 mm is lying on the H.P. on one of its triangular faces in such a way that its base edge is at right angles to V.P. It is cut by a plane at 30° to the V.P. and at right angle to the H.P. bisecting its axis. Draw the sectional top view, sectional front view and the true shape of the section.',
+          trueShape: 'Irregular 6-Sided Polygon (5₁ & 6₁ touching X1Y1 directly)',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Pentagonal Pyramid in HP (Base Edge a–b ⊥ VP)',
+              just: 'Draw XY. On the left, construct the 30 mm pentagon (a-b-c-d-e) in Top View with base edge a-b perpendicular to VP and slant edges meeting at apex o. Project upward to XY and height 60 mm (o\') for the Stage 1 Front View.',
+              ops: [
+                { type: 'line', x1: -115, y1: 0, x2: 115, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -123, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: tv1, closed: true, style: 'hb', dur: 0.5 },
+                ...tv1.map((v) => ({ type: 'line', x1: cx1, y1: cy1, x2: v.x, y2: v.y, style: 'proj', dur: 0.22 })),
+                ...tv1.map((v) => ({ type: 'point', x: v.x, y: v.y, label: v.lbl, dx: -9, dy: 4, dur: 0.16 })),
+                { type: 'point', x: cx1, y: cy1, label: 'o', dx: 3, dy: -4, dur: 0.16 },
+                { type: 'dim', x1: tv1[1].x, y1: tv1[1].y, x2: tv1[0].x, y2: tv1[0].y, offset: 7, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.3 },
+                ...[0, 2, 3].map((idx) => ({ type: 'line', x1: tv1[idx].x, y1: tv1[idx].y, x2: tv1[idx].x, y2: 0, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1, y2: h, style: 'axis', dur: 0.25 },
+                { type: 'polyline', pts: [
+                  { x: tv1[0].x, y: 0 }, { x: tv1[3].x, y: 0 }, { x: cx1, y: h }
+                ], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: tv1[2].x, y1: 0, x2: cx1, y2: h, style: 'hb', dur: 0.25 },
+                { type: 'point', x: cx1, y: h, label: "o'", dx: 3, dy: -5, dur: 0.18 },
+                { type: 'dim', x1: tv1[3].x, y1: 0, x2: tv1[3].x, y2: h, offset: 7, label: '60', measLabel: 'Given: Axis Height = 60 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Pyramid onto Triangular Face o\'a\'b\' on HP (Base Edge ⊥ VP)',
+              just: 'Tilt the Stage 1 Front View triangle so triangular face o\'a\'b\' rests flat on XY (apex o\' at x = 16 mm, base edge a\'b\' on XY perpendicular to VP). Project downward and intersect with horizontal loci from Stage 1 Top View to draw all 5 slant generators in Stage 2 Top View.',
+              ops: [
+                { type: 'polyline', pts: [apex2FV, ab2FV, d2FV], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: apex2FV.x, y1: 0, x2: ec2FV.x, y2: ec2FV.y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: ab2FV.x, y1: 0, x2: d2FV.x, y2: d2FV.y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: apex2FV.x, y1: 0, x2: m2FV.x, y2: m2FV.y, style: 'axis', dur: 0.22 },
+                { type: 'point', x: apex2FV.x, y: 0, label: "o'", dx: -8, dy: 5, dur: 0.16 },
+                { type: 'point', x: ab2FV.x, y: 0, label: "a'(b')", dx: 3, dy: 5, dur: 0.16 },
+                { type: 'point', x: ec2FV.x, y: ec2FV.y, label: "c'(e')", dx: 3, dy: 5, dur: 0.16 },
+                { type: 'point', x: d2FV.x, y: d2FV.y, label: "d'", dx: 3, dy: 5, dur: 0.16 },
+                ...tv1.map((v, i) => ({ type: 'line', x1: v.x, y1: v.y, x2: tv2Pts[i].x + 4, y2: v.y, style: 'locus', dur: 0.18 })),
+                { type: 'line', x1: cx1, y1: cy1, x2: apex2TV.x, y2: cy1, style: 'locus', dur: 0.18 },
+                { type: 'line', x1: apex2FV.x, y1: 0, x2: apex2TV.x, y2: apex2TV.y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: ab2FV.x, y1: 0, x2: ab2FV.x, y2: tv2Pts[1].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: ec2FV.x, y1: ec2FV.y, x2: ec2FV.x, y2: tv2Pts[2].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: d2FV.x, y1: d2FV.y, x2: d2FV.x, y2: tv2Pts[3].y, style: 'proj', dur: 0.2 },
+                { type: 'polyline', pts: [apex2TV, tv2Pts[4], tv2Pts[3], tv2Pts[2], tv2Pts[1]], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: tv2Pts[0].x, y1: tv2Pts[0].y, x2: tv2Pts[1].x, y2: tv2Pts[1].y, style: 'hidden', dur: 0.2 },
+                { type: 'line', x1: apex2TV.x, y1: apex2TV.y, x2: tv2Pts[0].x, y2: tv2Pts[0].y, style: 'hidden', dur: 0.2 },
+                { type: 'line', x1: apex2TV.x, y1: apex2TV.y, x2: tv2Pts[3].x, y2: tv2Pts[3].y, style: 'hb', dur: 0.22 },
+                { type: 'point', x: apex2TV.x, y: apex2TV.y, label: 'o', dx: -8, dy: 4, dur: 0.15 },
+                ...tv2Pts.map((v) => ({ type: 'point', x: v.x, y: v.y, label: v.lbl, dx: 3, dy: -6, dur: 0.14 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Draw Cutting Plane H.T. at 30° to VP Bisecting Axis & Mark Intersections 1–6',
+              just: 'Draw vertical section plane trace H.T. inclined at 30° to XY bisecting the pyramid axis. Mark all 6 generator/base intersections 1, 2, 3, 4, 5, 6 in Top View.',
+              ops: [
+                { type: 'protractor', cx: xMidAxis, cy: yMidAxis, r: 15, baseDeg: 0, targetDeg: -30, label: '30°', measLabel: 'Given Angle: 30° to VP', dur: 0.45 },
+                { type: 'line', x1: xApex2 - 6, y1: lineHTY(xApex2 - 6), x2: ab2FV.x + 8, y2: lineHTY(ab2FV.x + 8), style: 'cut', label: 'H.T.', dur: 0.5 },
+                ...secPts.map((pt) => ({
+                  type: 'point', x: pt.x, y: pt.y, label: pt.lbl, color: '#dc2626', dx: 3, dy: -5, dur: 0.18
+                }))
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Project Sectional Front View (1\'–2\'–3\'–4\'–5\'–6\') onto Slant Generators',
+              just: 'Project vertical rays upward from 1–6 onto their corresponding slant and base edges in Stage 2 Front View (with 5\' and 6\' on XY), connect 1\'–2\'–3\'–4\'–5\'–6\', and hatch at 45°.',
+              ops: [
+                ...secPts.map((pt) => ({
+                  type: 'locusStop',
+                  x1: pt.x, y1: pt.y,
+                  x2: pt.x, y2: pt.h,
+                  tx: pt.x, ty: pt.h,
+                  tag: pt.fvLbl,
+                  dur: 0.32
+                })),
+                ...secPts.map((pt) => ({
+                  type: 'point', x: pt.x, y: pt.h, label: pt.fvLbl, color: '#0f172a', dx: 3, dy: pt.h === 0 ? 8 : -4, dur: 0.15
+                })),
+                { type: 'polyline', pts: fvPoly, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'hatch', pts: fvPoly, angleDeg: 45, spacing: 2.3, dur: 0.7 }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Project Auxiliary True Shape on X1Y1 || H.T. via Bow Compass',
+              just: 'Draw auxiliary reference line X1Y1 parallel to H.T. (5₁ and 6₁ touch X1Y1 directly). Project perpendicular rays from 1–6 across X1Y1 and transfer Front View heights via Bow Compass to plot and hatch the 6-sided True Shape.',
+              ops: [
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.45 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 + 5, text: 'X1', bold: true, dur: 0.2 },
+                ...auxPts.map((ap) => ({
+                  type: 'line', x1: ap.srcX, y1: ap.srcY, x2: ap.x, y2: ap.y, style: 'proj', dur: 0.22
+                })),
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.bx, y: ap.by, color: ap.h === 0 ? '#e11d48' : '#0284c7', r: ap.h === 0 ? 2.8 : 2.1, dur: 0.14
+                })),
+                ...auxPts.filter((ap) => ap.h > 0.1).map((ap) => ({
+                  type: 'compassTransfer',
+                  srcX1: ap.srcX, srcY1: 0,
+                  srcX2: ap.srcX, srcY2: ap.h,
+                  dstX1: ap.bx, dstY1: ap.by,
+                  dstX2: ap.x, dstY2: ap.y,
+                  dur: 0.42
+                })),
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.x, y: ap.y, label: ap.lbl, color: '#0f172a', dx: ap.h === 0 ? 3 : -12, dy: ap.h === 0 ? 8 : -4, dur: 0.16
+                })),
+                { type: 'polyline', pts: auxPts, closed: true, style: 'hb', dur: 0.55 },
+                { type: 'hatch', pts: auxPts, angleDeg: 45, spacing: 2.3, dur: 0.7 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // S6-Q5: Cylinder (Ø40 x 60 mm, axis vertical, cut by V.T. at 45° to HP intersecting axis 32 mm above base)
       function buildS6CylinderVertical() {
-        const r = 20, h = 60, cx = -32, cy = -32;
+        const r = 20, h = 60, cutH = 32, cx = -32, cy = -32;
         const n = 12;
         const pts = [];
         for (let i = 0; i < n; i++) {
@@ -2762,7 +2832,7 @@
         }
         const cuts = pts.map((p) => ({
           x: p.x,
-          y: 30 + (p.x - cx),
+          y: cutH + (p.x - cx),
           tvX: p.x,
           tvY: p.y,
           idx: p.idx
@@ -2772,24 +2842,25 @@
         const svCenter = x2y2 + (-cy);
         const svPts = cuts.map((c) => ({ x: x2y2 + (-c.tvY), y: c.y, idx: c.idx }));
 
-        const ox = cx - 44, oy = 30 - 44 + 26;
+        const ox = cx - 44, oy = cutH - 44 + 28;
         const auxPts = cuts.map((c) => auxProjectFromXY({ x: c.tvX, y: c.tvY }, { x: c.x, y: c.y }, ox, oy, 45));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, 45, 8, 8);
 
         return {
           code: 'S6-Q5',
           sheet: 6,
           badge: '12-GENERATOR + SIDE VIEW',
-          title: 'Q5 · Cylinder (Ø40 × 60 mm, Resting on HP, Cut at 45° to HP)',
-          question: 'A cylinder of 40 mm diameter and 60 mm axis length is resting on its base on the HP. It is cut by a section plane perpendicular to the VP, inclined at 45° to the HP and bisecting the axis. Draw its front view, sectional top view, sectional side view and true shape of the section.',
+          title: 'Q5 · Cylinder (Ø40 × 60 mm, Cut at 45° to HP, 32 mm Above Base)',
+          question: 'A cylinder of 40 mm diameter, 60 mm height and having its axis vertical, is cut by a section plane, perpendicular to the V.P., inclined at 45° to the H.P. and intersecting the axis 32 mm above the base. Draw its front view, sectional top view, sectional side view and true shape of the section.',
           trueShape: 'Ellipse (56.6 × 40 mm)',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Draw XY & Base Circle Divided into 12 Equal Parts',
-              just: 'Draw XY. Construct the Ø40 mm base circle below XY and divide it into 12 equal parts (30° each, numbered 1 to 12 clockwise).',
+              title: 'Draw XY & Base Circle (Ø40 mm) Divided into 12 Equal Parts (1–12)',
+              just: 'Draw XY. Construct the Ø40 mm base circle below XY and divide it into 12 equal parts (30° intervals, numbered 1 to 12 clockwise).',
               ops: [
                 { type: 'line', x1: -115, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
+                { type: 'text', x: -123, y: 2, text: 'X', bold: true, dur: 0.15 },
                 { type: 'circle', cx, cy, r, style: 'hb', dur: 0.55 },
                 ...pts.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: pts[i + 6].x, y2: pts[i + 6].y, style: 'proj', dur: 0.25 })),
                 ...pts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, dx: 3, dy: 6, dur: 0.15 })),
@@ -2798,8 +2869,8 @@
             },
             {
               phase: 'Step 2',
-              title: 'Project Front View of Cylinder (60 mm)',
-              just: 'Project all 7 generator columns upward to XY and height 60 mm to form the Front View rectangle and generators.',
+              title: 'Project Front View of Cylinder (60 mm) with All 12 Generators',
+              just: 'Project all 7 generator columns upward to XY and height 60 mm to form the Front View rectangle and all vertical generators.',
               ops: [
                 ...pts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.25 })),
                 { type: 'line', x1: cx, y1: -4, x2: cx, y2: h + 5, style: 'axis', dur: 0.3 },
@@ -2811,22 +2882,51 @@
             },
             {
               phase: 'Step 3',
-              title: 'Draw 45° Cutting Plane V.T. Bisecting Axis',
-              just: 'Draw V.T. inclined at 45° to HP through the axis midpoint (30 mm above XY), intersecting the generators at 1\' through 12\'.',
+              title: 'Draw 45° Cutting Plane V.T. (32 mm Above Base) & Mark Intersections 1\'–12\'',
+              just: 'Mark the axis intersection 32 mm above XY and draw V.T. inclined at 45° to HP, intersecting all 12 vertical generators at 1\' through 12\'.',
               ops: [
-                { type: 'protractor', cx, cy: 30, r: 14, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.45 },
-                { type: 'line', x1: cx - 26, y1: 4, x2: cx + 26, y2: 56, style: 'cut', label: 'V.T.', dur: 0.5 },
-                ...cuts.slice(0, 7).map((c) => ({ type: 'point', x: c.x, y: c.y, label: `${c.idx}'`, color: '#dc2626', dx: 3, dy: -4, dur: 0.2 }))
+                { type: 'protractor', cx, cy: cutH, r: 14, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.45 },
+                { type: 'line', x1: cx - 26, y1: cutH - 26, x2: cx + 26, y2: cutH + 26, style: 'cut', label: 'V.T.', dur: 0.5 },
+                { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: cutH, offset: 15, label: '32', measLabel: 'Given: Cut Height = 32 mm', dur: 0.35 },
+                ...cuts.slice(0, 7).map((c, i) => ({
+                  type: 'point',
+                  x: c.x, y: c.y,
+                  label: i === 0 ? "1'" : i === 6 ? "7'" : `${c.idx}'(${14 - c.idx}')`,
+                  color: '#dc2626',
+                  dx: 3, dy: -4,
+                  dur: 0.2
+                }))
               ]
             },
             {
               phase: 'Step 4',
-              title: 'Hatch Sectional Top View & Project Sectional Side View',
-              just: 'Hatch the full circular Top View at 45°. Use the 45° mitre line on X2Y2 to project the circular Sectional Side View.',
+              title: 'Hatch Sectional Top View & Plot All 12 Side View Intersections (1"–12")',
+              just: 'Hatch the full circular Top View at 45°. Bounce all 12 generator points off the 45° Mitre line on X2Y2 to meet horizontal height projectors from Front View, plot and label all 12 intersections 1" through 12" (forming a 40 × 40 tan 45° curve), join smoothly, and hatch at 45°.',
               ops: [
                 { type: 'hatch', pts, smooth: true, angleDeg: 45, spacing: 2.4, dur: 0.65 },
                 { type: 'line', x1: x2y2, y1: -65, x2: x2y2, y2: 68, style: 'hb', label: 'X2', dur: 0.3 },
-                { type: 'line', x1: x2y2, y1: 0, x2: x2y2 + 60, y2: -60, style: 'locus', dur: 0.4 },
+                { type: 'line', x1: x2y2, y1: 0, x2: x2y2 + 68, y2: -68, style: 'locus', label: '45° Mitre', dur: 0.4 },
+                ...cuts.flatMap((c, i) => {
+                  const sp = svPts[i];
+                  const mx = x2y2 + (-c.tvY);
+                  const ux = (sp.x - svCenter) / r;
+                  const uy = (sp.y - cutH) / r;
+                  return [
+                    { type: 'line', x1: c.tvX, y1: c.tvY, x2: mx, y2: c.tvY, style: 'check', dur: 0.09 },
+                    { type: 'line', x1: mx, y1: c.tvY, x2: sp.x, y2: sp.y, style: 'check', dur: 0.09 },
+                    { type: 'line', x1: c.x, y1: c.y, x2: sp.x, y2: sp.y, style: 'check', dur: 0.09 },
+                    {
+                      type: 'point',
+                      x: sp.x, y: sp.y,
+                      label: `${c.idx}"`,
+                      color: '#dc2626',
+                      dx: Math.round(ux * 7) - 3,
+                      dy: Math.round(uy * 7),
+                      r: 2.2,
+                      dur: 0.1
+                    }
+                  ];
+                }),
                 { type: 'polyline', pts: [
                   { x: svCenter - r, y: 0 }, { x: svCenter + r, y: 0 }, { x: svCenter + r, y: h }, { x: svCenter - r, y: h }
                 ], closed: true, style: 'hb', dur: 0.45 },
@@ -2836,18 +2936,21 @@
             },
             {
               phase: 'Step 5',
-              title: 'Project Auxiliary True Shape (Ellipse 56.6 × 40 mm)',
+              title: 'Project Auxiliary True Shape (Ellipse 56.6 × 40 mm) on X1Y1 || V.T.',
               just: 'Draw X1Y1 parallel to V.T., project perpendiculars from 1\'-12\', and transfer Top View depths below XY onto X1Y1 via Bow Compass to construct and hatch the smooth true elliptical section.',
               ops: [
-                { type: 'line', x1: ox, y1: oy, x2: ox + 56, y2: oy + 56, style: 'hb', label: 'Y1', dur: 0.4 },
-                { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.4 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 - 8, text: 'X1', bold: true, dur: 0.15 },
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.bx, y: ap.by, color: '#0284c7', r: 2.0, dur: 0.1
+                })),
                 ...auxPts.map((ap, i) => ({
                   type: 'locusStop',
                   x1: cuts[i].x, y1: cuts[i].y,
                   x2: ap.x, y2: ap.y,
                   tx: ap.x, ty: ap.y,
                   compass: { sx1: cuts[i].tvX, sy1: 0, sx2: cuts[i].tvX, sy2: cuts[i].tvY, bx: ap.bx, by: ap.by },
-                  tag: i % 2 === 0 ? `${i + 1}₁` : '',
+                  tag: `${i + 1}₁`,
                   dur: 0.48
                 })),
                 { type: 'polyline', pts: auxPts, closed: true, smooth: true, style: 'hb', dur: 0.55 },
@@ -2858,219 +2961,160 @@
         };
       }
 
-      // S6-Q6: Cylinder (Ø40 x 60 mm, axis parallel to HP & VP, cut by H.T. at 30° to VP bisecting axis — 12-Step Construction)
-      function buildS6CylinderLying() {
-        const r = 20, len = 60, xc1 = -62, cy1 = -32;
-        const cPts = [];
+      // S6-Q6: Cylinder (Ø45 x 60 mm, resting on HP on generator with axis ⊥ VP, cut by H.T. at 30° to VP bisecting axis)
+      function buildS6CylinderPerpVP() {
+        const dia = 45, r = 22.5, len = 60;
+        const cx = -34, cyFV = r; // circle in Front View resting on XY on bottom generator 10'
+        const yTVTop = -14, yTVMid = yTVTop - len / 2, yTVBot = yTVTop - len; // -14, -44, -74
+
+        // 12 equal divisions around Front View circle (1' at left 180°, 4' at top 90°, 7' at right 0°, 10' at bottom -90° on XY)
+        const fvPts = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 - i * 30;
-          cPts.push({
-            x: xc1 + r * Math.cos(deg * DEG),
-            y: cy1 + r * Math.sin(deg * DEG),
-            idx: i + 1
+          fvPts.push({
+            idx: i + 1,
+            deg,
+            x: cx + r * Math.cos(deg * DEG),
+            y: cyFV + r * Math.sin(deg * DEG)
           });
         }
 
-        const xL = 12, xR = 72, xMid = 42, yMid = -32;
+        // Cutting plane H.T. in Top View inclined at 30° to VP (XY) bisecting axis at (cx, yTVMid)
+        const htAng = -30;
         const tan30 = Math.tan(30 * DEG);
-        const yLeftCut = yMid + 30 * tan30;
-        const yRightCut = yMid - 30 * tan30;
+        const lineHTY = (x) => yTVMid - (x - cx) * tan30;
 
-        const x26 = xMid - 10 / tan30;
-        const x812 = xMid + 10 / tan30;
-        const h35 = r + r * Math.sin(30 * DEG);
-        const h26 = r + r * Math.sin(60 * DEG);
-        const h1 = 40;
-        const h7 = 0;
-        const h812 = r - r * Math.sin(60 * DEG);
-        const h911 = r - r * Math.sin(30 * DEG);
-
-        const fvLoop = [
-          { x: xL, y: h35, tvX: xL, tvY: yLeftCut, lbl: "p3'" },
-          { x: x26, y: h26, tvX: x26, tvY: yMid + 10, lbl: "p2'" },
-          { x: xMid, y: h1, tvX: xMid, tvY: yMid, lbl: "p1'" },
-          { x: x812, y: h26, tvX: x812, tvY: yMid - 10, lbl: "p12'" },
-          { x: xR, y: h35, tvX: xR, tvY: yRightCut, lbl: "p11'" },
-          { x: xR, y: h911, tvX: xR, tvY: yRightCut, lbl: "p9'" },
-          { x: x812, y: h812, tvX: x812, tvY: yMid - 10, lbl: "p8'" },
-          { x: xMid, y: h7, tvX: xMid, tvY: yMid, lbl: "p7'" },
-          { x: x26, y: h812, tvX: x26, tvY: yMid + 10, lbl: "p6'" },
-          { x: xL, y: h911, tvX: xL, tvY: yLeftCut, lbl: "p5'" }
-        ];
-
-        const ox = xL - 8, oy = yLeftCut - 18;
-        const auxLoop = fvLoop.map((pt, i) => ({
-          ...auxProjectBelowHT(pt.y, { x: pt.tvX, y: pt.tvY }, ox, oy, -30),
-          lbl: `p${[3, 2, 1, 12, 11, 9, 8, 7, 6, 5][i]}₁`
+        // Every generator column x = fvPts[i].x is pierced by H.T. at (x, lineHTY(x))!
+        const secPts = fvPts.map((p) => ({
+          idx: p.idx,
+          x: p.x,
+          yFV: p.y,
+          yTV: lineHTY(p.x),
+          fvLbl: `${p.idx}'`,
+          tvLbl: `${p.idx}`,
+          auxLbl: `${p.idx}₁`
         }));
+
+        // Auxiliary Reference Line X1Y1 || H.T. cleanly below Top View (point 10₁ touches X1Y1 directly since yFV = 0)
+        const ox = cx - r - 8, oy = yTVBot - 10;
+        const auxPts = secPts.map((pt) => ({
+          ...auxProjectBelowHT(pt.yFV, { x: pt.x, y: pt.yTV }, ox, oy, htAng),
+          lbl: pt.auxLbl,
+          srcX: pt.x,
+          srcY: pt.yTV,
+          h: pt.yFV
+        }));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, htAng, 8, 10);
 
         return {
           code: 'S6-Q6',
           sheet: 6,
-          badge: 'LYING CYLINDER · 12 STEPS',
-          title: 'Q6 · Cylinder (Ø40 × 60 mm, Axis || HP & VP, Cut at 30° to VP)',
-          question: 'A cylinder of 40 mm diameter and 60 mm axis length has its axis parallel to both the HP and the VP. It is cut by a vertical section plane inclined at 30° to the VP and bisecting the axis so that both bases are partly cut. Draw its top view, sectional front view and true shape of the section.',
-          trueShape: 'Truncated Ellipse (69.3 × 40 mm)',
+          badge: 'AXIS ⊥ VP · 12 GENERATORS',
+          title: 'Q6 · Cylinder (Ø45 × 60 mm, Generator on HP, Axis ⊥ VP, Cut at 30° to VP)',
+          question: 'A cylinder of base diameter 45 mm and axis length 60 mm is resting on H.P. on one its generators with its axis perpendicular to V.P. It is cut by a plane inclined 30° to V.P. and perpendicular to HP and is bisecting the axis of the cylinder. Draw its top view, sectional front view and true shape of section.',
+          trueShape: 'Ellipse (52.0 × 45.0 mm, with generator 10₁ touching X1Y1)',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Draw XY & 12-Division Base Circle',
-              just: 'Draw XY. On the left below XY, draw the Ø40 mm circle divided into 12 equal parts (1 to 12 clockwise).',
+              title: 'Draw XY, Front View Circle (Ø45 mm, 12 Parts) & Top View Rectangle (60 mm)',
+              just: 'Since the cylinder rests on a generator on HP with axis perpendicular to VP, draw the Ø45 mm circle in Front View tangent to XY at generator 10\', divide into 12 equal parts (1\'–12\'), and project downward to draw the 60 mm Top View rectangle with all longitudinal generators.',
               ops: [
-                { type: 'line', x1: -105, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -108, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
-                { type: 'circle', cx: xc1, cy: cy1, r, style: 'hb', dur: 0.5 },
-                ...cPts.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: cPts[i + 6].x, y2: cPts[i + 6].y, style: 'proj', dur: 0.25 })),
-                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, dx: 3, dy: 6, dur: 0.14 })),
-                { type: 'dim', x1: xc1 - r, y1: cy1, x2: xc1 + r, y2: cy1, offset: -24, text: 'Ø40', measLabel: 'Given: Diameter = 40 mm', dur: 0.35 }
+                { type: 'line', x1: -105, y1: 0, x2: 85, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -113, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx, cy: cyFV, r, style: 'hb', dur: 0.5 },
+                ...fvPts.slice(0, 6).map((p, i) => ({
+                  type: 'line', x1: p.x, y1: p.y, x2: fvPts[i + 6].x, y2: fvPts[i + 6].y, style: 'proj', dur: 0.22
+                })),
+                ...fvPts.map((p) => ({
+                  type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, dur: 0.14
+                })),
+                { type: 'dim', x1: cx - r, y1: cyFV, x2: cx + r, y2: cyFV, offset: r + 7, text: 'Ø45', measLabel: 'Given: Diameter = 45 mm', dur: 0.3 },
+                ...fvPts.slice(0, 7).map((p) => ({
+                  type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: yTVBot, style: 'proj', dur: 0.22
+                })),
+                { type: 'polyline', pts: [
+                  { x: cx - r, y: yTVTop }, { x: cx + r, y: yTVTop },
+                  { x: cx + r, y: yTVBot }, { x: cx - r, y: yTVBot }
+                ], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: cx, y1: yTVTop + 4, x2: cx, y2: yTVBot - 4, style: 'axis', dur: 0.25 },
+                { type: 'dim', x1: cx + r, y1: yTVTop, x2: cx + r, y2: yTVBot, offset: -8, label: '60', measLabel: 'Given: Axis Length = 60 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Project Stage 1 Standing Front View (60 mm)',
-              just: 'Project the 12 circle divisions vertically upward to draw the standing Ø40 × 60 mm cylinder in Front View.',
+              title: 'Draw Cutting Plane H.T. at 30° to VP Bisecting Axis & Mark All 12 Generator Cuts',
+              just: 'Draw the vertical section plane trace H.T. inclined at 30° to XY through the axis midpoint (30 mm in front of VP). Mark all 12 generator intersections 1 through 12 along H.T. in Top View.',
               ops: [
-                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: len, style: 'proj', dur: 0.25 })),
-                { type: 'polyline', pts: [
-                  { x: xc1 - r, y: 0 }, { x: xc1 + r, y: 0 }, { x: xc1 + r, y: len }, { x: xc1 - r, y: len }
-                ], closed: true, style: 'hb', dur: 0.5 },
-                { type: 'dim', x1: xc1 + r, y1: 0, x2: xc1 + r, y2: len, offset: 6, text: '60', measLabel: 'Given: Axis Length = 60 mm', dur: 0.35 }
-              ]
-            },
-            {
-              phase: 'Step 3',
-              title: 'Stage 2: Tilt Cylinder 90° onto HP (Axis || HP & VP)',
-              just: 'Lay the cylinder on its generator on HP on the right (x = 12 to 72 mm) and transfer generator heights from Stage 1.',
-              ops: [
-                { type: 'polyline', pts: [
-                  { x: xL, y: 0 }, { x: xR, y: 0 }, { x: xR, y: 40 }, { x: xL, y: 40 }
-                ], closed: true, style: 'proj', dur: 0.5 },
-                { type: 'line', x1: xL, y1: 20, x2: xR, y2: 20, style: 'axis', dur: 0.35 },
-                ...[h35, h26, h812, h911].map((hy) => ({ type: 'line', x1: xL, y1: hy, x2: xR, y2: hy, style: 'proj', dur: 0.25 }))
-              ]
-            },
-            {
-              phase: 'Step 4',
-              title: 'Project Horizontal Locus Lines to Stage 2 Top View',
-              just: 'Project all 7 horizontal generator rows rightward from the Stage 1 circle into the Stage 2 Top View rectangle (60 × 40 mm).',
-              ops: [
-                { type: 'polyline', pts: [
-                  { x: xL, y: yMid + r }, { x: xR, y: yMid + r }, { x: xR, y: yMid - r }, { x: xL, y: yMid - r }
-                ], closed: true, style: 'hb', dur: 0.5 },
-                ...[-17.32, -10, 0, 10, 17.32].map((dy) => ({
-                  type: 'line',
-                  x1: xc1, y1: cy1 + dy, x2: xR, y2: yMid + dy,
-                  style: dy === 0 ? 'axis' : 'proj',
-                  dur: 0.25
-                })),
-                { type: 'text', x: xR + 3, y: yMid + 20, text: '4', size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yMid + 17.3, text: '3,5', size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yMid + 10, text: '2,6', size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yMid, text: '1,7', size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yMid - 10, text: '8,12', size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yMid - 17.3, text: '9,11', size: 10, dur: 0.12 },
-                { type: 'text', x: xR + 3, y: yMid - 20, text: '10', size: 10, dur: 0.12 }
-              ]
-            },
-            {
-              phase: 'Step 5',
-              title: 'Draw Cutting Plane H.T. at 30° to VP Bisecting Axis',
-              just: 'Draw vertical section plane H.T. inclined at 30° to XY through the axis midpoint. Notice it slices both circular ends along rows 3,5 (left) and 9,11 (right).',
-              ops: [
-                { type: 'protractor', cx: xMid, cy: yMid, r: 15, baseDeg: 0, targetDeg: -30, label: '30°', measLabel: 'Given Angle: 30° to VP', dur: 0.5 },
-                { type: 'line', x1: xL - 8, y1: yMid + 38 * tan30, x2: xR + 8, y2: yMid - 38 * tan30, style: 'cut', label: 'H.T.', dur: 0.55 },
-                { type: 'point', x: xL, y: yLeftCut, label: 'p3,p5', color: '#dc2626', dx: -26, dy: 4, dur: 0.25 },
-                { type: 'point', x: x26, y: yMid + 10, label: 'p2,p6', color: '#dc2626', dx: 3, dy: -4, dur: 0.25 },
-                { type: 'point', x: xMid, y: yMid, label: 'p1,p7', color: '#dc2626', dx: 3, dy: -4, dur: 0.25 },
-                { type: 'point', x: x812, y: yMid - 10, label: 'p8,p12', color: '#dc2626', dx: 3, dy: -4, dur: 0.25 },
-                { type: 'point', x: xR, y: yRightCut, label: 'p9,p11', color: '#dc2626', dx: 4, dy: -4, dur: 0.25 }
-              ]
-            },
-            {
-              phase: 'Step 6',
-              title: 'Darken Retained Top View Outline',
-              just: 'Darken the retained portion of the cylinder in Top View behind H.T. (including the uncut front-left portion of the left circular base).',
-              ops: [
-                { type: 'polyline', pts: [
-                  { x: xL, y: yMid + r }, { x: xR, y: yMid + r }, { x: xR, y: yRightCut },
-                  { x: xL, y: yLeftCut }, { x: xL, y: yMid + r }
-                ], closed: true, style: 'hb', dur: 0.5 }
-              ]
-            },
-            {
-              phase: 'Step 7',
-              title: 'Project Internal Cut Points (p1\', p2\', p6\', p7\', p8\', p12\')',
-              just: 'Project vertical rays upward from the interior H.T. intersections onto their corresponding generator rows in the Front View with locus-stop markers.',
-              ops: [
-                { type: 'locusStop', x1: x26, y1: yMid + 10, x2: x26, y2: h26, tx: x26, ty: h26, tag: "p2'", dur: 0.35 },
-                { type: 'locusStop', x1: x26, y1: yMid + 10, x2: x26, y2: h812, tx: x26, ty: h812, tag: "p6'", dur: 0.35 },
-                { type: 'locusStop', x1: xMid, y1: yMid, x2: xMid, y2: h1, tx: xMid, ty: h1, tag: "p1'", dur: 0.35 },
-                { type: 'locusStop', x1: xMid, y1: yMid, x2: xMid, y2: h7, tx: xMid, ty: h7, tag: "p7'", dur: 0.35 },
-                { type: 'locusStop', x1: x812, y1: yMid - 10, x2: x812, y2: h26, tx: x812, ty: h26, tag: "p12'", dur: 0.35 },
-                { type: 'locusStop', x1: x812, y1: yMid - 10, x2: x812, y2: h812, tx: x812, ty: h812, tag: "p8'", dur: 0.35 }
-              ]
-            },
-            {
-              phase: 'Step 8',
-              title: 'Trace End-Face Chords (p3\'-p5\' & p11\'-p9\') from Stage 1',
-              just: 'Trace rows 3,5 and 9,11 back to the Stage 1 circle to confirm the vertical cut chords on the left end (y = 30 & 10) and right end (y = 30 & 10).',
-              ops: [
-                { type: 'line', x1: xL, y1: h35, x2: xL, y2: h911, style: 'hb', dur: 0.35 },
-                { type: 'line', x1: xR, y1: h35, x2: xR, y2: h911, style: 'hb', dur: 0.35 },
-                ...fvLoop.map((pt) => ({ type: 'point', x: pt.x, y: pt.y, label: pt.lbl, dx: 3, dy: -4, dur: 0.15 }))
-              ]
-            },
-            {
-              phase: 'Step 9',
-              title: 'Complete & Hatch Sectional Front View',
-              just: 'Join smooth elliptical arcs p3\'-p2\'-p1\'-p12\'-p11\' and p5\'-p6\'-p7\'-p8\'-p9\' with the straight end chords, darken the retained right end, and hatch at 45°.',
-              ops: [
-                { type: 'polyline', pts: fvLoop, closed: true, smooth: true, style: 'hb', dur: 0.6 },
-                { type: 'hatch', pts: fvLoop, smooth: true, angleDeg: 45, spacing: 2.5, dur: 0.75 },
-                { type: 'line', x1: xR, y1: 0, x2: xR, y2: 40, style: 'hb', dur: 0.3 }
-              ]
-            },
-            {
-              phase: 'Step 10',
-              title: 'Draw Auxiliary Reference Line X1Y1 || H.T.',
-              just: 'Draw auxiliary ground line X1Y1 parallel to H.T. clear of the Top Views to project the True Shape.',
-              ops: [
-                { type: 'line', x1: ox, y1: oy, x2: ox + 78 * Math.cos(-30 * DEG), y2: oy + 78 * Math.sin(-30 * DEG), style: 'hb', label: 'Y1', dur: 0.45 },
-                { type: 'text', x: ox - 10, y: oy + 6, text: 'X1', bold: true, dur: 0.2 }
-              ]
-            },
-            {
-              phase: 'Step 11',
-              title: 'Project Perpendicular Rays & Transfer Heights',
-              just: 'Project 90° rays from H.T. across X1Y1 and step off the corresponding Front View heights (0 to 40 mm) via Bow Compass to plot p1₁–p12₁.',
-              ops: [
-                ...auxLoop.map((ap, i) => ({
-                  type: 'locusStop',
-                  x1: fvLoop[i].tvX, y1: fvLoop[i].tvY,
-                  x2: ap.x, y2: ap.y,
-                  tx: ap.x, ty: ap.y,
-                  compass: { sx1: fvLoop[i].x, sy1: 0, sx2: fvLoop[i].x, sy2: fvLoop[i].y, bx: ap.bx, by: ap.by },
-                  tag: ap.lbl,
-                  dur: 0.65
+                { type: 'protractor', cx, cy: yTVMid, r: 16, baseDeg: 0, targetDeg: -30, label: '30°', measLabel: 'Given Angle: 30° to VP', dur: 0.45 },
+                { type: 'line', x1: cx - r - 8, y1: lineHTY(cx - r - 8), x2: cx + r + 8, y2: lineHTY(cx + r + 8), style: 'cut', label: 'H.T.', dur: 0.5 },
+                ...secPts.slice(0, 7).map((pt, i) => ({
+                  type: 'point',
+                  x: pt.x, y: pt.yTV,
+                  label: i === 0 ? '1' : i === 6 ? '7' : `${pt.idx},${14 - pt.idx}`,
+                  color: '#dc2626',
+                  dx: 2, dy: -7,
+                  dur: 0.18
                 }))
               ]
             },
             {
-              phase: 'Step 12',
-              title: 'Complete & Hatch Truncated Ellipse True Shape',
-              just: 'Connect the smooth curved elliptical boundary and twin 20 mm flat end chords (p3₁-p5₁ and p11₁-p9₁), and hatch the True Shape at 45°.',
+              phase: 'Step 3',
+              title: 'Project & Hatch Sectional Front View (Full Circle Cut Across All 12 Generators)',
+              just: 'Project all 12 intersection points upward onto the Front View circle; since H.T. cuts all 12 longitudinal generators, the entire circular Front View is sectioned and hatched at 45°.',
               ops: [
-                { type: 'polyline', pts: auxLoop, closed: true, smooth: true, style: 'hb', dur: 0.6 },
-                { type: 'hatch', pts: auxLoop, smooth: true, angleDeg: 45, spacing: 2.4, dur: 0.75 }
+                { type: 'hatch', pts: fvPts, smooth: true, angleDeg: 45, spacing: 2.4, dur: 0.7 },
+                { type: 'circle', cx, cy: cyFV, r, style: 'hb', dur: 0.35 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Draw X1Y1 || H.T. & Transfer All 12 Generator Heights via Bow Compass',
+              just: 'Draw auxiliary reference line X1Y1 parallel to H.T. spanning all 12 perpendicular projector intersections (with point 10₁ touching X1Y1 directly). Transfer Front View heights above XY onto X1Y1 via Bow Compass.',
+              ops: [
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.45 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 + 5, text: 'X1', bold: true, dur: 0.2 },
+                ...auxPts.map((ap) => ({
+                  type: 'line', x1: ap.srcX, y1: ap.srcY, x2: ap.x, y2: ap.y, style: 'proj', dur: 0.2
+                })),
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.bx, y: ap.by, color: ap.h < 0.1 ? '#e11d48' : '#0284c7', r: ap.h < 0.1 ? 2.8 : 2.0, dur: 0.12
+                })),
+                ...auxPts.filter((ap) => ap.h > 0.1).map((ap) => ({
+                  type: 'compassTransfer',
+                  srcX1: ap.srcX, srcY1: 0,
+                  srcX2: ap.srcX, srcY2: ap.h,
+                  dstX1: ap.bx, dstY1: ap.by,
+                  dstX2: ap.x, dstY2: ap.y,
+                  dur: 0.38
+                })),
+                ...auxPts.map((ap, i) => ({
+                  type: 'point',
+                  x: ap.x, y: ap.y,
+                  label: i % 2 === 0 || i === 9 ? ap.lbl : '',
+                  color: '#0f172a',
+                  dx: 3, dy: -4,
+                  dur: 0.14
+                }))
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Complete & Hatch True Shape Ellipse (52.0 × 45.0 mm)',
+              just: 'Join all 12 plotted points 1₁–12₁ with a smooth curve and hatch the True Shape ellipse at 45°.',
+              ops: [
+                { type: 'polyline', pts: auxPts, closed: true, smooth: true, style: 'hb', dur: 0.6 },
+                { type: 'hatch', pts: auxPts, smooth: true, angleDeg: 45, spacing: 2.3, dur: 0.7 }
               ]
             }
           ]
         };
       }
 
-      // S6-Q7: Cone (Ø40 x 60 mm, 12 equal parts, Front View generated from Top View, cut at 45° bisecting axis -> Ellipse)
+      // S6-Q7: Cone (Ø75 x 80 mm, resting on base on HP, cut by V.T. at 45° to HP cutting axis 35 mm from apex)
       function buildS6ConeEllipse() {
-        const r = 20, h = 60, cx = -32, cy = -32;
+        const dia = 75, r = 37.5, h = 80, distApex = 35;
+        const cutH = h - distApex; // 45 mm above base
+        const cx = -44, cy = -46;
         const cPts = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 + i * 30;
@@ -3091,7 +3135,6 @@
           { idx: [7], bx: cPts[6].x, lbl: "7'" }
         ];
 
-        const cutH = 30;
         const secPts = cPts.map((p) => {
           const t = (cutH + (p.x - cx)) / (h - (cx - p.x));
           return {
@@ -3104,39 +3147,40 @@
           };
         });
 
-        const r410 = Math.abs(secPts[3].tx - cx);
-        const x2y2 = 18, svCenter = x2y2 + (-cy);
+        const r410 = (1 - secPts[3].t) * r;
+        const x2y2 = 24, svCenter = x2y2 + (-cy);
         const svPts = secPts.map((s) => ({ x: x2y2 + (-s.ty), y: s.fy }));
 
-        const ox = cx - 44, oy = cutH - 44 + 26;
+        const ox = cx - 54, oy = cutH - 54 + 36;
         const auxPts = secPts.map((s) => auxProjectFromXY({ x: s.tx, y: s.ty }, { x: s.fx, y: s.fy }, ox, oy, 45));
+        const auxSpan = auxSpanAlongLine(auxPts, ox, oy, 45, 8, 8);
 
         return {
           code: 'S6-Q7',
           sheet: 6,
           badge: 'CONE ELLIPSE + SIDE VIEW',
-          title: 'Q7 · Cone (Ø40 × 60 mm, Resting on Base, Cut at 45° -> Ellipse)',
-          question: 'A cone, base 40 mm diameter and axis 60 mm long, is resting on its base on the HP. It is cut by a section plane perpendicular to the VP, inclined at 45° to the HP and bisecting the axis. Draw its front view, sectional top view, sectional side view and true shape of the section.',
+          title: 'Q7 · Cone (Ø75 × 80 mm, Cut at 45° to HP, 35 mm from Apex)',
+          question: 'A cone, base 75 mm diameter and axis 80 mm long is resting on its base on the H.P. It is cut by a section plane perpendicular to the V.P., inclined at 45° to the H.P. and cutting the axis at a point 35 mm from the apex. Draw its front view, sectional top view, sectional side view and true shape of the section.',
           trueShape: 'Ellipse',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Draw XY & Top View Base Circle (12 Equal Parts CCW)',
-              just: 'Draw XY. Construct the Ø40 mm base circle below XY, divide into 12 equal parts (1–12 counter-clockwise), and draw all 12 radial Top View generators to apex o.',
+              title: 'Draw XY & Top View Base Circle (Ø75 mm, 12 Equal Parts 1–12)',
+              just: 'Draw XY. Construct the Ø75 mm base circle below XY, divide into 12 equal parts (1–12 counter-clockwise), and draw all 12 radial Top View generators to apex o.',
               ops: [
-                { type: 'line', x1: -115, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
+                { type: 'line', x1: -125, y1: 0, x2: 118, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -133, y: 2, text: 'X', bold: true, dur: 0.15 },
                 { type: 'circle', cx, cy, r, style: 'hb', dur: 0.55 },
                 ...cPts.map((p) => ({ type: 'line', x1: cx, y1: cy, x2: p.x, y2: p.y, style: 'proj', dur: 0.22 })),
                 ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, dx: 3, dy: 6, dur: 0.14 })),
                 { type: 'point', x: cx, y: cy, label: 'o', dx: 3, dy: -4, dur: 0.18 },
-                { type: 'dim', x1: cx - r, y1: cy, x2: cx + r, y2: cy, offset: -25, text: 'Ø40', measLabel: 'Given: Diameter = 40 mm', dur: 0.35 }
+                { type: 'dim', x1: cx - r, y1: cy, x2: cx + r, y2: cy, offset: -r - 6, text: 'Ø75', measLabel: 'Given: Diameter = 75 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Generate Front View Directly from Top View Projectors',
-              just: 'Project vertical rays upward from all 7 base columns (1, 2/12, 3/11, 4/10, 5/9, 6/8, 7) to XY, extend the center axis 60 mm to apex o\', and draw the Front View triangle and generators from those projectors.',
+              title: 'Generate Front View (80 mm) Directly from Top View Projectors',
+              just: 'Project vertical rays upward from all 7 base columns (1, 2/12, 3/11, 4/10, 5/9, 6/8, 7) to XY, extend the center axis 80 mm to apex o\', and draw the Front View triangle and all 12 generators.',
               ops: [
                 ...cols.map((col) => ({ type: 'line', x1: col.bx, y1: cy, x2: col.bx, y2: 0, style: 'proj', dur: 0.25 })),
                 ...cols.map((col) => ({ type: 'point', x: col.bx, y: 0, label: col.lbl, dx: -5, dy: 10, dur: 0.16 })),
@@ -3146,82 +3190,101 @@
                 ], closed: true, style: 'hb', dur: 0.5 },
                 ...cols.slice(1, 6).map((col) => ({ type: 'line', x1: col.bx, y1: 0, x2: cx, y2: h, style: 'proj', dur: 0.25 })),
                 { type: 'point', x: cx, y: h, label: "o'", dx: 3, dy: -5, dur: 0.2 },
-                { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: h, offset: 7, text: '60', measLabel: 'Given: Axis Height = 60 mm', dur: 0.35 }
+                { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: h, offset: 7, text: '80', measLabel: 'Given: Axis Height = 80 mm', dur: 0.35 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Draw 45° Cutting Plane V.T. Bisecting Axis',
-              just: 'Draw V.T. inclined at 45° to HP through the axis midpoint (30 mm above XY), cutting all 12 generators at p1\' through p12\'.',
+              title: 'Draw 45° Cutting Plane V.T. (35 mm from Apex) & Mark Intersections p1\'–p12\'',
+              just: 'Locate the cut point on the axis 35 mm below apex o\' (45 mm above XY) and draw V.T. inclined at 45° to HP, cutting all 12 generators at p1\' through p12\'.',
               ops: [
-                { type: 'protractor', cx, cy: cutH, r: 14, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.45 },
-                { type: 'line', x1: cx - 22, y1: cutH - 22, x2: cx + 24, y2: cutH + 24, style: 'cut', label: 'V.T.', dur: 0.5 },
+                { type: 'protractor', cx, cy: cutH, r: 16, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.45 },
+                { type: 'line', x1: cx - 32, y1: cutH - 32, x2: cx + 30, y2: cutH + 30, style: 'cut', label: 'V.T.', dur: 0.5 },
+                { type: 'dim', x1: cx + r, y1: cutH, x2: cx + r, y2: h, offset: 15, label: '35', measLabel: 'Given: 35 mm from apex', dur: 0.35 },
                 ...secPts.slice(0, 7).map((s) => ({ type: 'point', x: s.fx, y: s.fy, label: `p${s.idx}'`, color: '#dc2626', dx: 3, dy: -4, dur: 0.18 }))
               ]
             },
             {
               phase: 'Step 4',
-              title: 'Project Sectional Top View (Compass Transfer for p4, p10)',
-              just: 'Drop vertical projectors onto inclined Top View generators. For vertical generators o-4 and o-10, project p4\'10\' horizontally onto extreme generator o\'7\' and swing radius via Bow Compass.',
+              title: 'Project Sectional Top View (Compass R = o–k = 16.4 mm for p4 & p10)',
+              just: 'For vertical generators o–4 and o–10: (1) Project p4\'10\' horizontally onto extreme true-length generator o\'7\' at k\'; (2) Drop a vertical projector from k\' down to horizontal radius o–7 at k; (3) Center the Bow Compass at o with radius o–k = 16.4 mm and swing arcs onto o–4 (p4) and o–10 (p10). Drop vertical projectors for all remaining generators, join smoothly, and hatch at 45°.',
               ops: [
-                { type: 'line', x1: cx, y1: secPts[3].fy, x2: secPts[3].fx + r410, y2: secPts[3].fy, style: 'locus', dur: 0.35 },
-                { type: 'arc', cx: cx, cy: cy, r: r410, startDeg: 0, endDeg: -90, style: 'locus', compass: true, dur: 0.45 },
-                { type: 'arc', cx: cx, cy: cy, r: r410, startDeg: 0, endDeg: 90, style: 'locus', compass: true, dur: 0.45 },
+                { type: 'line', x1: cx, y1: cutH, x2: cx + r410, y2: cutH, style: 'locus', dur: 0.38 },
+                { type: 'point', x: cx + r410, y: cutH, label: "k'", color: '#0284c7', dx: 4, dy: -4, dur: 0.2 },
+                { type: 'line', x1: cx + r410, y1: cutH, x2: cx + r410, y2: cy, style: 'locus', dur: 0.38 },
+                { type: 'point', x: cx + r410, y: cy, label: 'k', color: '#0284c7', dx: 4, dy: 6, dur: 0.2 },
+                { type: 'arc', cx, cy, r: r410, startDeg: 0, endDeg: -90, style: 'locus', compass: true, measLabel: 'Compass R = o–k = 16.4 mm → p4 & p10', dur: 0.5 },
+                { type: 'arc', cx, cy, r: r410, startDeg: 0, endDeg: 90, style: 'locus', compass: true, dur: 0.5 },
                 ...secPts.map((s) => ({
                   type: 'locusStop',
                   x1: s.fx, y1: s.fy,
                   x2: s.tx, y2: s.ty,
                   tx: s.tx, ty: s.ty,
-                  tag: s.idx <= 7 ? `p${s.idx}` : '',
-                  dur: 0.25
+                  tag: `p${s.idx}`,
+                  dur: 0.22
                 })),
-                { type: 'polyline', pts: secPts.map(s => ({ x: s.tx, y: s.ty })), closed: true, smooth: true, style: 'hb', dur: 0.5 },
-                { type: 'hatch', pts: secPts.map(s => ({ x: s.tx, y: s.ty })), smooth: true, angleDeg: 45, spacing: 2.2, dur: 0.65 }
+                { type: 'polyline', pts: secPts.map(s => ({ x: s.tx, y: s.ty })), closed: true, smooth: true, style: 'hb', dur: 0.55 },
+                { type: 'hatch', pts: secPts.map(s => ({ x: s.tx, y: s.ty })), smooth: true, angleDeg: 45, spacing: 2.5, dur: 0.7 }
               ]
             },
             {
               phase: 'Step 5',
-              title: 'Sectional Side View via 45° Mitre Line',
-              just: 'Project the Sectional Side View across X2Y2 using the 45° mitre line and hatch the smooth elliptical section.',
+              title: 'Project Sectional Side View (p1"–p12") via 45° Mitre Line on X2Y2',
+              just: 'Draw vertical line X2Y2 and a 45° Mitre line below XY. Bounce all 12 Top View section points horizontally off the 45° Mitre line straight up to meet horizontal height rays from Front View, join smoothly, and hatch at 45°.',
               ops: [
-                { type: 'line', x1: x2y2, y1: -62, x2: x2y2, y2: 65, style: 'hb', label: 'X2', dur: 0.3 },
-                { type: 'line', x1: x2y2, y1: 0, x2: x2y2 + 56, y2: -56, style: 'locus', dur: 0.4 },
+                { type: 'line', x1: x2y2, y1: -88, x2: x2y2, y2: 86, style: 'hb', label: 'X2', dur: 0.35 },
+                { type: 'text', x: x2y2 + 3, y: -85, text: 'Y2', bold: true, dur: 0.15 },
+                { type: 'line', x1: x2y2, y1: 0, x2: x2y2 + 86, y2: -86, style: 'locus', label: '45° Mitre', dur: 0.45 },
+                { type: 'line', x1: svCenter, y1: 0, x2: svCenter, y2: h, style: 'axis', dur: 0.25 },
                 { type: 'polyline', pts: [
                   { x: svCenter - r, y: 0 }, { x: svCenter + r, y: 0 }, { x: svCenter, y: h }
                 ], closed: true, style: 'hb', dur: 0.45 },
+                ...secPts.flatMap((s, i) => {
+                  const sp = svPts[i];
+                  const mx = x2y2 + (-s.ty);
+                  return [
+                    { type: 'line', x1: s.tx, y1: s.ty, x2: mx, y2: s.ty, style: 'check', dur: 0.12 },
+                    { type: 'line', x1: mx, y1: s.ty, x2: sp.x, y2: sp.y, style: 'check', dur: 0.12 },
+                    { type: 'line', x1: s.fx, y1: s.fy, x2: sp.x, y2: sp.y, style: 'check', dur: 0.12 },
+                    { type: 'point', x: sp.x, y: sp.y, label: i % 2 === 0 ? `p${s.idx}"` : '', dx: 2, dy: -4, r: 2.0, dur: 0.1 }
+                  ];
+                }),
                 { type: 'polyline', pts: svPts, closed: true, smooth: true, style: 'hb', dur: 0.5 },
-                { type: 'hatch', pts: svPts, smooth: true, angleDeg: 45, spacing: 2.2, dur: 0.6 }
+                { type: 'hatch', pts: svPts, smooth: true, angleDeg: 45, spacing: 2.5, dur: 0.65 }
               ]
             },
             {
               phase: 'Step 6',
-              title: 'Project Auxiliary True Shape (Ellipse) on X1Y1 || V.T.',
-              just: 'Draw X1Y1 parallel to V.T., project perpendiculars from p1\'-p12\', and transfer Top View depths below XY via Bow Compass to construct and hatch the smooth true elliptical section.',
+              title: 'Project Auxiliary True Shape (Ellipse) on X1Y1 || V.T. via Bow Compass',
+              just: 'Draw X1Y1 parallel to V.T. clear of the cone, project perpendicular rays from p1\'–p12\' across X1Y1, and transfer Top View depths below XY onto X1Y1 via Bow Compass to plot and hatch the smooth elliptical True Shape.',
               ops: [
-                { type: 'line', x1: ox, y1: oy, x2: ox + 52, y2: oy + 52, style: 'hb', label: 'Y1', dur: 0.4 },
-                { type: 'text', x: ox - 12, y: oy - 10, text: 'X1', bold: true, dur: 0.15 },
+                { type: 'line', x1: auxSpan.x1, y1: auxSpan.y1, x2: auxSpan.x2, y2: auxSpan.y2, style: 'hb', label: 'Y1', dur: 0.4 },
+                { type: 'text', x: auxSpan.x1 - 12, y: auxSpan.y1 - 8, text: 'X1', bold: true, dur: 0.15 },
+                ...auxPts.map((ap) => ({
+                  type: 'point', x: ap.bx, y: ap.by, color: '#0284c7', r: 2.0, dur: 0.1
+                })),
                 ...auxPts.map((ap, i) => ({
                   type: 'locusStop',
                   x1: secPts[i].fx, y1: secPts[i].fy,
                   x2: ap.x, y2: ap.y,
                   tx: ap.x, ty: ap.y,
                   compass: { sx1: secPts[i].tx, sy1: 0, sx2: secPts[i].tx, sy2: secPts[i].ty, bx: ap.bx, by: ap.by },
-                  tag: i % 2 === 0 ? `p${i + 1}₁` : '',
-                  dur: 0.48
+                  tag: `p${i + 1}₁`,
+                  dur: 0.45
                 })),
                 { type: 'polyline', pts: auxPts, closed: true, smooth: true, style: 'hb', dur: 0.55 },
-                { type: 'hatch', pts: auxPts, smooth: true, angleDeg: 45, spacing: 2.2, dur: 0.7 }
+                { type: 'hatch', pts: auxPts, smooth: true, angleDeg: 45, spacing: 2.5, dur: 0.7 }
               ]
             }
           ]
         };
       }
 
-      // S6-Q8: Cone (Ø50 x 60 mm, resting on generator on HP, cut by H.T. 6 mm in front of axis -> Rectangular Hyperbola)
+      // S6-Q8: Cone (Ø65 x 75 mm, lying on HP on a generator with axis || VP, cut by H.T. || VP 6 mm away from axis -> Rectangular Hyperbola)
       function buildS6ConeHyperbola() {
-        const dia = 50, r = 25, h = 60;
-        const slant = Math.hypot(r, h);
-        const xc1 = -74, cy1 = -34;
+        const dia = 65, r = 32.5, h = 75;
+        const slant = Math.hypot(r, h); // 81.7389 mm
+        const xc1 = -82, cy1 = -42;
 
         const c1 = [];
         for (let i = 0; i < 12; i++) {
@@ -3242,10 +3305,15 @@
           { bx: c1[6].x, lbl: "7'" }
         ];
 
-        const ox2 = 10, oy2 = 0;
-        const x7_2 = 75, y7_2 = 0;
-        const x1_2 = 75 - 50 * (5 / 13);
-        const y1_2 = 50 * (12 / 13);
+        // Stage 2: Generator o'7' lying on XY
+        const ox2 = 12, oy2 = 0;
+        const x7_2 = ox2 + slant, y7_2 = 0;
+        const cos2a = (h * h - r * r) / (slant * slant);
+        const sin2a = (2 * r * h) / (slant * slant);
+        const x1_2 = ox2 + slant * cos2a;
+        const y1_2 = slant * sin2a;
+        const ang1FromO = Math.atan2(y1_2 - oy2, x1_2 - ox2) * RAD;
+        const ang1From7 = Math.atan2(y1_2 - y7_2, x1_2 - x7_2) * RAD;
 
         const base2 = c1.map((p, i) => {
           const deg = 180 + i * 30;
@@ -3260,13 +3328,29 @@
         });
         const apex2 = { fx: ox2, fy: oy2, tx: ox2, ty: cy1 };
 
+        // Cutting plane H.T. || VP, 6 mm in front of axis
         const yHT = cy1 - 6;
-        const sinA = -6 / 25;
-        const cosA = Math.sqrt(1 - sinA * sinA);
+        const sinA = -6 / r;
+        const cosA = Math.sqrt(Math.max(0, 1 - sinA * sinA));
         const uA = (1 - cosA) / 2;
         const uB = (1 + cosA) / 2;
-        const ptA = { tx: x1_2 + uA * (x7_2 - x1_2), ty: yHT, fx: x1_2 + uA * (x7_2 - x1_2), fy: 0, lbl: 'a' };
-        const ptB = { tx: x1_2 + uB * (x7_2 - x1_2), ty: yHT, fx: x1_2 + uB * (x7_2 - x1_2), fy: 0, lbl: 'b' };
+        // Exact base entry/exit points a & b projected directly onto TILTED base 1'-7' in FV
+        const ptA = {
+          tx: x1_2 + uA * (x7_2 - x1_2),
+          ty: yHT,
+          fx: x1_2 + uA * (x7_2 - x1_2),
+          fy: y1_2 + uA * (y7_2 - y1_2),
+          lbl: 'a',
+          fvLbl: "a'"
+        };
+        const ptB = {
+          tx: x1_2 + uB * (x7_2 - x1_2),
+          ty: yHT,
+          fx: x1_2 + uB * (x7_2 - x1_2),
+          fy: y1_2 + uB * (y7_2 - y1_2),
+          lbl: 'b',
+          fvLbl: "b'"
+        };
 
         const cutGens = [1, 2, 3, 4, 5].map((idx0) => {
           const b = base2[idx0];
@@ -3277,145 +3361,97 @@
             fx: ox2 + t * (b.fx - ox2),
             fy: oy2 + t * (b.fy - oy2),
             lbl: `p${idx0 + 1}`,
-            fvLbl: `p${idx0 + 1}'`,
-            auxLbl: `p${idx0 + 1}₁`
+            fvLbl: `p${idx0 + 1}'`
           };
         });
 
         const hypFV = [ptA, ...cutGens, ptB];
-        const yX1Y1 = -74;
-        const hypAux = hypFV.map((pt, i) => ({
-          x: pt.tx,
-          y: yX1Y1 - pt.fy,
-          lbl: i === 0 ? 'a₁' : (i === hypFV.length - 1 ? 'b₁' : pt.auxLbl)
-        }));
 
         return {
           code: 'S6-Q8',
           sheet: 6,
-          badge: 'RECTANGULAR HYPERBOLA',
-          title: 'Q8 · Cone (Ø50 × 60 mm, Resting on Generator, H.T. 6 mm from Axis)',
-          question: 'A cone, base 50 mm diameter and axis 60 mm long, is resting on one of its generators on the HP with its axis parallel to the VP. It is cut by a vertical section plane parallel to the VP and 6 mm in front of the axis. Draw its top view, sectional front view and true shape of the section.',
-          trueShape: 'Rectangular Hyperbola',
+          badge: 'RECTANGULAR HYPERBOLA (6 MM OFFSET)',
+          title: 'Q8 · Cone (Ø65 × 75 mm, Generator on HP, H.T. || VP 6 mm from Axis)',
+          question: 'A cone, base 65 mm diameter and axis 75 mm long, is lying on the H.P. on one of its generators with the axis parallel to the V.P. A section plane which is parallel to the V.P. cuts the cone 6 mm away from the axis. Draw the sectional front view and top view.',
+          trueShape: 'Rectangular Hyperbola (directly in Sectional Front View since H.T. || VP)',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Draw XY & Stage 1 Full Base Circle (12 Equal Parts CCW)',
-              just: 'Draw XY. On the left below XY, draw the complete Ø50 mm base circle divided into 12 equal parts (1–12 counter-clockwise) with radial Top View generators to apex o.',
+              title: 'Stage 1: Draw XY, Ø65 mm Base Circle (12 Equal Parts 1–12) & Upright FV (75 mm)',
+              just: 'Draw XY. On the left below XY, draw the Ø65 mm base circle divided into 12 equal parts (1–12 CCW) with radial Top View generators. Project all 7 base columns upward to XY and apex o to height 75 mm (o\') for the Stage 1 Front View.',
               ops: [
-                { type: 'line', x1: -115, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-                { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
+                { type: 'line', x1: -125, y1: 0, x2: 118, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -133, y: 2, text: 'X', bold: true, dur: 0.15 },
                 { type: 'circle', cx: xc1, cy: cy1, r, style: 'hb', dur: 0.5 },
-                ...c1.map((p) => ({ type: 'line', x1: xc1, y1: cy1, x2: p.x, y2: p.y, style: 'proj', dur: 0.22 })),
-                ...c1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, dx: 3, dy: 6, dur: 0.14 })),
-                { type: 'point', x: xc1, y: cy1, label: 'o', dx: 3, dy: -4, dur: 0.18 },
-                { type: 'dim', x1: xc1 - r, y1: cy1, x2: xc1 + r, y2: cy1, offset: -29, text: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.35 }
+                ...c1.map((p) => ({ type: 'line', x1: xc1, y1: cy1, x2: p.x, y2: p.y, style: 'proj', dur: 0.18 })),
+                ...c1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, dx: 3, dy: 6, dur: 0.12 })),
+                { type: 'point', x: xc1, y: cy1, label: 'o', dx: 3, dy: -4, dur: 0.15 },
+                { type: 'dim', x1: xc1 - r, y1: cy1, x2: xc1 + r, y2: cy1, offset: -r - 6, text: 'Ø65', measLabel: 'Given: Diameter = 65 mm', dur: 0.3 },
+                ...cols1.map((col) => ({ type: 'line', x1: col.bx, y1: cy1, x2: col.bx, y2: 0, style: 'proj', dur: 0.2 })),
+                ...cols1.map((col) => ({ type: 'point', x: col.bx, y: 0, label: col.lbl, dx: -5, dy: 10, dur: 0.14 })),
+                { type: 'line', x1: xc1, y1: 0, x2: xc1, y2: h, style: 'axis', dur: 0.3 },
+                { type: 'polyline', pts: [
+                  { x: xc1 - r, y: 0 }, { x: xc1 + r, y: 0 }, { x: xc1, y: h }
+                ], closed: true, style: 'hb', dur: 0.45 },
+                ...cols1.slice(1, 6).map((col) => ({ type: 'line', x1: col.bx, y1: 0, x2: xc1, y2: h, style: 'proj', dur: 0.2 })),
+                { type: 'point', x: xc1, y: h, label: "o'", dx: 3, dy: -5, dur: 0.18 },
+                { type: 'dim', x1: xc1 + r, y1: 0, x2: xc1 + r, y2: h, offset: 6, text: '75', measLabel: 'Given: Axis Height = 75 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Generate Stage 1 Front View Directly from Top View Circle',
-              just: 'Project vertical rays upward from all 7 base columns (1, 2/12, 3/11, 4/10, 5/9, 6/8, 7) to XY, extend the center axis 60 mm to apex o\', and draw the cone triangle and generators directly from those projectors.',
+              title: 'Stage 2: Lay Generator o\'7\' (81.7 mm) on XY & Transfer All 12 Generators',
+              just: 'Lay true slant length o\'7\' (81.7 mm) along XY. Swing intersecting Bow Compass arcs (R = 81.7 mm from o\' and R = 65 mm from 7\') to locate 1\', then transfer all 12 base divisions onto tilted base 1\'–7\' and draw all Stage 2 generators.',
               ops: [
-                ...cols1.map((col) => ({ type: 'line', x1: col.bx, y1: cy1, x2: col.bx, y2: 0, style: 'proj', dur: 0.25 })),
-                ...cols1.map((col) => ({ type: 'point', x: col.bx, y: 0, label: col.lbl, dx: -5, dy: 10, dur: 0.16 })),
-                { type: 'line', x1: xc1, y1: 0, x2: xc1, y2: h, style: 'axis', dur: 0.35 },
+                { type: 'line', x1: ox2, y1: oy2, x2: x7_2, y2: y7_2, style: 'hb', dur: 0.4 },
+                { type: 'point', x: ox2, y: oy2, label: "o'", dx: -10, dy: -5, dur: 0.18 },
+                { type: 'point', x: x7_2, y: y7_2, label: "7'", dx: 4, dy: -5, dur: 0.18 },
+                { type: 'arc', cx: ox2, cy: oy2, r: slant, startDeg: ang1FromO - 4, endDeg: ang1FromO + 4, style: 'locus', compass: true, dur: 0.35 },
+                { type: 'arc', cx: x7_2, cy: y7_2, r: dia, startDeg: ang1From7 - 4, endDeg: ang1From7 + 4, style: 'locus', compass: true, measLabel: 'Given: Base Diameter = 65 mm', dur: 0.35 },
+                { type: 'point', x: x1_2, y: y1_2, label: "1'", dx: -10, dy: -5, dur: 0.2 },
                 { type: 'polyline', pts: [
-                  { x: xc1 - r, y: 0 }, { x: xc1 + r, y: 0 }, { x: xc1, y: h }
-                ], closed: true, style: 'hb', dur: 0.5 },
-                ...cols1.slice(1, 6).map((col) => ({ type: 'line', x1: col.bx, y1: 0, x2: xc1, y2: h, style: 'proj', dur: 0.25 })),
-                { type: 'point', x: xc1, y: h, label: "o'", dx: 3, dy: -5, dur: 0.2 },
-                { type: 'dim', x1: xc1 + r, y1: 0, x2: xc1 + r, y2: h, offset: 6, text: '60', measLabel: 'Given: Axis Height = 60 mm', dur: 0.35 }
+                  { x: ox2, y: oy2 }, { x: x7_2, y: y7_2 }, { x: x1_2, y: y1_2 }
+                ], closed: true, style: 'hb', dur: 0.45 },
+                ...[1, 2, 3, 4, 5].map((idx0) => ({
+                  type: 'line', x1: ox2, y1: oy2, x2: base2[idx0].fx, y2: base2[idx0].fy, style: 'proj', dur: 0.2
+                })),
+                ...[1, 2, 3, 4, 5].map((idx0) => ({
+                  type: 'point', x: base2[idx0].fx, y: base2[idx0].fy, label: `${idx0 + 1}'${13 - idx0}'`, dx: 3, dy: -4, dur: 0.15
+                }))
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Stage 2: Lay Generator o\'7\' on XY & Locate 1\' with Short Intersecting Arcs',
-              just: 'Lay true slant length o\'7\' (65 mm) along XY. Swing two short intersecting Compass arcs at 1\' (R = 65 mm from o\' and R = 50 mm from 7\') to form the tilted cone triangle.',
+              title: 'Project Stage 2 Top View Ellipse (1–12) & Tangent Generators',
+              just: 'Project horizontal locus rows rightward from the Stage 1 circle and drop vertical projectors from Stage 2 Front View to plot all 12 base ellipse points (1–12), apex o, and the outer tangent generators.',
               ops: [
-                { type: 'line', x1: ox2, y1: oy2, x2: x7_2, y2: y7_2, style: 'hb', dur: 0.45 },
-                { type: 'point', x: ox2, y: oy2, label: "o'", dx: -10, dy: -5, dur: 0.2 },
-                { type: 'point', x: x7_2, y: y7_2, label: "7'", dx: 4, dy: -5, dur: 0.2 },
-                { type: 'arc', cx: ox2, cy: oy2, r: slant, startDeg: 42.2, endDeg: 48.2, style: 'locus', compass: true, dur: 0.35 },
-                { type: 'arc', cx: x7_2, cy: y7_2, r: dia, startDeg: 109.6, endDeg: 115.6, style: 'locus', compass: true, measLabel: 'Given: Base Diameter = 50 mm', dur: 0.35 },
-                { type: 'point', x: x1_2, y: y1_2, label: "1'", dx: -10, dy: -5, dur: 0.25 },
-                { type: 'polyline', pts: [
-                  { x: ox2, y: oy2 }, { x: x7_2, y: y7_2 }, { x: x1_2, y: y1_2 }
-                ], closed: true, style: 'hb', dur: 0.5 }
+                ...[0, 1, 2, 3, 4, 5, 6].map((idx0) => ({
+                  type: 'line', x1: xc1, y1: base2[idx0].ty, x2: base2[idx0].tx, y2: base2[idx0].ty, style: 'proj', dur: 0.16
+                })),
+                ...[0, 1, 2, 3, 4, 5, 6].map((idx0) => ({
+                  type: 'line', x1: base2[idx0].fx, y1: base2[idx0].fy, x2: base2[idx0].tx, y2: base2[idx0].ty, style: 'proj', dur: 0.16
+                })),
+                { type: 'line', x1: ox2, y1: oy2, x2: apex2.tx, y2: apex2.ty, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: apex2.tx, y1: apex2.ty, x2: x7_2 + 10, y2: cy1, style: 'axis', dur: 0.22 },
+                { type: 'point', x: apex2.tx, y: apex2.ty, label: 'o', dx: -10, dy: 4, dur: 0.18 },
+                ...base2.map((b) => ({
+                  type: 'point', x: b.tx, y: b.ty, label: `${b.idx}`, color: '#0369a1', dx: 3, dy: b.ty >= cy1 ? -4 : 8, dur: 0.14
+                })),
+                { type: 'polyline', pts: base2.map(b => ({ x: b.tx, y: b.ty })), closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: apex2.tx, y1: apex2.ty, x2: base2[3].tx, y2: base2[3].ty, style: 'hb', dur: 0.22 },
+                { type: 'line', x1: apex2.tx, y1: apex2.ty, x2: base2[9].tx, y2: base2[9].ty, style: 'hb', dur: 0.22 },
+                ...[1, 2, 3, 4, 5].map((idx0) => ({
+                  type: 'line', x1: apex2.tx, y1: apex2.ty, x2: base2[idx0].tx, y2: base2[idx0].ty, style: 'proj', dur: 0.16
+                }))
               ]
             },
             {
               phase: 'Step 4',
-              title: 'Transfer Base Divisions onto Tilted Base 1\'–7\'',
-              just: 'Transfer base column spacings (2\'12\', 3\'11\', 4\'10\', 5\'9\', 6\'8\') from Stage 1 onto tilted base 1\'-7\' via Bow Compass and draw all Stage 2 generators.',
+              title: 'Draw Cutting Plane H.T. || VP (6 mm Away from Axis) & Mark Intersections',
+              just: 'Draw the vertical cutting plane trace H.T. parallel to XY at 6 mm away from the cone axis (explicitly dimensioned and labeled "H.T. (6 mm from axis)"). Mark base entry/exit points a, b and generator intersections p2–p6 in Top View.',
               ops: [
-                ...[1, 2, 3, 4, 5].map((idx0) => ({
-                  type: 'line',
-                  x1: ox2, y1: oy2, x2: base2[idx0].fx, y2: base2[idx0].fy,
-                  style: 'proj',
-                  dur: 0.25
-                })),
-                ...[1, 2, 3, 4, 5].map((idx0) => ({
-                  type: 'point',
-                  x: base2[idx0].fx, y: base2[idx0].fy,
-                  label: `${idx0 + 1}'${13 - idx0}'`,
-                  dx: 3, dy: -4,
-                  dur: 0.18
-                }))
-              ]
-            },
-            {
-              phase: 'Step 5',
-              title: 'Project Trimmed Horizontal & Vertical Projectors',
-              just: 'Project horizontal locus rows rightward from the Stage 1 circle (stopping cleanly at the rightmost ellipse column on each row) and drop vertical projectors from Stage 2 Front View.',
-              ops: [
-                ...[0, 1, 2, 3, 4, 5, 6].map((idx0) => ({
-                  type: 'line',
-                  x1: xc1, y1: base2[idx0].ty, x2: base2[idx0].tx, y2: base2[idx0].ty,
-                  style: 'proj',
-                  dur: 0.22
-                })),
-                ...[0, 1, 2, 3, 4, 5, 6].map((idx0) => ({
-                  type: 'line',
-                  x1: base2[idx0].fx, y1: base2[idx0].fy, x2: base2[idx0].tx, y2: base2[idx0].ty,
-                  style: 'proj',
-                  dur: 0.22
-                })),
-                { type: 'line', x1: ox2, y1: oy2, x2: apex2.tx, y2: apex2.ty, style: 'proj', dur: 0.25 }
-              ]
-            },
-            {
-              phase: 'Step 6',
-              title: 'Plot Ellipse Base Points (1–12) & Tangent Generators Column-by-Column',
-              just: 'At each column intersection where a vertical projector from Stage 2 Front View meets its matching horizontal locus row from Stage 1, plot apex o and base points 1–12.',
-              ops: [
-                { type: 'point', x: apex2.tx, y: apex2.ty, label: 'o', dx: -10, dy: 4, dur: 0.2 },
-                ...base2.map((b) => ({
-                  type: 'point',
-                  x: b.tx, y: b.ty,
-                  label: `${b.idx}`,
-                  color: '#0369a1',
-                  dx: 3, dy: b.ty >= cy1 ? -4 : 8,
-                  dur: 0.18
-                })),
-                { type: 'polyline', pts: base2.map(b => ({ x: b.tx, y: b.ty })), closed: true, smooth: true, style: 'hb', dur: 0.55 },
-                { type: 'line', x1: apex2.tx, y1: apex2.ty, x2: base2[3].tx, y2: base2[3].ty, style: 'hb', dur: 0.25 },
-                { type: 'line', x1: apex2.tx, y1: apex2.ty, x2: base2[9].tx, y2: base2[9].ty, style: 'hb', dur: 0.25 },
-                ...[1, 2, 3, 4, 5].map((idx0) => ({
-                  type: 'line',
-                  x1: apex2.tx, y1: apex2.ty, x2: base2[idx0].tx, y2: base2[idx0].ty,
-                  style: 'proj',
-                  dur: 0.2
-                }))
-              ]
-            },
-            {
-              phase: 'Step 7',
-              title: 'Draw Cutting Plane H.T. (6 mm in Front of Axis)',
-              just: 'Draw the vertical cutting plane trace H.T. parallel to XY at 6 mm in front of the axis. It enters the base rim at a, cuts generators o-2 to o-6 at p2, p3, p4, p5, p6, and exits the base at b.',
-              ops: [
-                { type: 'line', x1: ox2 - 4, y1: yHT, x2: x7_2 + 8, y2: yHT, style: 'cut', label: 'H.T.', dur: 0.5 },
-                { type: 'dim', x1: x7_2 + 4, y1: cy1, x2: x7_2 + 4, y2: yHT, offset: 4, text: '6', measLabel: 'Given: 6 mm in front of axis', dur: 0.35 },
+                { type: 'line', x1: ox2 - 4, y1: yHT, x2: x7_2 + 12, y2: yHT, style: 'cut', label: 'H.T. (6 mm from axis)', dur: 0.5 },
+                { type: 'dim', x1: x7_2 + 6, y1: cy1, x2: x7_2 + 6, y2: yHT, offset: 4, text: '6', measLabel: 'Given: Cutting plane 6 mm away from axis', dur: 0.4 },
                 ...hypFV.map((pt) => ({
                   type: 'point',
                   x: pt.tx, y: pt.ty,
@@ -3427,64 +3463,29 @@
               ]
             },
             {
-              phase: 'Step 8',
-              title: 'Project Cut Points Upward to Stage 2 Front View',
-              just: 'Project vertical rays upward from a, p2, p3, p4, p5, p6, b onto their matching generators in the Stage 2 Front View with locus-stop markers.',
+              phase: 'Step 5',
+              title: 'Project Cut Points Upward & Hatch Rectangular Hyperbola in Sectional Front View',
+              just: 'Project vertical rays upward from a, p2, p3, p4, p5, p6, b onto tilted base 1\'-7\' (for a\', b\') and generators o\'2\'–o\'6\' (for p2\'–p6\'). Since H.T. is parallel to VP, the Sectional Front View directly shows the true Rectangular Hyperbola—hatch it at 45°.',
               ops: [
                 ...hypFV.map((pt) => ({
                   type: 'locusStop',
                   x1: pt.tx, y1: pt.ty,
                   x2: pt.fx, y2: pt.fy,
                   tx: pt.fx, ty: pt.fy,
-                  tag: pt.fvLbl || `${pt.lbl}'`,
+                  tag: pt.fvLbl,
                   dur: 0.32
                 })),
                 ...hypFV.map((pt) => ({
                   type: 'point',
                   x: pt.fx, y: pt.fy,
-                  label: pt.fvLbl || `${pt.lbl}'`,
+                  label: pt.fvLbl,
                   color: '#0f172a',
                   dx: 2, dy: -5,
                   dur: 0.16
-                }))
-              ]
-            },
-            {
-              phase: 'Step 9',
-              title: 'Trace & Hatch Sectional Front View (Hyperbola)',
-              just: 'Join a\'-p2\'-p3\'-p4\'-p5\'-p6\'-b\' with a smooth hyperbolic curve and base chord a\'-b\', and hatch the Sectional Front View at 45°.',
-              ops: [
-                { type: 'polyline', pts: hypFV.map(p => ({ x: p.fx, y: p.fy })), closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'line', x1: ptB.fx, y1: ptB.fy, x2: ptA.fx, y2: ptA.fy, style: 'hb', dur: 0.2 },
-                { type: 'hatch', pts: hypFV.map(p => ({ x: p.fx, y: p.fy })), smooth: true, angleDeg: 45, spacing: 2.3, dur: 0.7 }
-              ]
-            },
-            {
-              phase: 'Step 10',
-              title: 'Draw Auxiliary Line X1Y1 || H.T. & Transfer Heights',
-              just: 'Draw X1Y1 parallel to H.T. below the Top View, project downward from a, p2–p6, b, and transfer their Front View heights above XY via Bow Compass.',
-              ops: [
-                { type: 'line', x1: ox2 - 4, y1: yX1Y1, x2: x7_2 + 8, y2: yX1Y1, style: 'hb', label: 'Y1', dur: 0.4 },
-                { type: 'text', x: ox2 - 8, y: yX1Y1 + 2, text: 'X1', bold: true, align: 'right', dur: 0.15 },
-                ...hypAux.map((ap, i) => ({
-                  type: 'locusStop',
-                  x1: hypFV[i].tx, y1: hypFV[i].ty,
-                  x2: ap.x, y2: ap.y,
-                  tx: ap.x, ty: ap.y,
-                  compass: { sx1: hypFV[i].fx, sy1: 0, sx2: hypFV[i].fx, sy2: hypFV[i].fy, bx: ap.x, by: yX1Y1 },
-                  tag: ap.lbl,
-                  dur: 0.6
-                }))
-              ]
-            },
-            {
-              phase: 'Step 11',
-              title: 'Complete & Hatch Rectangular Hyperbola True Shape',
-              just: 'Connect a₁-p2₁-p3₁-p4₁-p5₁-p6₁-b₁ with a smooth curve and straight base chord a₁-b₁, and hatch the Rectangular Hyperbola True Shape at 45°.',
-              ops: [
-                { type: 'polyline', pts: hypAux, closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'line', x1: hypAux[hypAux.length - 1].x, y1: hypAux[hypAux.length - 1].y, x2: hypAux[0].x, y2: hypAux[0].y, style: 'hb', dur: 0.2 },
-                { type: 'hatch', pts: hypAux, smooth: true, angleDeg: 45, spacing: 2.3, dur: 0.7 }
+                })),
+                { type: 'polyline', pts: hypFV.map(p => ({ x: p.fx, y: p.fy })), closed: false, smooth: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: ptB.fx, y1: ptB.fy, x2: ptA.fx, y2: ptA.fy, style: 'hb', dur: 0.25 },
+                { type: 'hatch', pts: hypFV.map(p => ({ x: p.fx, y: p.fy })), smooth: true, angleDeg: 45, spacing: 2.5, dur: 0.7 }
               ]
             }
           ]
@@ -4653,9 +4654,9 @@
         buildS6SquarePrism(),
         buildS6PentagonLying(),
         buildS6PyramidVertical(),
-        buildS6HexPyramidVertical(),
+        buildS6PentagonPyramidLying(),
         buildS6CylinderVertical(),
-        buildS6CylinderLying(),
+        buildS6CylinderPerpVP(),
         buildS6ConeEllipse(),
         buildS6ConeHyperbola(),
 
@@ -7302,6 +7303,7 @@
           if (mode === 'dev') {
             if (solid === 'prism4') builtSteps = buildS7PrismDev({ n: 4, side: base, h: height, rotDeg: 0, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd'] });
             else if (solid === 'prism5') builtSteps = buildS7PrismDev({ n: 5, side: base, h: height, rotDeg: 144, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd', 'e'] });
+            else if (solid === 'pyramid4') builtSteps = buildS7PyramidDev({ n: 4, side: base, h: height, rotDeg: 45, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd'] });
             else if (solid === 'pyramid5') builtSteps = buildS7PyramidDev({ n: 5, side: base, h: height, rotDeg: 234, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd', 'e'] });
             else if (solid === 'pyramid6') builtSteps = buildS7PyramidDev({ n: 6, side: base, h: height, rotDeg: 180, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd', 'e', 'f'] });
             else if (solid === 'cylinder') builtSteps = buildS7CylinderDev();
@@ -7309,8 +7311,9 @@
           } else {
             if (solid === 'prism4') builtSteps = buildS6SquarePrism().steps;
             else if (solid === 'prism5') builtSteps = buildS6PentagonLying().steps;
-            else if (solid === 'pyramid5') builtSteps = buildS6PyramidVertical().steps;
-            else if (solid === 'pyramid6') builtSteps = buildS6HexPyramidVertical().steps;
+            else if (solid === 'pyramid4') builtSteps = buildS6PyramidVertical().steps;
+            else if (solid === 'pyramid5') builtSteps = buildS6PentagonPyramidLying().steps;
+            else if (solid === 'pyramid6') builtSteps = buildS6PentagonPyramidLying().steps;
             else if (solid === 'cylinder') builtSteps = buildS6CylinderVertical().steps;
             else builtSteps = buildS6ConeEllipse().steps;
           }
