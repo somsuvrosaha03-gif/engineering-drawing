@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
-  <title>GCETTS Engineering Drawing Studio — Sheet 3, Sheet 4, Sheet 6 & Sheet 7</title>
+  <title>GCETTS Engineering Drawing Studio — Sheet 3, Sheet 4, Sheet 5, Sheet 6 & Sheet 7</title>
   <style>
     :root {
       --bg-app: #2b0d12;
@@ -719,6 +719,7 @@
         <div class="sheet-tabs" id="sheetTabs">
           <button class="sheet-tab" data-sheet="3">Sheet 3 · Points & Lines</button>
           <button class="sheet-tab" data-sheet="4">Sheet 4 · Planes</button>
+          <button class="sheet-tab" data-sheet="5">Sheet 5 · Solids</button>
           <button class="sheet-tab active" data-sheet="6">Sheet 6 · Sections</button>
           <button class="sheet-tab" data-sheet="7">Sheet 7 · Developments</button>
         </div>
@@ -1344,8 +1345,9 @@
             ctx.strokeStyle = '#dc2626';
             ctx.lineWidth = Math.max(0.9, 1.2 * u);
           } else if (style === 'hidden') {
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = Math.max(1.0, 1.45 * u);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = Math.max(1.2, 1.65 * u);
+            ctx.setLineDash([Math.max(4, 6 * u), Math.max(3, 4 * u)]);
           } else if (style === 'cut') {
             ctx.strokeStyle = '#e11d48';
             ctx.lineWidth = Math.max(1.5, 2.4 * u);
@@ -2058,10 +2060,1494 @@
             ctx.fillStyle = '#475569';
             ctx.font = '600 9.5px "Segoe UI", sans-serif';
             ctx.fillText('ALL DIMENSIONS IN MM · 1ST ANGLE PROJECTION', tbx + 8, tby + 30);
+
+            // On-sheet Line Visibility Legend for Sheet 5 (Dark Solid vs Discontinuous Dashed)
+            if (String(this.questionMeta.code || '').startsWith('S5-')) {
+              const lgH = 44;
+              const lgy = tby - lgH - 6;
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+              ctx.fillRect(tbx, lgy, tbW, lgH);
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(tbx, lgy, tbW, lgH);
+
+              // Visible Dark Solid Line Sample
+              ctx.save();
+              ctx.setLineDash([]);
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 2.3;
+              ctx.beginPath();
+              ctx.moveTo(tbx + 10, lgy + 15);
+              ctx.lineTo(tbx + 44, lgy + 15);
+              ctx.stroke();
+              ctx.fillStyle = '#0f172a';
+              ctx.font = 'bold 10px "Segoe UI", sans-serif';
+              ctx.fillText('Visible Edge (Dark Solid HB)', tbx + 52, lgy + 18.5);
+
+              // Hidden Discontinuous Dashed Line Sample
+              ctx.setLineDash([6, 4]);
+              ctx.strokeStyle = '#1e293b';
+              ctx.lineWidth = 1.65;
+              ctx.beginPath();
+              ctx.moveTo(tbx + 10, lgy + 32);
+              ctx.lineTo(tbx + 44, lgy + 32);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.fillStyle = '#334155';
+              ctx.font = 'bold 10px "Segoe UI", sans-serif';
+              ctx.fillText('Hidden Edge (Discontinuous)', tbx + 52, lgy + 35.5);
+              ctx.restore();
+            }
           }
 
           ctx.restore();
         }
+      }
+
+      /* ============================================================================
+         SHEET 5 VISIBILITY & TANGENT HELPERS (Exact 1st-Angle Orthographic Occlusion)
+         ============================================================================ */
+      function extractCyclicArc(pts, iStart, iEnd, dir = 1) {
+        const n = pts.length;
+        const out = [];
+        let idx = iStart;
+        for (let guard = 0; guard <= n; guard++) {
+          out.push(pts[idx]);
+          if (idx === iEnd) break;
+          idx = (idx + dir + n) % n;
+        }
+        return out;
+      }
+
+      function computeConeEllipseTangents(apex, ellPts) {
+        const n = ellPts.length;
+        const cx = ellPts.reduce((s, p) => s + p.x, 0) / n;
+        const cy = ellPts.reduce((s, p) => s + p.y, 0) / n;
+        const baseAng = Math.atan2(cy - apex.y, cx - apex.x);
+        const wrap = (a) => {
+          while (a > Math.PI) a -= 2 * Math.PI;
+          while (a < -Math.PI) a += 2 * Math.PI;
+          return a;
+        };
+        let iMin = 0, iMax = 0, minD = Infinity, maxD = -Infinity;
+        for (let i = 0; i < n; i++) {
+          const d = wrap(Math.atan2(ellPts[i].y - apex.y, ellPts[i].x - apex.x) - baseAng);
+          if (d < minD) { minD = d; iMin = i; }
+          if (d > maxD) { maxD = d; iMax = i; }
+        }
+        const arc1 = extractCyclicArc(ellPts, iMin, iMax, 1);
+        const arc2 = extractCyclicArc(ellPts, iMin, iMax, -1);
+        const mid1 = arc1[Math.floor(arc1.length / 2)];
+        const mid2 = arc2[Math.floor(arc2.length / 2)];
+        const dist1 = Math.hypot(mid1.x - apex.x, mid1.y - apex.y);
+        const dist2 = Math.hypot(mid2.x - apex.x, mid2.y - apex.y);
+        return {
+          iA: iMin,
+          iB: iMax,
+          outerArc: dist1 >= dist2 ? arc1 : arc2,
+          innerArc: dist1 >= dist2 ? arc2 : arc1
+        };
+      }
+
+      function computeCylinderTangents(ptsA, ptsB) {
+        const n = ptsA.length;
+        const cAx = ptsA.reduce((s, p) => s + p.x, 0) / n;
+        const cAy = ptsA.reduce((s, p) => s + p.y, 0) / n;
+        const cBx = ptsB.reduce((s, p) => s + p.x, 0) / n;
+        const cBy = ptsB.reduce((s, p) => s + p.y, 0) / n;
+        const ux = cBx - cAx, uy = cBy - cAy;
+        const nx = -uy, ny = ux;
+        let iMin = 0, iMax = 0, minP = Infinity, maxP = -Infinity;
+        for (let i = 0; i < n; i++) {
+          const proj = (ptsA[i].x - cAx) * nx + (ptsA[i].y - cAy) * ny;
+          if (proj < minP) { minP = proj; iMin = i; }
+          if (proj > maxP) { maxP = proj; iMax = i; }
+        }
+        const splitArc = (pts, otherCx, otherCy) => {
+          const arc1 = extractCyclicArc(pts, iMin, iMax, 1);
+          const arc2 = extractCyclicArc(pts, iMin, iMax, -1);
+          const m1 = arc1[Math.floor(arc1.length / 2)];
+          const m2 = arc2[Math.floor(arc2.length / 2)];
+          const d1 = Math.hypot(m1.x - otherCx, m1.y - otherCy);
+          const d2 = Math.hypot(m2.x - otherCx, m2.y - otherCy);
+          return {
+            outerArc: d1 >= d2 ? arc1 : arc2,
+            innerArc: d1 >= d2 ? arc2 : arc1
+          };
+        };
+        return {
+          iA: iMin,
+          iB: iMax,
+          splitA: splitArc(ptsA, cBx, cBy),
+          splitB: splitArc(ptsB, cAx, cAy)
+        };
+      }
+
+      function classifySolidEdges(verts, faces, edges, proj2D, depthFn) {
+        const ptInTriDepth = (px, py, a, b, c) => {
+          const pa = proj2D(a), pb = proj2D(b), pc = proj2D(c);
+          const v0x = pc.x - pa.x, v0y = pc.y - pa.y;
+          const v1x = pb.x - pa.x, v1y = pb.y - pa.y;
+          const v2x = px - pa.x, v2y = py - pa.y;
+          const denom = v0x * v1y - v1x * v0y;
+          if (Math.abs(denom) < 1e-6) return null;
+          const u = (v2x * v1y - v1x * v2y) / denom;
+          const v = (v0x * v2y - v2x * v0y) / denom;
+          const w = 1 - u - v;
+          if (u >= -1e-4 && v >= -1e-4 && w >= -1e-4) {
+            return w * depthFn(a) + v * depthFn(b) + u * depthFn(c);
+          }
+          return null;
+        };
+
+        return edges.map(([i, j]) => {
+          const vi = verts[i], vj = verts[j];
+          const pi = proj2D(vi), pj = proj2D(vj);
+          const di = depthFn(vi), dj = depthFn(vj);
+          let hiddenHits = 0;
+          const samples = [0.28, 0.5, 0.72];
+          for (const t of samples) {
+            const sx = pi.x + t * (pj.x - pi.x);
+            const sy = pi.y + t * (pj.y - pi.y);
+            const sd = di + t * (dj - di);
+            let occluded = false;
+            for (const f of faces) {
+              if (f.includes(i) && f.includes(j)) continue;
+              for (let k = 1; k < f.length - 1; k++) {
+                const fd = ptInTriDepth(sx, sy, verts[f[0]], verts[f[k]], verts[f[k + 1]]);
+                if (fd !== null && fd > sd + 0.08) {
+                  occluded = true;
+                  break;
+                }
+              }
+              if (occluded) break;
+            }
+            if (occluded) hiddenHits++;
+          }
+          return {
+            i, j,
+            x1: pi.x, y1: pi.y,
+            x2: pj.x, y2: pj.y,
+            style: hiddenHits >= 2 ? 'hidden' : 'hb'
+          };
+        });
+      }
+
+      function makePrismTopology(n) {
+        const faces = [
+          Array.from({ length: n }, (_, i) => i),
+          Array.from({ length: n }, (_, i) => n + i)
+        ];
+        const edges = [];
+        for (let i = 0; i < n; i++) {
+          const nxt = (i + 1) % n;
+          faces.push([i, nxt, n + nxt, n + i]);
+          edges.push([i, nxt]);
+          edges.push([n + i, n + nxt]);
+          edges.push([i, n + i]);
+        }
+        return { faces, edges };
+      }
+
+      function makePyramidTopology(n) {
+        const apex = n;
+        const faces = [Array.from({ length: n }, (_, i) => i)];
+        const edges = [];
+        for (let i = 0; i < n; i++) {
+          const nxt = (i + 1) % n;
+          faces.push([i, nxt, apex]);
+          edges.push([i, nxt]);
+          edges.push([i, apex]);
+        }
+        return { faces, edges };
+      }
+
+      function solidEdgeOps(classified, durEach = 0.16) {
+        // Draw discontinuous hidden edges first, then visible HB dark lines cleanly on top
+        const hidden = classified.filter((e) => e.style === 'hidden');
+        const visible = classified.filter((e) => e.style === 'hb');
+        return [
+          ...hidden.map((e) => ({ type: 'line', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, style: 'hidden', dur: durEach })),
+          ...visible.map((e) => ({ type: 'line', x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, style: 'hb', dur: durEach }))
+        ];
+      }
+
+      /* ============================================================================
+         SHEET 5 BUILDERS (S5-Q1 through S5-Q12 — Projection of Solids, 26-ESME191)
+         ============================================================================ */
+
+      // S5-Q1: Pentagonal Prism (side 30 mm, axis 60 mm), rectangular face on HP, axis inclined 60° to VP
+      function buildS5PentPrismQ1() {
+        const side = 30, len = 60;
+        const xc1 = -62;
+        const hEC = side * Math.sin(72 * DEG); // 28.532
+        const hD = hEC + side * Math.sin(36 * DEG); // 46.165
+        const wEC = side / 2 + side * Math.cos(72 * DEG); // 24.271
+        const names = ['a', 'b', 'c', 'd', 'e'];
+
+        // Stage 1: Axis ⊥ VP, face a-b-2-1 on HP
+        const baseFV1 = [
+          { x: xc1 - side / 2, y: 0 },
+          { x: xc1 + side / 2, y: 0 },
+          { x: xc1 + wEC, y: hEC },
+          { x: xc1, y: hD },
+          { x: xc1 - wEC, y: hEC }
+        ];
+        const yBack = -14, yFront = yBack - len; // -14 to -74
+        const verts1 = [
+          ...baseFV1.map((p, i) => ({ x: p.x, fy: p.y, ty: yFront, lbl: names[i] })),
+          ...baseFV1.map((p, i) => ({ x: p.x, fy: p.y, ty: yBack, lbl: `${i + 1}` }))
+        ];
+        const topo = makePrismTopology(5);
+        const tv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+
+        // Stage 2: Tilt TV1 so axis makes 60° to VP (down-right at -60° from +X)
+        const pivot = { x: 16, y: -16 };
+        const ux = Math.cos(-60 * DEG), uy = Math.sin(-60 * DEG); // rear -> front
+        const nx = Math.cos(30 * DEG), ny = Math.sin(30 * DEG);   // local +x (e -> c)
+        const verts2 = verts1.map((v) => {
+          const along = yBack - v.ty; // 0 (rear 1..5) to 60 (front a..e)
+          const across = v.x - xc1;   // -wEC to +wEC
+          return {
+            ...v,
+            x: pivot.x + along * ux + across * nx,
+            ty: pivot.y + along * uy + across * ny
+          };
+        });
+        const tv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+        const fv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        return {
+          code: 'S5-Q1',
+          sheet: 5,
+          badge: 'VISIBLE (DARK) vs HIDDEN (DASHED)',
+          title: 'Q1 · Pentagonal Prism (30 × 60 mm, Face on HP, Axis 60° to VP)',
+          question: 'A pentagonal prism having a base with a 30 mm side and a 60 mm long axis, has one of its rectangular faces on the H.P. and the axis is inclined at 60° to the V.P. Draw its projections.',
+          trueShape: 'Stage 1 (Axis ⊥ VP): Bottom resting edges a–1 & b–2 are discontinuous dashed in TV. Stage 2 (Axis 60° to VP): Front base a1\'–e1\' is dark solid; rear occluded edges in FV are discontinuous dashed.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: True Pentagon in FV (Face on HP) & Upright TV (Hidden Bottom Edges Dashed)',
+              just: 'Assume the axis is perpendicular to VP with rectangular face a–b–2–1 resting on HP. Draw the 30 mm pentagon a\'(1\')–e\'(5\') in FV resting on XY. Project all 5 corners down to draw the 60 mm Top View: top ridge d–4 and outer edges c–3, e–5 are dark solid (HB), while bottom resting edges a–1 and b–2 lie underneath on HP so they are drawn as discontinuous dashed lines.',
+              ops: [
+                { type: 'line', x1: -102, y1: 0, x2: 102, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -110, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: baseFV1, closed: true, style: 'hb', dur: 0.5 },
+                ...baseFV1.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: `${names[i]}'(${i + 1}')`, dx: i === 4 ? -24 : 3, dy: i < 2 ? -9 : 5, dur: 0.15 })),
+                { type: 'dim', x1: baseFV1[0].x, y1: 0, x2: baseFV1[1].x, y2: 0, offset: -6, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.3 },
+                ...baseFV1.map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: p.x, y2: yFront, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: xc1, y1: yBack + 4, x2: xc1, y2: yFront - 4, style: 'axis', dur: 0.2 },
+                ...solidEdgeOps(tv1Edges, 0.18),
+                ...verts1.slice(0, 5).map((v) => ({ type: 'point', x: v.x, y: v.ty, label: v.lbl, color: '#0284c7', dx: -4, dy: -9, r: 2.1, dur: 0.12 })),
+                ...verts1.slice(5).map((v) => ({ type: 'point', x: v.x, y: v.ty, label: v.lbl, color: '#0284c7', dx: -4, dy: 6, r: 2.1, dur: 0.12 })),
+                { type: 'dim', x1: xc1 + wEC, y1: yBack, x2: xc1 + wEC, y2: yFront, offset: -8, label: '60', measLabel: 'Given: Axis = 60 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Top View Axis at 60° to VP (Copy Lengths via Compass)',
+              just: 'Redraw the Stage 1 Top View on the right with its axis inclined at 60° to XY (VP). Keep top ridge d1–4₁ dark solid and the two HP-resting edges a1–1₁ and b1–2₁ discontinuous dashed.',
+              ops: [
+                { type: 'line', x1: pivot.x - 12, y1: pivot.y, x2: pivot.x + 28, y2: pivot.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: pivot.x, cy: pivot.y, startDeg: -60, endDeg: 0, r: 16, label: '60°', measLabel: 'Given Angle: Axis 60° to VP', dur: 0.4 },
+                { type: 'line', x1: pivot.x, y1: pivot.y, x2: pivot.x + len * ux, y2: pivot.y + len * uy, style: 'axis', dur: 0.3 },
+                ...solidEdgeOps(tv2Edges, 0.16),
+                ...verts2.map((v, i) => ({
+                  type: 'point', x: v.x, y: v.ty, label: i < 5 ? `${v.lbl}1` : `${v.lbl}₁`, color: '#0284c7', dx: 3, dy: i < 5 ? -8 : 5, r: 2.1, dur: 0.12
+                }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Project Final Front View: Explicit Intersections + Dark (Visible) vs Dashed (Hidden)',
+              just: 'Project vertical projectors upward from all 10 corners of Stage 2 TV to intersect horizontal height loci from Stage 1 FV (y = 0, 28.5, 46.2 mm). Front pentagon a1\'–e1\' is nearer the observer (dark solid HB); rear hidden edges behind the prism are drawn as discontinuous dashed lines.',
+              ops: [
+                { type: 'line', x1: baseFV1[2].x, y1: hEC, x2: Math.max(...verts2.map((v) => v.x)) + 6, y2: hEC, style: 'locus', dur: 0.25 },
+                { type: 'line', x1: baseFV1[3].x, y1: hD, x2: Math.max(...verts2.map((v) => v.x)) + 6, y2: hD, style: 'locus', dur: 0.25 },
+                ...verts2.map((v) => ({ type: 'line', x1: v.x, y1: v.ty, x2: v.x, y2: v.fy, style: 'proj', dur: 0.15 })),
+                ...verts2.map((v, i) => ({
+                  type: 'point', x: v.x, y: v.fy, label: i < 5 ? `${v.lbl}1'` : `${v.lbl}₁'`, color: '#e11d48', dx: 3, dy: v.fy === 0 ? 7 : 5, r: 2.1, dur: 0.12
+                })),
+                ...solidEdgeOps(fv2Edges, 0.2)
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q2: Pentagonal Prism (side 30 mm, axis 70 mm), corner on HP, axis 45° to HP, plane of corner & axis || VP
+      function buildS5PentPrismQ2() {
+        const side = 30, h = 70;
+        const R = side / (2 * Math.sin(Math.PI / 5)); // 25.52
+        const cx1 = -68, cy1 = -44;
+        const names = ['a', 'b', 'c', 'd', 'e'];
+        // Corner 'a' rightmost (0°), so plane containing corner 'a' and axis is y = cy1 (|| VP)
+        const baseTV1 = names.map((lbl, i) => {
+          const deg = i * 72;
+          return { x: cx1 + R * Math.cos(deg * DEG), y: cy1 + R * Math.sin(deg * DEG), lbl };
+        });
+        const verts1 = [
+          ...baseTV1.map((p) => ({ x: p.x, fy: 0, ty: p.y, lbl: p.lbl })),
+          ...baseTV1.map((p, i) => ({ x: p.x, fy: h, ty: p.y, lbl: `${i + 1}` }))
+        ];
+        const topo = makePrismTopology(5);
+        const fv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        // Stage 2: Tilt FV1 clockwise by 45° about resting corner a' on XY (axis at 45° to HP, base at 135°)
+        const pivX = 24;
+        const aX1 = baseTV1[0].x;
+        const c45 = Math.cos(-45 * DEG), s45 = Math.sin(-45 * DEG);
+        const verts2 = verts1.map((v) => {
+          const dx = v.x - aX1, dy = v.fy;
+          return {
+            ...v,
+            x: pivX + dx * c45 - dy * s45,
+            fy: dx * s45 + dy * c45
+          };
+        });
+        const fv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+        const tv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+
+        return {
+          code: 'S5-Q2',
+          sheet: 5,
+          badge: 'RESTING ON CORNER · 45° HP',
+          title: 'Q2 · Pentagonal Prism (30 × 70 mm, Corner on HP, Axis 45° to HP)',
+          question: 'A pentagonal prism of base side 30 mm and axis 70 mm has a corner on the H.P. and the axis is inclined at 45° to the H.P. Draw its projection when the plane containing the resting corner and the axis is parallel to the V.P.',
+          trueShape: '2-Stage Solution: Top base 1₁–5₁ is completely visible (dark HB) in TV2; resting corner edges a1–b1, a1–e1 & long edge a1–1₁ lie underneath the prism so they are discontinuous dashed.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Prism in HP (Corner a Rightmost so Plane of a & Axis || VP)',
+              just: 'Draw the 30 mm pentagon in Top View with resting corner a rightmost (so the plane containing corner a and the axis is parallel to XY). Project upward to draw the 70 mm Front View (note rear edge c\'–3\' & d\'–4\' visibility).',
+              ops: [
+                { type: 'line', x1: -108, y1: 0, x2: 105, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -116, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: baseTV1, closed: true, style: 'hb', dur: 0.5 },
+                ...baseTV1.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: `${p.lbl}(${i + 1})`, color: '#0284c7', dx: 4, dy: -6, r: 2.1, dur: 0.14 })),
+                { type: 'dim', x1: baseTV1[2].x, y1: baseTV1[2].y, x2: baseTV1[3].x, y2: baseTV1[3].y, offset: 8, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.3 },
+                ...baseTV1.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: cx1, y1: -4, x2: cx1, y2: h + 5, style: 'axis', dur: 0.25 },
+                ...solidEdgeOps(fv1Edges, 0.16),
+                { type: 'dim', x1: aX1, y1: 0, x2: aX1, y2: h, offset: 7, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Front View Axis at 45° to HP About Resting Corner a1\' on XY',
+              just: 'Pivot Stage 1 Front View clockwise by 45° around resting corner a1\' on XY so the axis is inclined at 45° to HP (and base edge plane is at 45° to HP) while the plane of a and the axis remains parallel to VP.',
+              ops: [
+                { type: 'protractor', cx: pivX, cy: 0, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: Axis 45° to HP', dur: 0.4 },
+                { type: 'line', x1: pivX + (cx1 - aX1) * c45, y1: (cx1 - aX1) * s45, x2: pivX + (cx1 - aX1) * c45 - h * s45, y2: (cx1 - aX1) * s45 + h * c45, style: 'axis', dur: 0.3 },
+                ...solidEdgeOps(fv2Edges, 0.16),
+                ...verts2.map((v, i) => ({
+                  type: 'point', x: v.x, y: v.fy, label: i < 5 ? `${v.lbl}1'` : `${v.lbl}₁'`, color: '#0f172a', dx: 3, dy: 5, r: 2.0, dur: 0.1
+                }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Project Final Top View: Explicit Intersections + Dark (Visible) vs Dashed (Hidden)',
+              just: 'Drop vertical projectors from all 10 corners of Stage 2 FV to meet horizontal loci from Stage 1 TV. Looking from above, top pentagon 1₁–5₁ is fully visible (dark HB), while resting bottom corner edges a1–b1, a1–e1 and bottom generator a1–1₁ lie underneath the prism → drawn as discontinuous dashed lines!',
+              ops: [
+                ...baseTV1.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: Math.max(...verts2.map((v) => v.x)) + 6, y2: p.y, style: 'locus', dur: 0.18 })),
+                ...verts2.map((v) => ({ type: 'line', x1: v.x, y1: v.fy, x2: v.x, y2: v.ty, style: 'proj', dur: 0.14 })),
+                ...verts2.map((v, i) => ({
+                  type: 'point', x: v.x, y: v.ty, label: i < 5 ? `${v.lbl}1` : `${v.lbl}₁`, color: '#e11d48', dx: 3, dy: -7, r: 2.1, dur: 0.12
+                })),
+                ...solidEdgeOps(tv2Edges, 0.2)
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q3: Hexagonal Prism (side 30 mm, axis 75 mm), base edge || HP & 45° to VP, axis 60° to HP
+      function buildS5HexPrismQ3() {
+        const side = 30, h = 75;
+        const cx1 = -126, cy1 = -44;
+        const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+        // Edge a-b vertical on right (⊥ VP): angles -30°, +30°, +90°, +150°, -150°, -90°
+        const degs = [-30, 30, 90, 150, 210, 270];
+        const baseTV1 = degs.map((d, i) => ({
+          x: cx1 + side * Math.cos(d * DEG),
+          y: cy1 + side * Math.sin(d * DEG),
+          lbl: names[i]
+        }));
+        const verts1 = [
+          ...baseTV1.map((p) => ({ x: p.x, fy: 0, ty: p.y, lbl: p.lbl })),
+          ...baseTV1.map((p, i) => ({ x: p.x, fy: h, ty: p.y, lbl: `${i + 1}` }))
+        ];
+        const topo = makePrismTopology(6);
+        const fv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        // Stage 2: Tilt clockwise by 30° about resting edge a'(b') on XY so axis makes 60° to HP
+        const pivX2 = -22;
+        const abX1 = baseTV1[0].x;
+        const c30 = Math.cos(-30 * DEG), s30 = Math.sin(-30 * DEG);
+        const verts2 = verts1.map((v) => {
+          const dx = v.x - abX1, dy = v.fy;
+          return {
+            ...v,
+            x: pivX2 + dx * c30 - dy * s30,
+            fy: dx * s30 + dy * c30
+          };
+        });
+        const fv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+        const tv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+
+        // Stage 3: Rotate TV2 so resting edge a2-b2 (originally vertical) is inclined at 45° to VP (XY)
+        const a3 = { x: 88, y: -44 };
+        const rotRad = -45 * DEG;
+        const cr = Math.cos(rotRad), sr = Math.sin(rotRad);
+        const verts3 = verts2.map((v) => {
+          const dx = v.x - verts2[0].x;
+          const dy = v.ty - verts2[0].y;
+          return {
+            ...v,
+            x: a3.x + dx * cr - dy * sr,
+            ty: a3.y + dx * sr + dy * cr
+          };
+        });
+        const tv3Edges = classifySolidEdges(verts3, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+        const fv3Edges = classifySolidEdges(verts3, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        return {
+          code: 'S5-Q3',
+          sheet: 5,
+          badge: '3-STAGE PRISM · 60° HP & 45° VP',
+          title: 'Q3 · Hexagonal Prism (30 × 75 mm, Axis 60° to HP, Base Edge 45° to VP)',
+          question: 'A hexagonal prism, base 30 mm side and axis 75 mm long, has an edge of the base parallel to the H.P. and inclined at 45° to the V.P. Its axis makes an angle 60° with the H.P. Draw its projections.',
+          trueShape: '3-Stage Orthographic Projection: Resting edge a1–b1 is discontinuous dashed underneath TV2; Final FV3 separates visible dark HB edges from discontinuous dashed hidden rear edges.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Hexagonal Prism (Edge a–b ⊥ VP) & Front View (75 mm)',
+              just: 'Draw the 30 mm hexagon in Top View with resting base edge a–b perpendicular to VP (right side). Project all 6 corners upward to draw the 75 mm Front View.',
+              ops: [
+                { type: 'line', x1: -165, y1: 0, x2: 158, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -173, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: baseTV1, closed: true, style: 'hb', dur: 0.5 },
+                ...baseTV1.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: `${p.lbl}(${i + 1})`, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.12 })),
+                { type: 'dim', x1: baseTV1[0].x, y1: baseTV1[0].y, x2: baseTV1[1].x, y2: baseTV1[1].y, offset: -7, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.28 },
+                ...baseTV1.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.16 })),
+                { type: 'line', x1: cx1, y1: -4, x2: cx1, y2: h + 5, style: 'axis', dur: 0.22 },
+                ...solidEdgeOps(fv1Edges, 0.14),
+                { type: 'dim', x1: abX1, y1: 0, x2: abX1, y2: h, offset: 7, label: '75', measLabel: 'Given: Axis = 75 mm', dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Axis at 60° to HP & Project TV2 (Hidden Resting Edge a1–b1 Dashed)',
+              just: 'Tilt Stage 1 FV clockwise by 30° around resting edge a1\'(b1\') on XY so the axis makes 60° with HP. Project downward to meet horizontal loci from Stage 1 TV: top face 1₁–6₁ is visible (dark HB), while resting edge a1–b1 and bottom edges underneath are discontinuous dashed.',
+              ops: [
+                { type: 'protractor', cx: pivX2, cy: 0, startDeg: 0, endDeg: 60, r: 16, label: '60°', measLabel: 'Given Angle: Axis 60° to HP', dur: 0.35 },
+                ...solidEdgeOps(fv2Edges, 0.14),
+                ...baseTV1.slice(0, 4).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: Math.max(...verts2.map((v) => v.x)) + 6, y2: p.y, style: 'locus', dur: 0.15 })),
+                ...verts2.map((v) => ({ type: 'line', x1: v.x, y1: v.fy, x2: v.x, y2: v.ty, style: 'proj', dur: 0.12 })),
+                ...solidEdgeOps(tv2Edges, 0.16),
+                ...verts2.map((v, i) => ({ type: 'point', x: v.x, y: v.ty, label: i < 6 ? `${v.lbl}1` : `${v.lbl}₁`, color: '#0284c7', dx: 2, dy: -6, r: 1.9, dur: 0.09 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Place Base Edge a2–b2 at 45° to VP & Project Final FV3 (Dark vs Dashed)',
+              just: 'Redraw Stage 2 Top View so resting base edge a2–b2 makes 45° with XY (VP). Project vertical projectors upward from all 12 points to intersect horizontal height loci from Stage 2 FV: darken visible edges in HB and draw hidden rear edges as discontinuous dashed lines.',
+              ops: [
+                { type: 'line', x1: a3.x - 10, y1: a3.y, x2: a3.x + 28, y2: a3.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: a3.x, cy: a3.y, startDeg: 0, endDeg: 45, r: 15, label: '45°', measLabel: 'Given Angle: Base Edge 45° to VP', dur: 0.35 },
+                ...solidEdgeOps(tv3Edges, 0.14),
+                ...verts3.map((v, i) => ({ type: 'point', x: v.x, y: v.ty, label: i < 6 ? `${v.lbl}2` : `${v.lbl}₂`, color: '#0284c7', dx: 2, dy: -6, r: 1.9, dur: 0.08 })),
+                ...[0, 2, 3, 6, 8, 9].map((idx) => ({
+                  type: 'line', x1: verts2[idx].x, y1: verts2[idx].fy, x2: Math.max(...verts3.map((v) => v.x)) + 6, y2: verts2[idx].fy, style: 'locus', dur: 0.15
+                })),
+                ...verts3.map((v) => ({ type: 'line', x1: v.x, y1: v.ty, x2: v.x, y2: v.fy, style: 'proj', dur: 0.12 })),
+                ...verts3.map((v, i) => ({ type: 'point', x: v.x, y: v.fy, label: i < 6 ? `${v.lbl}2'` : `${v.lbl}₂'`, color: '#e11d48', dx: 2, dy: 4, r: 1.9, dur: 0.08 })),
+                ...solidEdgeOps(fv3Edges, 0.18)
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q4: Square Pyramid (base 40 mm, axis 90 mm), triangular face on HP, vertical plane containing axis 45° to VP
+      function buildS5SquarePyramidQ4() {
+        const side = 40, h = 90;
+        const cx1 = -132, cy1 = -48;
+        const names = ['a', 'b', 'c', 'd'];
+        const half = side / 2;
+        // Base edge a-b vertical on right (⊥ VP)
+        const baseTV1 = [
+          { x: cx1 + half, y: cy1 - half, lbl: 'a' },
+          { x: cx1 + half, y: cy1 + half, lbl: 'b' },
+          { x: cx1 - half, y: cy1 + half, lbl: 'c' },
+          { x: cx1 - half, y: cy1 - half, lbl: 'd' }
+        ];
+        const verts1 = [
+          ...baseTV1.map((p) => ({ x: p.x, fy: 0, ty: p.y, lbl: p.lbl })),
+          { x: cx1, fy: h, ty: cy1, lbl: 'o' }
+        ];
+        const topo = makePyramidTopology(4);
+        const fv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        // Stage 2: Tilt clockwise around a'(b') until triangular face o'a'b' rests flat on XY (HP)
+        // Vector from a'(b') (cx1 + 20, 0) to o' (cx1, 90) is (-20, 90). Angle from +X is atan2(90, -20) = 102.53°
+        // Rotate clockwise by 102.53° so o'a'b' lies flat on +X (o1' to the right, a1'b1' at pivX2)
+        const rotAng = -Math.atan2(h, -half);
+        const cr2 = Math.cos(rotAng), sr2 = Math.sin(rotAng);
+        const pivX2 = -52;
+        const abX1 = cx1 + half;
+        const verts2 = verts1.map((v) => {
+          const dx = v.x - abX1, dy = v.fy;
+          return {
+            ...v,
+            x: pivX2 + dx * cr2 - dy * sr2,
+            fy: dx * sr2 + dy * cr2
+          };
+        });
+        const fv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+        const tv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+
+        // Stage 3: Rotate TV2 so axis (vertical plane containing axis) makes 45° with VP (down-right at -45°)
+        const piv3 = { x: 80, y: -24 };
+        const cr3 = Math.cos(-45 * DEG), sr3 = Math.sin(-45 * DEG);
+        const verts3 = verts2.map((v) => {
+          const dx = v.x - pivX2, dy = v.ty - cy1;
+          return {
+            ...v,
+            x: piv3.x + dx * cr3 - dy * sr3,
+            ty: piv3.y + dx * sr3 + dy * cr3
+          };
+        });
+        const tv3Edges = classifySolidEdges(verts3, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+        const fv3Edges = classifySolidEdges(verts3, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        return {
+          code: 'S5-Q4',
+          sheet: 5,
+          badge: 'TRIANGULAR FACE ON HP',
+          title: 'Q4 · Square Pyramid (40 × 90 mm, Triangular Face on HP, Axis Plane 45° to VP)',
+          question: 'A square pyramid, base 40 mm side and axis 90 mm long, has a triangular face on the ground and vertical plane containing the axis makes an angle of 45° with the V.P. Draw its projections.',
+          trueShape: '3-Stage Projection: In TV2, resting base edge a1–b1 lies underneath the pyramid so it is discontinuous dashed; in Final FV3, front slant edges are dark HB while occluded rear base/slant edges are discontinuous dashed.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Square Pyramid (Edge a–b ⊥ VP) & Front View (90 mm)',
+              just: 'Draw the 40 mm square base a–b–c–d in Top View with edge a–b perpendicular to VP (right side) and diagonals meeting at apex o. Project upward to height 90 mm (o\') for FV1.',
+              ops: [
+                { type: 'line', x1: -165, y1: 0, x2: 162, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -173, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: baseTV1, closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: baseTV1[0].x, y1: baseTV1[0].y, x2: baseTV1[2].x, y2: baseTV1[2].y, style: 'hb', dur: 0.2 },
+                { type: 'line', x1: baseTV1[1].x, y1: baseTV1[1].y, x2: baseTV1[3].x, y2: baseTV1[3].y, style: 'hb', dur: 0.2 },
+                ...verts1.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: v.lbl, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.12 })),
+                { type: 'dim', x1: baseTV1[0].x, y1: baseTV1[0].y, x2: baseTV1[1].x, y2: baseTV1[1].y, offset: -7, label: '40', measLabel: 'Given: Base Side = 40 mm', dur: 0.3 },
+                ...baseTV1.slice(0, 3).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.18 })),
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1, y2: h, style: 'axis', dur: 0.25 },
+                ...solidEdgeOps(fv1Edges, 0.16),
+                { type: 'point', x: cx1, y: h, label: "o'", dx: 3, dy: 4, dur: 0.15 },
+                { type: 'dim', x1: abX1, y1: 0, x2: abX1, y2: h, offset: 7, label: '90', measLabel: 'Given: Axis = 90 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Lay Triangular Face o1\'a1\'b1\' Flat on HP & Project TV2 (a1–b1 Dashed)',
+              just: 'Pivot Stage 1 Front View clockwise until triangular face o1\'a1\'(b1\') rests flat on XY (HP). Project downward to intersect horizontal loci from Stage 1 TV: upper edge c1–d1 and slant edges o1–c1, o1–d1 are visible dark HB, while resting base edge a1–b1 lies underneath the pyramid → discontinuous dashed!',
+              ops: [
+                ...solidEdgeOps(fv2Edges, 0.16),
+                ...verts2.map((v) => ({ type: 'point', x: v.x, y: v.fy, label: `${v.lbl}1'`, color: '#0f172a', dx: 3, dy: 5, r: 2.0, dur: 0.12 })),
+                ...[0, 1, 4].map((idx) => ({ type: 'line', x1: verts1[idx].x, y1: verts1[idx].ty, x2: verts2[4].x + 5, y2: verts1[idx].ty, style: 'locus', dur: 0.16 })),
+                ...verts2.map((v) => ({ type: 'line', x1: v.x, y1: v.fy, x2: v.x, y2: v.ty, style: 'proj', dur: 0.14 })),
+                ...solidEdgeOps(tv2Edges, 0.18),
+                ...verts2.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: `${v.lbl}1`, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.12 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Tilt Axis Plane at 45° to VP & Project Final FV3 (Dark vs Dashed)',
+              just: 'Redraw Stage 2 Top View so the vertical plane containing the axis makes 45° with XY (VP). Project all 5 points vertically upward to intersect horizontal height loci from Stage 2 FV, darkening visible front edges (HB) and drawing occluded rear edges as discontinuous dashed lines.',
+              ops: [
+                { type: 'line', x1: piv3.x - 10, y1: piv3.y, x2: piv3.x + 28, y2: piv3.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: piv3.x, cy: piv3.y, startDeg: -45, endDeg: 0, r: 16, label: '45°', measLabel: 'Given Angle: Axis Plane 45° to VP', dur: 0.35 },
+                ...solidEdgeOps(tv3Edges, 0.15),
+                ...verts3.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: `${v.lbl}2`, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.1 })),
+                { type: 'line', x1: verts2[2].x, y1: verts2[2].fy, x2: Math.max(...verts3.map((v) => v.x)) + 8, y2: verts2[2].fy, style: 'locus', dur: 0.22 },
+                ...verts3.map((v) => ({ type: 'line', x1: v.x, y1: v.ty, x2: v.x, y2: v.fy, style: 'proj', dur: 0.15 })),
+                ...verts3.map((v) => ({ type: 'point', x: v.x, y: v.fy, label: `${v.lbl}2'`, color: '#e11d48', dx: 3, dy: 5, r: 2.1, dur: 0.12 })),
+                ...solidEdgeOps(fv3Edges, 0.2)
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q5: Pentagonal Pyramid (base 35 mm, axis 70 mm), edge of base || HP, axis || VP & 45° to HP, apex in HP
+      function buildS5PentPyramidApexQ5() {
+        const side = 35, h = 70;
+        const R = side / (2 * Math.sin(Math.PI / 5)); // 29.77
+        const cx1 = -66, cy1 = -44;
+        const names = ['a', 'b', 'c', 'd', 'e'];
+        // Stage 1: Inverted pyramid with apex o' on XY (HP) and base horizontal at y = 70 mm; base edge a-b vertical (⊥ VP, hence stays || HP!)
+        const degs = [144, 216, 288, 0, 72];
+        const baseTV1 = degs.map((d, i) => ({
+          x: cx1 + R * Math.cos(d * DEG),
+          y: cy1 + R * Math.sin(d * DEG),
+          lbl: names[i]
+        }));
+        const verts1 = [
+          ...baseTV1.map((p) => ({ x: p.x, fy: h, ty: p.y, lbl: p.lbl })),
+          { x: cx1, fy: 0, ty: cy1, lbl: 'o' }
+        ];
+        const topo = makePyramidTopology(5);
+        const tv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+        const fv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        // Stage 2: Tilt FV1 clockwise by 45° about apex o1' on XY (axis at 45° to HP & || VP, base edge a1-b1 remains || HP!)
+        const pivX2 = 16;
+        const c45 = Math.cos(-45 * DEG), s45 = Math.sin(-45 * DEG);
+        const verts2 = verts1.map((v) => {
+          const dx = v.x - cx1, dy = v.fy;
+          return {
+            ...v,
+            x: pivX2 + dx * c45 - dy * s45,
+            fy: dx * s45 + dy * c45
+          };
+        });
+        const fv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+        const tv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+
+        return {
+          code: 'S5-Q5',
+          sheet: 5,
+          badge: 'APEX IN HP · AXIS 45° TO HP',
+          title: 'Q5 · Pentagonal Pyramid (35 × 70 mm, Apex in HP, Axis 45° to HP & || VP)',
+          question: 'A pentagonal pyramid having a base with 35 mm side and 70 mm long axis has an edge of base parallel to the H.P. Its axis is parallel to V.P. and inclined at 45° to the H.P. Draw its projections when the apex lies in the H.P.',
+          trueShape: '2-Stage Solution: Inverted Stage 1 has all 5 slant edges discontinuous dashed underneath the base in TV1; tilted Stage 2 TV2 shows full visible base (dark HB) with lower slant edges underneath drawn discontinuous dashed.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Inverted Pyramid (Apex o\' in HP, Base Horizontal at 70 mm, Edge a–b ⊥ VP)',
+              just: 'Place apex o\' on XY (HP) with pentagonal base horizontal at 70 mm above HP and base edge a–b perpendicular to VP (so it stays parallel to HP when tilted). In TV1, the top base pentagon is dark solid HB and all 5 slant edges underneath it are discontinuous dashed.',
+              ops: [
+                { type: 'line', x1: -112, y1: 0, x2: 112, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -120, y: 2, text: 'X', bold: true, dur: 0.15 },
+                ...solidEdgeOps(tv1Edges, 0.16),
+                ...verts1.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: v.lbl, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.12 })),
+                { type: 'dim', x1: baseTV1[1].x, y1: baseTV1[1].y, x2: baseTV1[0].x, y2: baseTV1[0].y, offset: 8, label: '35', measLabel: 'Given: Base Side = 35 mm', dur: 0.3 },
+                ...baseTV1.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.18 })),
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1, y2: h + 4, style: 'axis', dur: 0.25 },
+                ...solidEdgeOps(fv1Edges, 0.16),
+                { type: 'point', x: cx1, y: 0, label: "o'", dx: 3, dy: 6, dur: 0.15 },
+                { type: 'dim', x1: baseTV1[3].x, y1: 0, x2: baseTV1[3].x, y2: h, offset: 7, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Axis at 45° to HP About Apex o1\' on XY',
+              just: 'Pivot Stage 1 Front View clockwise by 45° around apex o1\' on XY so the axis makes 45° with HP while remaining parallel to VP (and base edge a1\'b1\' remains horizontal/parallel to HP).',
+              ops: [
+                { type: 'protractor', cx: pivX2, cy: 0, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: Axis 45° to HP', dur: 0.4 },
+                { type: 'line', x1: pivX2, y1: 0, x2: pivX2 - h * s45, y2: h * c45, style: 'axis', dur: 0.3 },
+                ...solidEdgeOps(fv2Edges, 0.16),
+                ...verts2.map((v) => ({ type: 'point', x: v.x, y: v.fy, label: `${v.lbl}1'`, color: '#0f172a', dx: 3, dy: 5, r: 2.0, dur: 0.12 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Project Final Top View: Explicit Intersections + Dark (Visible) vs Dashed (Hidden)',
+              just: 'Drop vertical projectors from all 6 vertices of Stage 2 FV to meet horizontal loci from Stage 1 TV. Looking from above, the tilted pentagon base a1–e1 is completely visible (dark HB), while slant edges underneath the base (o1–d1, etc.) are drawn as discontinuous dashed lines.',
+              ops: [
+                ...baseTV1.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: Math.max(...verts2.map((v) => v.x)) + 6, y2: p.y, style: 'locus', dur: 0.16 })),
+                ...verts2.map((v) => ({ type: 'line', x1: v.x, y1: v.fy, x2: v.x, y2: v.ty, style: 'proj', dur: 0.14 })),
+                ...verts2.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: `${v.lbl}1`, color: '#e11d48', dx: 3, dy: -6, r: 2.1, dur: 0.12 })),
+                ...solidEdgeOps(tv2Edges, 0.2)
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q6: Hexagonal Pyramid (base 30 mm, axis 65 mm), rests on base edge on HP, triangular face ⊥ HP & || VP, base visible
+      function buildS5HexPyramidBaseVisQ6() {
+        const side = 30, h = 65;
+        const rIn = side * Math.cos(30 * DEG); // 25.981
+        const cx1 = -124, cy1 = -42;
+        const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+        // Base edge a-b vertical on right (⊥ VP)
+        const degs = [-30, 30, 90, 150, 210, 270];
+        const baseTV1 = degs.map((d, i) => ({
+          x: cx1 + side * Math.cos(d * DEG),
+          y: cy1 + side * Math.sin(d * DEG),
+          lbl: names[i]
+        }));
+        const verts1 = [
+          ...baseTV1.map((p) => ({ x: p.x, fy: 0, ty: p.y, lbl: p.lbl })),
+          { x: cx1, fy: h, ty: cy1, lbl: 'o' }
+        ];
+        const topo = makePyramidTopology(6);
+        const fv1Edges = classifySolidEdges(verts1, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        // Stage 2: Tilt clockwise by atan(rIn / h) = 21.79° around a'(b') so triangular face o1'a1'b1' is strictly vertical (⊥ HP)
+        const tiltRad = -Math.atan2(rIn, h);
+        const cT = Math.cos(tiltRad), sT = Math.sin(tiltRad);
+        const pivX2 = -18;
+        const abX1 = baseTV1[0].x;
+        const verts2 = verts1.map((v) => {
+          const dx = v.x - abX1, dy = v.fy;
+          return {
+            ...v,
+            x: pivX2 + dx * cT - dy * sT,
+            fy: dx * sT + dy * cT
+          };
+        });
+        const fv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+        const tv2Edges = classifySolidEdges(verts2, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+
+        // Stage 3: Rotate TV2 90° clockwise so vertical triangular face o2-a2-b2 is || VP at the BACK (closer to XY)
+        // and the hexagonal base extends FORWARD (nearer observer) -> BASE IS COMPLETELY VISIBLE IN FV3!
+        const cx3 = 68, yFace3 = -18;
+        const verts3 = verts2.map((v) => {
+          const dx = v.x - pivX2;   // 0 (face oab) to -48.2 (edge de)
+          const dy = v.ty - cy1;    // -30 to +30
+          return {
+            ...v,
+            x: cx3 + dy,            // spread horizontally
+            ty: yFace3 + dx         // dx <= 0 -> base extends forward (more negative yTV, nearer observer!)
+          };
+        });
+        const tv3Edges = classifySolidEdges(verts3, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.ty }), (v) => v.fy);
+        const fv3Edges = classifySolidEdges(verts3, topo.faces, topo.edges, (v) => ({ x: v.x, y: v.fy }), (v) => -v.ty);
+
+        return {
+          code: 'S5-Q6',
+          sheet: 5,
+          badge: 'TRIANGULAR FACE ⊥ HP & || VP',
+          title: 'Q6 · Hexagonal Pyramid (30 × 65 mm, Face ⊥ HP & || VP, Base Visible)',
+          question: 'A hexagonal pyramid, having a base with a 30 mm side and a 65 mm long axis, rests on an edge of base on the H.P. with triangular face containing that edge perpendicular to H.P. and parallel to V.P. Draw its projections so that the base is visible.',
+          trueShape: 'Final FV3 shows the entire hexagonal base a2\'–f2\' completely visible (dark HB), while rear slant edges o2\'–a2\' and o2\'–b2\' behind the base are drawn as discontinuous dashed lines.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Hexagonal Pyramid (Edge a–b ⊥ VP) & Front View (65 mm)',
+              just: 'Draw the 30 mm hexagon in Top View with resting edge a–b perpendicular to VP (right side) and slant edges meeting at apex o. Project upward to height 65 mm (o\') for FV1.',
+              ops: [
+                { type: 'line', x1: -162, y1: 0, x2: 118, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -170, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'polyline', pts: baseTV1, closed: true, style: 'hb', dur: 0.45 },
+                ...baseTV1.map((p) => ({ type: 'line', x1: cx1, y1: cy1, x2: p.x, y2: p.y, style: 'hb', dur: 0.14 })),
+                ...verts1.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: v.lbl, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.1 })),
+                { type: 'dim', x1: baseTV1[0].x, y1: baseTV1[0].y, x2: baseTV1[1].x, y2: baseTV1[1].y, offset: -7, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.28 },
+                ...baseTV1.slice(0, 4).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.16 })),
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1, y2: h, style: 'axis', dur: 0.22 },
+                ...solidEdgeOps(fv1Edges, 0.14),
+                { type: 'point', x: cx1, y: h, label: "o'", dx: 3, dy: 4, dur: 0.14 },
+                { type: 'dim', x1: abX1, y1: 0, x2: abX1, y2: h, offset: 7, label: '65', measLabel: 'Given: Axis = 65 mm', dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Until Triangular Face o1\'a1\'b1\' is Vertical (⊥ HP) & Project TV2',
+              just: 'Pivot Stage 1 Front View clockwise by 21.8° around resting edge a1\'(b1\') on XY so triangular face o1\'a1\'(b1\') becomes strictly perpendicular to HP (vertical). Project downward to draw TV2 (resting edge a1–b1 directly beneath apex o1).',
+              ops: [
+                ...solidEdgeOps(fv2Edges, 0.15),
+                ...verts2.map((v) => ({ type: 'point', x: v.x, y: v.fy, label: `${v.lbl}1'`, color: '#0f172a', dx: 3, dy: 5, r: 2.0, dur: 0.1 })),
+                ...[0, 1, 2, 5].map((idx) => ({ type: 'line', x1: verts1[idx].x, y1: verts1[idx].ty, x2: pivX2 + 5, y2: verts1[idx].ty, style: 'locus', dur: 0.15 })),
+                ...verts2.map((v) => ({ type: 'line', x1: v.x, y1: v.fy, x2: v.x, y2: v.ty, style: 'proj', dur: 0.13 })),
+                ...solidEdgeOps(tv2Edges, 0.16),
+                ...verts2.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: `${v.lbl}1`, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.1 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Turn Face o2–a2–b2 || VP (at Back) so Base is Visible in Final FV3',
+              just: 'Turn Stage 2 Top View 90° so the vertical triangular face o2–a2–b2 lies parallel to VP on the rear side (closer to XY) and the hexagonal base faces forward toward the observer. Project upward to meet Stage 2 FV loci: the entire hexagonal base a2\'–f2\' is dark solid HB, while occluded rear slant edges behind the base are discontinuous dashed.',
+              ops: [
+                ...solidEdgeOps(tv3Edges, 0.15),
+                ...verts3.map((v) => ({ type: 'point', x: v.x, y: v.ty, label: `${v.lbl}2`, color: '#0284c7', dx: 3, dy: -6, r: 2.0, dur: 0.1 })),
+                ...[2, 3, 6].map((idx) => ({
+                  type: 'line', x1: verts2[idx].x, y1: verts2[idx].fy, x2: Math.max(...verts3.map((v) => v.x)) + 8, y2: verts2[idx].fy, style: 'locus', dur: 0.18
+                })),
+                ...verts3.map((v) => ({ type: 'line', x1: v.x, y1: v.ty, x2: v.x, y2: v.fy, style: 'proj', dur: 0.13 })),
+                ...verts3.map((v) => ({ type: 'point', x: v.x, y: v.fy, label: `${v.lbl}2'`, color: '#e11d48', dx: 3, dy: 5, r: 2.0, dur: 0.1 })),
+                ...solidEdgeOps(fv3Edges, 0.2)
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q7: Cylinder (Ø50 x 70 mm), generator in VP and inclined 30° to HP
+      function buildS5CylinderVPQ7() {
+        const dia = 50, r = 25, h = 70;
+        const cx1 = -68, cy1 = -r; // top point 10 touches XY directly (generator 10 in VP!)
+        const cPts = [];
+        for (let i = 0; i < 12; i++) {
+          const deg = 180 + i * 30; // 1=left, 4=bottom, 7=right, 10=top (on XY in VP!)
+          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), idx: i + 1 });
+        }
+
+        // Stage 2: Tilt FV1 so generator 10' (in VP) makes 30° to HP (axis at 30° to XY, base at 120°)
+        const pivX2 = 10, pivY2 = 28;
+        const uAx = Math.cos(30 * DEG), uAy = Math.sin(30 * DEG);       // along axis (30° up-right)
+        const uBx = Math.cos(120 * DEG), uBy = Math.sin(120 * DEG);     // along base (120° up-left)
+        const endA = cPts.map((p) => {
+          const d = p.x - (cx1 - r); // 0 to 50 along base
+          const fx = pivX2 + d * uBx, fy = pivY2 + d * uBy;
+          return { x: fx, fy, ty: p.y, idx: p.idx };
+        });
+        const endB = endA.map((p) => ({
+          x: p.x + h * uAx,
+          fy: p.fy + h * uAy,
+          ty: p.ty,
+          idx: p.idx
+        }));
+
+        const tvA = endA.map((p) => ({ x: p.x, y: p.ty }));
+        const tvB = endB.map((p) => ({ x: p.x, y: p.ty }));
+        const tang = computeCylinderTangents(tvA, tvB);
+
+        return {
+          code: 'S5-Q7',
+          sheet: 5,
+          badge: '12 GENERATORS · GENERATOR IN VP',
+          title: 'Q7 · Cylinder (Ø50 × 70 mm, Generator in VP & Inclined 30° to HP)',
+          question: 'A cylinder of base diameter 50 mm and axis 70 mm has a generator in the V.P. and inclined 30° to the H.P. Draw its projections.',
+          trueShape: '12-Generator Smooth Ellipses: Upper circular end (1₁–12₁) is dark solid HB in TV2; lower circular end (1–12) is split into a dark visible outer arc and a discontinuous dashed hidden inner arc underneath the cylinder.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Cylinder (Generator 10 Touching XY in VP, 12 Divisions)',
+              just: 'Draw the Ø50 mm base circle tangent to XY at point 10 (generator 10 in VP), divide into 12 equal parts (1–12), and project upward to draw the 70 mm Front View with all 12 generators.',
+              ops: [
+                { type: 'line', x1: -108, y1: 0, x2: 108, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -116, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.5 },
+                ...cPts.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: cPts[i + 6].x, y2: cPts[i + 6].y, style: 'proj', dur: 0.16 })),
+                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: 3, dy: p.y >= cy1 ? 5 : -8, r: 2.0, dur: 0.1 })),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 6, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.3 },
+                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.16 })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1 + r, y: h }, { x: cx1 - r, y: h }], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.22 },
+                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Front View at 30° to HP (Generator 10\' Remains in VP)',
+              just: 'Redraw the Stage 1 Front View rectangle with its axis and generator 10\' inclined at 30° to HP (XY), transferring all 7 generator columns along both tilted circular ends.',
+              ops: [
+                { type: 'line', x1: pivX2 - 12, y1: pivY2, x2: pivX2 + 32, y2: pivY2, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: pivX2, cy: pivY2, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Given Angle: 30° to HP', dur: 0.38 },
+                { type: 'polyline', pts: [
+                  { x: endA[0].x, y: endA[0].fy }, { x: endA[6].x, y: endA[6].fy },
+                  { x: endB[6].x, y: endB[6].fy }, { x: endB[0].x, y: endB[0].fy }
+                ], closed: true, style: 'hb', dur: 0.45 },
+                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: endA[i].x, y1: endA[i].fy, x2: endB[i].x, y2: endB[i].fy, style: i === 3 ? 'axis' : 'proj', dur: 0.16 })),
+                ...[0, 3, 6].map((i) => ({ type: 'point', x: endA[i].x, y: endA[i].fy, label: `${i + 1}'`, dx: -10, dy: 4, r: 2.0, dur: 0.12 })),
+                ...[0, 3, 6].map((i) => ({ type: 'point', x: endB[i].x, y: endB[i].fy, label: `${i + 1}₁'`, dx: 3, dy: 4, r: 2.0, dur: 0.12 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Project Final Top View: Upper Ellipse Dark HB, Lower Inner Arc Discontinuous Dashed',
+              just: 'Project horizontal loci from all 12 points of Stage 1 TV to meet vertical projectors dropped from both circular ends in Stage 2 FV (generator 10–10₁ lies directly on XY in VP). Upper circular end 1₁–12₁ is fully visible (dark HB); lower end 1–12 is split at the tangent generators into a visible dark outer arc and a discontinuous dashed hidden inner arc underneath the cylinder.',
+              ops: [
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: Math.max(...endB.map((p) => p.x)) + 6, y2: cPts[i].y, style: 'locus', dur: 0.14 })),
+                ...endA.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.13 })),
+                ...endB.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.13 })),
+                ...tvA.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}` : '', color: '#0284c7', dx: -9, dy: -6, r: 1.9, dur: 0.08 })),
+                ...tvB.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}₁` : '', color: '#e11d48', dx: 3, dy: -6, r: 1.9, dur: 0.08 })),
+                { type: 'polyline', pts: tang.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.4 },
+                { type: 'polyline', pts: tang.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'polyline', pts: tvB, closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: tvA[tang.iA].x, y1: tvA[tang.iA].y, x2: tvB[tang.iA].x, y2: tvB[tang.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: tvA[tang.iB].x, y1: tvA[tang.iB].y, x2: tvB[tang.iB].x, y2: tvB[tang.iB].y, style: 'hb', dur: 0.25 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q8: Cylinder (Ø75 x 100 mm), lying on ground (HP) with axis inclined 45° to VP & || HP
+      function buildS5CylinderLyingQ8() {
+        const dia = 75, r = 37.5, len = 100;
+        const cx1 = -84, cyFV = r; // bottom generator 10' rests on XY (ground)
+        const fvPts1 = [];
+        for (let i = 0; i < 12; i++) {
+          const deg = 180 - i * 30; // 1'=left, 4'=top, 7'=right, 10'=bottom on XY
+          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), idx: i + 1 });
+        }
+        const yBack = -14, yFront = yBack - len; // -14 to -114
+
+        // Stage 2: Tilt TV1 axis at 45° to VP (down-right at -45°)
+        const piv = { x: 26, y: -38 };
+        const ux = Math.cos(-45 * DEG), uy = Math.sin(-45 * DEG); // rear -> front
+        const nx = Math.cos(45 * DEG), ny = Math.sin(45 * DEG);   // across diameter (1 -> 7)
+        const rear2 = fvPts1.map((p) => {
+          const across = p.x - cx1;
+          return { x: piv.x + across * nx, ty: piv.y + across * ny, fy: p.y, idx: p.idx };
+        });
+        const front2 = fvPts1.map((p) => {
+          const across = p.x - cx1;
+          return { x: piv.x + len * ux + across * nx, ty: piv.y + len * uy + across * ny, fy: p.y, idx: p.idx };
+        });
+
+        const fvFront = front2.map((p) => ({ x: p.x, y: p.fy }));
+        const fvRear = rear2.map((p) => ({ x: p.x, y: p.fy }));
+        const tang = computeCylinderTangents(fvRear, fvFront);
+
+        return {
+          code: 'S5-Q8',
+          sheet: 5,
+          badge: 'LYING CYLINDER · 45° TO VP',
+          title: 'Q8 · Cylinder (Ø75 × 100 mm, Lying on HP, Axis 45° to VP)',
+          question: 'Draw the projections of a cylinder 75 mm diameter and 100 mm long, lying on the ground with its axis inclined 45° to the V.P. and parallel to the ground.',
+          trueShape: '12-Generator Smooth Ellipses: Front circular end (1\'–12\') is dark solid HB in FV2; rear end (1₁\'–12₁\') is split at top/bottom tangent points into a visible outer dark arc and a discontinuous dashed hidden inner arc behind the cylinder.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Front View Circle (Ø75 mm, 12 Divisions) Resting on HP & 100 mm TV',
+              just: 'Assume axis ⊥ VP and cylinder resting on HP on generator 10\'. Draw the Ø75 mm circle in Front View divided into 12 equal parts (1\'–12\') and project downward to draw the 100 mm Top View with all 12 generators.',
+              ops: [
+                { type: 'line', x1: -135, y1: 0, x2: 148, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -144, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx: cx1, cy: cyFV, r, style: 'hb', dur: 0.5 },
+                ...fvPts1.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.15 })),
+                ...fvPts1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, r: 2.0, dur: 0.1 })),
+                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 8, label: 'Ø75', measLabel: 'Given: Diameter = 75 mm', dur: 0.3 },
+                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: yFront, style: 'proj', dur: 0.16 })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: yBack }, { x: cx1 + r, y: yBack }, { x: cx1 + r, y: yFront }, { x: cx1 - r, y: yFront }], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: cx1, y1: yBack + 4, x2: cx1, y2: yFront - 4, style: 'axis', dur: 0.22 },
+                { type: 'dim', x1: cx1 + r, y1: yBack, x2: cx1 + r, y2: yFront, offset: -9, label: '100', measLabel: 'Given: Length = 100 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Top View Axis at 45° to VP (All 12 Generators Transferred)',
+              just: 'Redraw the 75 × 100 mm Top View rectangle on the right with its axis inclined at 45° to XY (VP), transferring all 7 generator columns across both ends.',
+              ops: [
+                { type: 'line', x1: piv.x - 10, y1: piv.y, x2: piv.x + 34, y2: piv.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: piv.x, cy: piv.y, startDeg: -45, endDeg: 0, r: 18, label: '45°', measLabel: 'Given Angle: Axis 45° to VP', dur: 0.38 },
+                { type: 'polyline', pts: [
+                  { x: rear2[0].x, y: rear2[0].ty }, { x: rear2[6].x, y: rear2[6].ty },
+                  { x: front2[6].x, y: front2[6].ty }, { x: front2[0].x, y: front2[0].ty }
+                ], closed: true, style: 'hb', dur: 0.45 },
+                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: rear2[i].x, y1: rear2[i].ty, x2: front2[i].x, y2: front2[i].ty, style: i === 3 ? 'axis' : 'proj', dur: 0.16 })),
+                ...[0, 3, 6].map((i) => ({ type: 'point', x: front2[i].x, y: front2[i].ty, label: `${i + 1}`, color: '#0284c7', dx: 3, dy: -8, r: 2.0, dur: 0.1 })),
+                ...[0, 3, 6].map((i) => ({ type: 'point', x: rear2[i].x, y: rear2[i].ty, label: `${i + 1}₁`, color: '#0284c7', dx: 3, dy: 5, r: 2.0, dur: 0.1 }))
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Project Final Front View: Front Ellipse Dark HB, Rear Inner Arc Discontinuous Dashed',
+              just: 'Project horizontal height loci from Stage 1 FV circle to meet vertical projectors from all 12 generators of both ends in Stage 2 TV. Front end (nearer observer) is completely dark HB; rear end is split into a visible outer dark arc and a discontinuous dashed hidden inner arc behind the cylinder.',
+              ops: [
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: Math.max(...front2.map((p) => p.x)) + 8, y2: fvPts1[i].y, style: 'locus', dur: 0.14 })),
+                ...front2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: dia, style: 'proj', dur: 0.13 })),
+                ...rear2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: dia, style: 'proj', dur: 0.13 })),
+                ...fvFront.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}'` : '', color: '#e11d48', dx: 3, dy: 5, r: 1.9, dur: 0.08 })),
+                ...fvRear.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}₁'` : '', color: '#0f172a', dx: -12, dy: 5, r: 1.9, dur: 0.08 })),
+                { type: 'polyline', pts: tang.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
+                { type: 'polyline', pts: tang.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'polyline', pts: fvFront, closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: fvRear[tang.iA].x, y1: fvRear[tang.iA].y, x2: fvFront[tang.iA].x, y2: fvFront[tang.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: fvRear[tang.iB].x, y1: fvRear[tang.iB].y, x2: fvFront[tang.iB].x, y2: fvFront[tang.iB].y, style: 'hb', dur: 0.25 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q9: Cylinder (Ø50 x 70 mm), point of base circle in VP, axis 30° to VP & 45° to HP (Apparent Angle α = 54.7° via Compass)
+      function buildS5CylinderBothPlanesQ9() {
+        const dia = 50, r = 25, len = 70;
+        const cx1 = -126, cyFV = 32;
+        const fvPts1 = [];
+        for (let i = 0; i < 12; i++) {
+          const deg = 180 - i * 30; // 1'=left, 4'=top, 7'=right, 10'=bottom
+          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), idx: i + 1 });
+        }
+
+        // Stage 2: Base point 1 in VP (on XY at x = -54), axis inclined 30° to VP (down-right at -30°)
+        const p1TV2 = { x: -54, y: 0 };
+        const uBx = Math.cos(-60 * DEG), uBy = Math.sin(-60 * DEG); // base direction 1 -> 7
+        const uAx = Math.cos(-30 * DEG), uAy = Math.sin(-30 * DEG); // axis direction (30° to VP)
+        // Base is ⊥ to axis: since axis is at -30°, base goes along -120° (or +60°). To stay below XY:
+        // Put point 7 on XY? Better: put point 1 on XY at (-54, 0), base goes down-left at -120°?
+        // Even cleaner: axis goes down-right at -30° -> base is at -120° (down-left) so point 1 is on XY and all other base points have y <= 0!
+        const bDirX = Math.cos(-120 * DEG), bDirY = Math.sin(-120 * DEG);
+        const endA2 = fvPts1.map((p) => {
+          const d = p.x - (cx1 - r); // 0 (pt 1) to 50 (pt 7)
+          return { x: p1TV2.x + d * bDirX, ty: p1TV2.y + d * bDirY, fy: p.y, idx: p.idx };
+        });
+        const endB2 = endA2.map((p) => ({
+          x: p.x + len * uAx,
+          ty: p.ty + len * uAy,
+          fy: p.fy,
+          idx: p.idx
+        }));
+
+        const fv2A = endA2.map((p) => ({ x: p.x, y: p.fy }));
+        const fv2B = endB2.map((p) => ({ x: p.x, y: p.fy }));
+        const tangFV2 = computeCylinderTangents(fv2A, fv2B); // endB2 is farther from XY (more negative ty -> nearer observer!)
+
+        // Stage 3: Bow Compass Apparent Angle Construction!
+        // True axis = 70 mm at 45° to HP -> dy = 70 sin 45° = 49.497 mm
+        // Stage 2 FV axis length = 70 cos 30° = 60.622 mm -> Apparent angle α = arcsin(49.497 / 60.622) = 54.736°!
+        const lenFV2 = len * Math.cos(30 * DEG);
+        const dyTrue = len * Math.sin(45 * DEG);
+        const alphaDeg = Math.asin(dyTrue / lenFV2) * RAD; // 54.736°
+        const axA2 = { x: 0.5 * (endA2[0].x + endA2[6].x), y: cyFV };
+        const pivFV3 = { x: 64, y: 24 };
+        const cA = Math.cos(alphaDeg * DEG), sA = Math.sin(alphaDeg * DEG);
+
+        const endA3 = endA2.map((p) => {
+          const dx = p.x - axA2.x, dy = p.fy - axA2.y;
+          return {
+            ...p,
+            x: pivFV3.x + dx * cA - dy * sA,
+            fy: pivFV3.y + dx * sA + dy * cA
+          };
+        });
+        const endB3 = endB2.map((p) => {
+          const dx = p.x - axA2.x, dy = p.fy - axA2.y;
+          return {
+            ...p,
+            x: pivFV3.x + dx * cA - dy * sA,
+            fy: pivFV3.y + dx * sA + dy * cA
+          };
+        });
+        const fv3A = endA3.map((p) => ({ x: p.x, y: p.fy }));
+        const fv3B = endB3.map((p) => ({ x: p.x, y: p.fy }));
+        const tangFV3 = computeCylinderTangents(fv3A, fv3B);
+
+        const tv3A = endA3.map((p) => ({ x: p.x, y: p.ty }));
+        const tv3B = endB3.map((p) => ({ x: p.x, y: p.ty }));
+        const tangTV3 = computeCylinderTangents(tv3A, tv3B); // endB3 has higher fy -> fully visible in TV3!
+
+        const b0FV3 = { x: pivFV3.x + len * Math.cos(45 * DEG), y: pivFV3.y + dyTrue };
+        const bAxisFV3 = { x: pivFV3.x + lenFV2 * cA, y: pivFV3.y + dyTrue };
+
+        return {
+          code: 'S5-Q9',
+          sheet: 5,
+          badge: 'BOW COMPASS APPARENT ANGLE α=54.7°',
+          title: 'Q9 · Cylinder (Ø50 × 70 mm, Base Point in VP, Axis 30° VP & 45° HP)',
+          question: 'A cylinder with a 50 mm base diameter and a 70 mm long axis has a point of its base circle in the V.P. Its axis is inclined at 30° to the V.P. and 45° to the H.P. Draw its projections.',
+          trueShape: '3-Stage Projection with Bow Compass Apparent Angle α = 54.7°: Far circular end in FV2/FV3 and lower circular end in TV3 have discontinuous dashed hidden inner arcs.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Front View Circle (Ø50 mm, 12 Parts) & Top View (Base on XY in VP)',
+              just: 'Start with the axis perpendicular to VP so the entire base circle lies in VP (on XY in TV1). Divide the Ø50 mm circle into 12 equal parts (1\'–12\') and draw the 70 mm Top View below XY.',
+              ops: [
+                { type: 'line', x1: -162, y1: 0, x2: 148, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -170, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx: cx1, cy: cyFV, r, style: 'hb', dur: 0.45 },
+                ...fvPts1.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.14 })),
+                ...fvPts1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, r: 1.9, dur: 0.09 })),
+                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 6, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.28 },
+                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: -len, style: 'proj', dur: 0.14 })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1 + r, y: -len }, { x: cx1 - r, y: -len }], closed: true, style: 'hb', dur: 0.4 },
+                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: -len, offset: -7, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Axis 30° to VP (Point 1 on XY) & Project FV2 (Rear Inner Arc Dashed)',
+              just: 'Tilt Stage 1 Top View so the axis makes 30° with VP while point 1 of the base remains on XY (in VP). Project upward to meet Stage 1 FV height loci: front circular end (nearer observer) is dark solid HB, while the rear base ellipse has a discontinuous dashed hidden inner arc.',
+              ops: [
+                { type: 'protractor', cx: p1TV2.x, cy: 0, startDeg: -30, endDeg: 0, r: 16, label: '30°', measLabel: 'Given Angle: Axis 30° to VP', dur: 0.35 },
+                { type: 'polyline', pts: [
+                  { x: endA2[0].x, y: endA2[0].ty }, { x: endA2[6].x, y: endA2[6].ty },
+                  { x: endB2[6].x, y: endB2[6].ty }, { x: endB2[0].x, y: endB2[0].ty }
+                ], closed: true, style: 'hb', dur: 0.42 },
+                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: endA2[i].x, y1: endA2[i].ty, x2: endB2[i].x, y2: endB2[i].ty, style: i === 3 ? 'axis' : 'proj', dur: 0.14 })),
+                ...endA2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: cyFV + r, style: 'proj', dur: 0.12 })),
+                ...endB2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: cyFV + r, style: 'proj', dur: 0.12 })),
+                { type: 'polyline', pts: tangFV2.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.38 },
+                { type: 'polyline', pts: tangFV2.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.42 },
+                { type: 'polyline', pts: fv2B, closed: true, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: fv2A[tangFV2.iA].x, y1: fv2A[tangFV2.iA].y, x2: fv2B[tangFV2.iA].x, y2: fv2B[tangFV2.iA].y, style: 'hb', dur: 0.22 },
+                { type: 'line', x1: fv2A[tangFV2.iB].x, y1: fv2A[tangFV2.iB].y, x2: fv2B[tangFV2.iB].x, y2: fv2B[tangFV2.iB].y, style: 'hb', dur: 0.22 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3a: Find Apparent Angle α = 54.7° via Bow Compass & Redraw Tilted FV3',
+              just: 'Draw true axis length 70 mm at 45° to HP to establish the horizontal Locus of the upper axis end. Swing Bow Compass with Stage 2 foreshortened FV axis length (60.6 mm) to cut the locus at apparent angle α = 54.7°, and redraw Stage 2 FV tilted at α.',
+              ops: [
+                { type: 'line', x1: pivFV3.x - 10, y1: pivFV3.y, x2: pivFV3.x + 56, y2: pivFV3.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: pivFV3.x, cy: pivFV3.y, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: True Axis 45° to HP', dur: 0.35 },
+                { type: 'line', x1: pivFV3.x, y1: pivFV3.y, x2: b0FV3.x, y2: b0FV3.y, style: 'proj', dur: 0.3 },
+                { type: 'line', x1: pivFV3.x - 4, y1: b0FV3.y, x2: b0FV3.x + 8, y2: b0FV3.y, style: 'locus', label: 'Locus', dur: 0.25 },
+                { type: 'arc', cx: pivFV3.x, cy: pivFV3.y, r: lenFV2, startDeg: 0, endDeg: alphaDeg, style: 'check', compass: true, dur: 0.45 },
+                { type: 'line', x1: pivFV3.x, y1: pivFV3.y, x2: bAxisFV3.x, y2: bAxisFV3.y, style: 'axis', label: 'α=54.7°', dur: 0.3 },
+                { type: 'polyline', pts: tangFV3.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.38 },
+                { type: 'polyline', pts: tangFV3.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.42 },
+                { type: 'polyline', pts: fv3B, closed: true, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: fv3A[tangFV3.iA].x, y1: fv3A[tangFV3.iA].y, x2: fv3B[tangFV3.iA].x, y2: fv3B[tangFV3.iA].y, style: 'hb', dur: 0.22 },
+                { type: 'line', x1: fv3A[tangFV3.iB].x, y1: fv3A[tangFV3.iB].y, x2: fv3B[tangFV3.iB].x, y2: fv3B[tangFV3.iB].y, style: 'hb', dur: 0.22 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Project Final Top View TV3 (Upper End Dark HB, Lower Inner Arc Dashed)',
+              just: 'Drop vertical projectors from all 12 points of both circular ends in FV3 to intersect horizontal depth loci from Stage 2 TV (point 1 touches XY in VP). Upper end is completely visible (dark HB); lower end is split at its outer tangents into dark visible outer arc and discontinuous dashed hidden inner arc.',
+              ops: [
+                ...[0, 3, 6].map((i) => ({ type: 'line', x1: endA2[i].x, y1: endA2[i].ty, x2: Math.max(...endB3.map((p) => p.x)) + 8, y2: endA2[i].ty, style: 'locus', dur: 0.14 })),
+                ...[0, 3, 6].map((i) => ({ type: 'line', x1: endB2[i].x, y1: endB2[i].ty, x2: Math.max(...endB3.map((p) => p.x)) + 8, y2: endB2[i].ty, style: 'locus', dur: 0.14 })),
+                ...endA3.map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: p.ty, style: 'proj', dur: 0.1 })),
+                ...endB3.map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: p.ty, style: 'proj', dur: 0.1 })),
+                { type: 'polyline', pts: tangTV3.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
+                { type: 'polyline', pts: tangTV3.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'polyline', pts: tv3B, closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: tv3A[tangTV3.iA].x, y1: tv3A[tangTV3.iA].y, x2: tv3B[tangTV3.iA].x, y2: tv3B[tangTV3.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: tv3A[tangTV3.iB].x, y1: tv3A[tangTV3.iB].y, x2: tv3B[tangTV3.iB].x, y2: tv3B[tangTV3.iB].y, style: 'hb', dur: 0.25 },
+                { type: 'point', x: tv3A[0].x, y: tv3A[0].y, label: '1₂ (in VP)', color: '#e11d48', dx: -14, dy: -8, r: 2.3, dur: 0.15 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q10: Cone (Ø50 x 70 mm), point of base circle in VP, axis 45° to VP & || HP
+      function buildS5ConeVPQ10() {
+        const dia = 50, r = 25, h = 70;
+        const cx1 = -74, cyFV = 32;
+        const fvPts1 = [];
+        for (let i = 0; i < 12; i++) {
+          const deg = 180 - i * 30;
+          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), idx: i + 1 });
+        }
+
+        // Stage 2: Base point 1 on XY (in VP), base goes down-right at -45°, axis goes down-left at -135° (45° to VP)
+        const p1TV2 = { x: 46, y: 0 };
+        const bDirX = Math.cos(-45 * DEG), bDirY = Math.sin(-45 * DEG);
+        const aDirX = Math.cos(-135 * DEG), aDirY = Math.sin(-135 * DEG);
+        const base2 = fvPts1.map((p) => {
+          const d = p.x - (cx1 - r); // 0 to 50
+          return { x: p1TV2.x + d * bDirX, ty: p1TV2.y + d * bDirY, fy: p.y, idx: p.idx };
+        });
+        const mTV2 = { x: p1TV2.x + r * bDirX, y: p1TV2.y + r * bDirY };
+        const apex2 = { x: mTV2.x + h * aDirX, ty: mTV2.y + h * aDirY, fy: cyFV };
+
+        const fv2Base = base2.map((p) => ({ x: p.x, y: p.fy }));
+        const fv2Apex = { x: apex2.x, y: apex2.fy };
+        const tang = computeConeEllipseTangents(fv2Apex, fv2Base); // apex2 is nearer observer -> inner arc of base is hidden dashed!
+
+        return {
+          code: 'S5-Q10',
+          sheet: 5,
+          badge: '12 GENERATORS · POINT IN VP',
+          title: 'Q10 · Cone (Ø50 × 70 mm, Base Point in VP, Axis 45° to VP & || HP)',
+          question: 'A cone having a 50 mm diameter and a 70 mm long axis has a point of its base circle in the V.P., such that the axis is inclined at 45° to the V.P. and parallel to the H.P. Draw its projections.',
+          trueShape: '12-Generator Smooth Cone Projection: Since apex o1 is nearer to the observer than the base, the inner arc of the base ellipse in FV2 is discontinuous dashed while the outer arc and tangent generators are dark solid HB.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Front View Circle (Ø50 mm, 12 Divisions) & Top View Triangle (Base in VP)',
+              just: 'Start with axis ⊥ VP and base circle lying in VP (on XY in TV1). Divide the Ø50 mm circle into 12 equal parts (1\'–12\') and project downward to draw the 70 mm Top View triangle and all generators.',
+              ops: [
+                { type: 'line', x1: -115, y1: 0, x2: 108, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -123, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx: cx1, cy: cyFV, r, style: 'hb', dur: 0.48 },
+                ...fvPts1.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.14 })),
+                ...fvPts1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, r: 2.0, dur: 0.1 })),
+                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 7, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.3 },
+                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.15 })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: -h }], closed: true, style: 'hb', dur: 0.45 },
+                ...fvPts1.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: -h, style: 'proj', dur: 0.14 })),
+                { type: 'line', x1: cx1, y1: 4, x2: cx1, y2: -h - 4, style: 'axis', dur: 0.22 },
+                { type: 'point', x: cx1, y: -h, label: 'o', color: '#0284c7', dx: 4, dy: -6, dur: 0.15 },
+                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: -h, offset: -8, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Top View Axis at 45° to VP (Base Point 1 Touching XY in VP)',
+              just: 'Redraw the Stage 1 Top View triangle with base point 1 touching XY (in VP) and axis m1–o1 inclined at 45° to XY, transferring all 7 generator columns along the tilted base.',
+              ops: [
+                { type: 'protractor', cx: p1TV2.x, cy: 0, startDeg: -45, endDeg: 0, r: 16, label: '45°', measLabel: 'Given Angle: Axis 45° to VP', dur: 0.38 },
+                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].ty }, { x: base2[6].x, y: base2[6].ty }, { x: apex2.x, y: apex2.ty }], closed: true, style: 'hb', dur: 0.45 },
+                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].ty, x2: apex2.x, y2: apex2.ty, style: i === 3 ? 'axis' : 'proj', dur: 0.15 })),
+                { type: 'point', x: base2[0].x, y: base2[0].ty, label: '1₁ (in VP)', color: '#e11d48', dx: 3, dy: -8, r: 2.2, dur: 0.15 },
+                { type: 'point', x: apex2.x, y: apex2.ty, label: 'o1', color: '#0284c7', dx: -12, dy: -6, r: 2.1, dur: 0.15 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Project Final Front View: Outer Arc & Tangents Dark HB, Inner Base Arc Dashed',
+              just: 'Project horizontal height loci from Stage 1 FV circle to intersect vertical projectors from all 12 base points and apex o1 in Stage 2 TV. Because apex o1 is nearer to the observer than the base, draw the outer tangent generators and outer base arc dark HB, and the occluded inner base arc behind the cone as a discontinuous dashed line.',
+              ops: [
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: base2[6].x + 6, y2: fvPts1[i].y, style: 'locus', dur: 0.14 })),
+                ...base2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: cyFV + r, style: 'proj', dur: 0.14 })),
+                { type: 'line', x1: apex2.x, y1: apex2.ty, x2: apex2.x, y2: apex2.fy, style: 'proj', dur: 0.2 },
+                ...fv2Base.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}₁'` : '', color: '#e11d48', dx: 3, dy: 5, r: 1.9, dur: 0.08 })),
+                { type: 'point', x: fv2Apex.x, y: fv2Apex.y, label: "o1'", color: '#0f172a', dx: -14, dy: 4, r: 2.2, dur: 0.15 },
+                { type: 'polyline', pts: tang.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
+                { type: 'polyline', pts: tang.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: fv2Apex.x, y1: fv2Apex.y, x2: fv2Base[tang.iA].x, y2: fv2Base[tang.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: fv2Apex.x, y1: fv2Apex.y, x2: fv2Base[tang.iB].x, y2: fv2Base[tang.iB].y, style: 'hb', dur: 0.25 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q11: Cone (Ø45 x 50 mm), resting on ground on base point, axis 30° to HP, top view of axis 45° to VP
+      function buildS5ConeHPQ11() {
+        const dia = 45, r = 22.5, h = 50;
+        const cx1 = -124, cy1 = -40;
+        const cPts = [];
+        for (let i = 0; i < 12; i++) {
+          const deg = 180 + i * 30;
+          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), idx: i + 1 });
+        }
+
+        // Stage 2: Tilt clockwise by 60° around base point 7' on XY so axis makes 30° with HP (base makes 60° with HP)
+        const pivX2 = -28;
+        const x7_1 = cx1 + r;
+        const c60 = Math.cos(-60 * DEG), s60 = Math.sin(-60 * DEG);
+        const base2 = cPts.map((p) => {
+          const dx = p.x - x7_1;
+          return { x: pivX2 + dx * c60, fy: dx * s60, ty: p.y, idx: p.idx };
+        });
+        const apex2 = {
+          x: pivX2 + (-r) * c60 - h * s60,
+          fy: (-r) * s60 + h * c60,
+          ty: cy1
+        };
+        const tv2Base = base2.map((p) => ({ x: p.x, y: p.ty }));
+        const tv2Apex = { x: apex2.x, y: apex2.ty };
+        const tangTV2 = computeConeEllipseTangents(tv2Apex, tv2Base); // apex2 is HIGHER than base center -> inner arc is hidden dashed in TV2!
+
+        // Stage 3: Rotate TV2 so top view of axis makes 45° to VP (up-right at +45° -> base nearer observer, fully visible in FV3!)
+        const piv3 = { x: 76, y: -56 };
+        const c45 = Math.cos(45 * DEG), s45 = Math.sin(45 * DEG);
+        const base3 = base2.map((p) => {
+          const dx = p.x - pivX2, dy = p.ty - cy1;
+          return {
+            ...p,
+            x: piv3.x + dx * c45 - dy * s45,
+            ty: piv3.y + dx * s45 + dy * c45
+          };
+        });
+        const apex3 = {
+          ...apex2,
+          x: piv3.x + (apex2.x - pivX2) * c45,
+          ty: piv3.y + (apex2.x - pivX2) * s45
+        };
+        const tv3Base = base3.map((p) => ({ x: p.x, y: p.ty }));
+        const tv3Apex = { x: apex3.x, y: apex3.ty };
+        const tangTV3 = computeConeEllipseTangents(tv3Apex, tv3Base);
+
+        const fv3Base = base3.map((p) => ({ x: p.x, y: p.fy }));
+        const fv3Apex = { x: apex3.x, y: apex3.fy };
+        const tangFV3 = computeConeEllipseTangents(fv3Apex, fv3Base); // base3 is nearer observer than apex3 -> ENTIRE base visible HB in FV3!
+
+        return {
+          code: 'S5-Q11',
+          sheet: 5,
+          badge: '3-STAGE CONE · 30° HP & TV 45° VP',
+          title: 'Q11 · Cone (Ø45 × 50 mm, Base Point on HP, Axis 30° HP, TV 45° VP)',
+          question: 'Draw the projections of a cone, base 45 mm diameter and axis 50 mm long, when it is resting on the ground on a point on its base circle with the axis making an angle 30° with the H.P. and its top view making 45° with the V.P.',
+          trueShape: '12-Generator Smooth Cone Projection: Inner base arc underneath the cone in TV2 & TV3 is discontinuous dashed; in Final FV3 the base faces the observer so the entire base ellipse is dark solid HB.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Cone (Ø45 mm, 12 Divisions) & Front View (50 mm)',
+              just: 'Draw the Ø45 mm base circle in Top View divided into 12 equal parts (1–12) with radial generators to apex o, and project upward to draw the 50 mm Front View triangle.',
+              ops: [
+                { type: 'line', x1: -158, y1: 0, x2: 145, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -166, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.45 },
+                ...cPts.map((p) => ({ type: 'line', x1: cx1, y1: cy1, x2: p.x, y2: p.y, style: 'proj', dur: 0.12 })),
+                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: 3, dy: -6, r: 1.9, dur: 0.09 })),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 6, label: 'Ø45', measLabel: 'Given: Diameter = 45 mm', dur: 0.28 },
+                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.14 })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: h }], closed: true, style: 'hb', dur: 0.45 },
+                ...cPts.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: h, style: 'proj', dur: 0.12 })),
+                { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.2 },
+                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '50', measLabel: 'Given: Axis = 50 mm', dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Tilt Axis 30° to HP About Point 7\' & Project TV2 (Inner Base Arc Dashed)',
+              just: 'Pivot Stage 1 FV clockwise by 60° around base point 7\' on XY so the axis makes 30° with HP. Project all 12 generators downward to meet horizontal loci from Stage 1 TV: because apex o1\' is higher than the base, the inner arc of the base ellipse underneath the cone is discontinuous dashed while the outer arc and tangent generators are dark HB.',
+              ops: [
+                { type: 'protractor', cx: pivX2, cy: 0, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Given Angle: Axis 30° to HP', dur: 0.35 },
+                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].fy }, { x: base2[6].x, y: base2[6].fy }, { x: apex2.x, y: apex2.fy }], closed: true, style: 'hb', dur: 0.42 },
+                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: apex2.x, y2: apex2.fy, style: i === 3 ? 'axis' : 'proj', dur: 0.14 })),
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: apex2.x + 5, y2: cPts[i].y, style: 'locus', dur: 0.12 })),
+                ...base2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.12 })),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: apex2.x, y2: apex2.ty, style: 'proj', dur: 0.18 },
+                { type: 'polyline', pts: tangTV2.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.38 },
+                { type: 'polyline', pts: tangTV2.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.42 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iA].x, y2: tv2Base[tangTV2.iA].y, style: 'hb', dur: 0.22 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iB].x, y2: tv2Base[tangTV2.iB].y, style: 'hb', dur: 0.22 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Tilt TV Axis 45° to VP & Project Final FV3 (Base Facing Observer — Dark HB)',
+              just: 'Redraw Stage 2 Top View with the top view of the axis inclined at 45° to XY (retaining the discontinuous dashed inner arc in TV3). Project all 12 base points and apex o2 upward to intersect Stage 2 FV height loci: since the base is nearer the front observer than the apex, the entire base ellipse and outer tangents in FV3 are visible dark solid HB.',
+              ops: [
+                { type: 'line', x1: piv3.x - 10, y1: piv3.y, x2: piv3.x + 34, y2: piv3.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: piv3.x, cy: piv3.y, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: TV Axis 45° to VP', dur: 0.35 },
+                { type: 'line', x1: piv3.x, y1: piv3.y, x2: tv3Apex.x, y2: tv3Apex.ty, style: 'axis', dur: 0.22 },
+                { type: 'polyline', pts: tangTV3.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.35 },
+                { type: 'polyline', pts: tangTV3.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.4 },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iA].x, y2: tv3Base[tangTV3.iA].y, style: 'hb', dur: 0.2 },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iB].x, y2: tv3Base[tangTV3.iB].y, style: 'hb', dur: 0.2 },
+                ...[0, 2, 4, 6].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: Math.max(...base3.map((p) => p.x), apex3.x) + 8, y2: base2[i].fy, style: 'locus', dur: 0.14 })),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: Math.max(...base3.map((p) => p.x), apex3.x) + 8, y2: apex2.fy, style: 'locus', dur: 0.16 },
+                ...base3.map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: p.fy, style: 'proj', dur: 0.1 })),
+                { type: 'line', x1: apex3.x, y1: apex3.ty, x2: apex3.x, y2: apex3.fy, style: 'proj', dur: 0.16 },
+                { type: 'polyline', pts: fv3Base, closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iA].x, y2: fv3Base[tangFV3.iA].y, style: 'hb', dur: 0.24 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iB].x, y2: fv3Base[tangFV3.iB].y, style: 'hb', dur: 0.24 },
+                { type: 'point', x: fv3Apex.x, y: fv3Apex.y, label: "o2'", color: '#e11d48', dx: 4, dy: 5, r: 2.2, dur: 0.14 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // S5-Q12: Cone (Ø50 x 60 mm), freely suspended from mid-point of a generator, TV of generator 45° to XY, apex nearer observer
+      function buildS5ConeSuspendedQ12() {
+        const dia = 50, r = 25, h = 60;
+        const cgH = h / 4; // 15 mm from base along axis!
+        const cx1 = -126, cy1 = -40;
+        const cPts = [];
+        for (let i = 0; i < 12; i++) {
+          const deg = 180 + i * 30;
+          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), idx: i + 1 });
+        }
+        // Suspension point m' = midpoint of extreme generator o'–7' -> (cx1 + 12.5, 30)
+        // Center of Gravity g' = (cx1, 15)
+        const m1FV = { x: cx1 + r / 2, y: h / 2 };
+        const g1FV = { x: cx1, y: cgH };
+        // Vector g' -> m' is (+12.5, +15); angle from +Y (vertical) is atan2(12.5, 15) = 39.806°
+        // Rotate FV1 CCW by +39.806° so plumb line g1' -> m1' becomes STRICTLY VERTICAL!
+        const rot2 = Math.atan2(r / 2, h / 2 - cgH);
+        const cR2 = Math.cos(rot2), sR2 = Math.sin(rot2);
+        const m2FV = { x: -26, y: 52 }; // suspension point at top of vertical plumb line
+        const mapStage2 = (xVal, yVal) => {
+          const dx = xVal - m1FV.x, dy = yVal - m1FV.y;
+          return {
+            x: m2FV.x + dx * cR2 - dy * sR2,
+            fy: m2FV.y + dx * sR2 + dy * cR2
+          };
+        };
+
+        const base2 = cPts.map((p) => {
+          const mapped = mapStage2(p.x, 0);
+          return { x: mapped.x, fy: mapped.fy, ty: p.y, idx: p.idx };
+        });
+        const apex2 = { ...mapStage2(cx1, h), ty: cy1 };
+        const g2FV = mapStage2(g1FV.x, g1FV.y);
+        const tv2Base = base2.map((p) => ({ x: p.x, y: p.ty }));
+        const tv2Apex = { x: apex2.x, y: apex2.ty };
+        const tangTV2 = computeConeEllipseTangents(tv2Apex, tv2Base); // apex2 is HIGHER than base center -> inner base arc is hidden dashed in TV2!
+
+        // Stage 3: Rotate TV2 so top view of suspended generator (7₂–o2) is inclined at 45° to XY AND apex o2 is NEARER to observer!
+        // In TV2, vector 7₁ -> o1 goes horizontally left (-X). Rotate by +45° so vector 7₂ -> o2 goes DOWN-LEFT (-135°):
+        // then apex o2 has MORE NEGATIVE yTV than base -> apex is NEARER TO OBSERVER!
+        const a3 = { x: 96, y: -38 };
+        const cR3 = Math.cos(45 * DEG), sR3 = Math.sin(45 * DEG);
+        const mapStage3 = (xVal, tyVal) => {
+          const dx = xVal - base2[6].x, dy = tyVal - cy1;
+          return {
+            x: a3.x + dx * cR3 - dy * sR3,
+            ty: a3.y + dx * sR3 + dy * cR3
+          };
+        };
+        const base3 = base2.map((p) => ({ ...p, ...mapStage3(p.x, p.ty) }));
+        const apex3 = { ...apex2, ...mapStage3(apex2.x, apex2.ty) };
+        const tv3Base = base3.map((p) => ({ x: p.x, y: p.ty }));
+        const tv3Apex = { x: apex3.x, y: apex3.ty };
+        const tangTV3 = computeConeEllipseTangents(tv3Apex, tv3Base);
+
+        const fv3Base = base3.map((p) => ({ x: p.x, y: p.fy }));
+        const fv3Apex = { x: apex3.x, y: apex3.fy };
+        const tangFV3 = computeConeEllipseTangents(fv3Apex, fv3Base); // apex3 is NEARER to observer -> inner arc of base in FV3 is discontinuous dashed!
+
+        return {
+          code: 'S5-Q12',
+          sheet: 5,
+          badge: 'FREE SUSPENSION · CG = h/4 = 15 MM',
+          title: 'Q12 · Cone (Ø50 × 60 mm, Freely Suspended from Generator Midpoint)',
+          question: 'A cone of base diameter 50 mm and axis 60 mm is freely suspended from the mid-point of a generator. Draw its projections when the top view of that generator is inclined at 45° to the reference line and apex is nearer to the observer.',
+          trueShape: 'Vertical Plumb Line m1\'–g1\' (CG at h/4 = 15 mm from base): Because apex o2 is nearer to the observer in Final FV3, the inner base arc behind the cone is discontinuous dashed while the outer base arc and tangent generators are dark solid HB.',
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Stage 1: Upright Cone (Ø50 × 60 mm), Locate CG g\' (h/4 = 15 mm) & Midpoint m\'',
+              just: 'Draw the Ø50 mm base circle (12 parts) in Top View and the 60 mm Front View. Mark Center of Gravity g\' on the axis at h/4 = 15 mm above the base, and midpoint m\' of extreme generator o\'–7\'. Join plumb line m\'–g\'.',
+              ops: [
+                { type: 'line', x1: -162, y1: 0, x2: 145, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -170, y: 2, text: 'X', bold: true, dur: 0.15 },
+                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.45 },
+                ...cPts.map((p) => ({ type: 'line', x1: cx1, y1: cy1, x2: p.x, y2: p.y, style: 'proj', dur: 0.12 })),
+                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: 3, dy: -6, r: 1.9, dur: 0.08 })),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 6, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.28 },
+                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.13 })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: h }], closed: true, style: 'hb', dur: 0.42 },
+                { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.2 },
+                { type: 'point', x: g1FV.x, y: g1FV.y, label: "g'", color: '#e11d48', dx: -12, dy: 4, r: 2.4, dur: 0.18 },
+                { type: 'point', x: m1FV.x, y: m1FV.y, label: "m'", color: '#e11d48', dx: 4, dy: 4, r: 2.4, dur: 0.18 },
+                { type: 'line', x1: g1FV.x, y1: g1FV.y, x2: m1FV.x, y2: m1FV.y, style: 'cut', label: 'Plumb', dur: 0.3 },
+                { type: 'dim', x1: cx1 - r, y1: 0, x2: cx1 - r, y2: cgH, offset: 7, label: '15 (h/4)', measLabel: 'CG of Cone = h/4 = 15 mm', dur: 0.3 },
+                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '60', measLabel: 'Given: Axis = 60 mm', dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Stage 2: Suspend Cone Vertically (Plumb Line m1\'–g1\' ⊥ XY) & Project TV2',
+              just: 'Rotate Stage 1 FV so plumb line m1\'–g1\' hangs strictly vertical (⊥ HP) from suspension point m1\'. Project all 12 base points and apex o1\' downward to intersect Stage 1 TV horizontal loci: draw the outer base arc & tangents dark HB and the hidden inner arc underneath the cone discontinuous dashed.',
+              ops: [
+                { type: 'line', x1: m2FV.x, y1: m2FV.y + 8, x2: g2FV.x, y2: g2FV.y - 4, style: 'cut', label: "m1'–g1' (⊥HP)", dur: 0.3 },
+                { type: 'point', x: m2FV.x, y: m2FV.y, label: "m1'", color: '#e11d48', dx: 4, dy: 4, r: 2.3, dur: 0.15 },
+                { type: 'point', x: g2FV.x, y: g2FV.y, label: "g1'", color: '#e11d48', dx: 4, dy: -4, r: 2.3, dur: 0.15 },
+                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].fy }, { x: base2[6].x, y: base2[6].fy }, { x: apex2.x, y: apex2.fy }], closed: true, style: 'hb', dur: 0.42 },
+                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: apex2.x, y2: apex2.fy, style: i === 3 ? 'axis' : 'proj', dur: 0.13 })),
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: base2[6].x + 5, y2: cPts[i].y, style: 'locus', dur: 0.12 })),
+                ...base2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.12 })),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: apex2.x, y2: apex2.ty, style: 'proj', dur: 0.16 },
+                { type: 'polyline', pts: tangTV2.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.38 },
+                { type: 'polyline', pts: tangTV2.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.42 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iA].x, y2: tv2Base[tangTV2.iA].y, style: 'hb', dur: 0.22 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iB].x, y2: tv2Base[tangTV2.iB].y, style: 'hb', dur: 0.22 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Tilt Suspended Generator TV at 45° (Apex Nearer Observer) & Project Final FV3',
+              just: 'Redraw Stage 2 Top View so the top view of the suspended generator (7₂–o2) is inclined at 45° to XY with apex o2 nearer to the observer (more negative y). Project upward to meet Stage 2 FV height loci: because apex o2 is in front of the base, draw the inner base arc behind the cone discontinuous dashed and the outer base arc & tangent generators dark solid HB.',
+              ops: [
+                { type: 'line', x1: a3.x - 32, y1: a3.y, x2: a3.x + 12, y2: a3.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: a3.x, cy: a3.y, startDeg: -180, endDeg: -135, r: 16, label: '45°', measLabel: 'Given Angle: Generator TV 45° to XY', dur: 0.35 },
+                { type: 'line', x1: a3.x, y1: a3.y, x2: tv3Apex.x, y2: tv3Apex.y, style: 'axis', dur: 0.22 },
+                { type: 'polyline', pts: tangTV3.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.35 },
+                { type: 'polyline', pts: tangTV3.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.4 },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iA].x, y2: tv3Base[tangTV3.iA].y, style: 'hb', dur: 0.2 },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iB].x, y2: tv3Base[tangTV3.iB].y, style: 'hb', dur: 0.2 },
+                { type: 'point', x: tv3Apex.x, y: tv3Apex.y, label: 'o2 (Nearer)', color: '#e11d48', dx: -24, dy: -8, r: 2.2, dur: 0.14 },
+                ...[0, 2, 4, 6].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: Math.max(...base3.map((p) => p.x)) + 8, y2: base2[i].fy, style: 'locus', dur: 0.14 })),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: Math.max(...base3.map((p) => p.x)) + 8, y2: apex2.fy, style: 'locus', dur: 0.16 },
+                ...base3.map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: p.fy, style: 'proj', dur: 0.1 })),
+                { type: 'line', x1: apex3.x, y1: apex3.ty, x2: apex3.x, y2: apex3.fy, style: 'proj', dur: 0.16 },
+                { type: 'polyline', pts: tangFV3.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
+                { type: 'polyline', pts: tangFV3.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iA].x, y2: fv3Base[tangFV3.iA].y, style: 'hb', dur: 0.24 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iB].x, y2: fv3Base[tangFV3.iB].y, style: 'hb', dur: 0.24 },
+                { type: 'point', x: fv3Apex.x, y: fv3Apex.y, label: "o2'", color: '#e11d48', dx: -14, dy: 5, r: 2.2, dur: 0.14 }
+              ]
+            }
+          ]
+        };
       }
 
       /* ============================================================================
@@ -4650,6 +6136,20 @@
         buildS4CircleBothPlanesQ9(),
         buildS4SemiCircleQ10(),
 
+        // SHEET 5: Projection of Solids (Q1–Q12)
+        buildS5PentPrismQ1(),
+        buildS5PentPrismQ2(),
+        buildS5HexPrismQ3(),
+        buildS5SquarePyramidQ4(),
+        buildS5PentPyramidApexQ5(),
+        buildS5HexPyramidBaseVisQ6(),
+        buildS5CylinderVPQ7(),
+        buildS5CylinderLyingQ8(),
+        buildS5CylinderBothPlanesQ9(),
+        buildS5ConeVPQ10(),
+        buildS5ConeHPQ11(),
+        buildS5ConeSuspendedQ12(),
+
         // SHEET 6: Section of Solids (Q1–Q8)
         buildS6SquarePrism(),
         buildS6PentagonLying(),
@@ -6930,6 +8430,7 @@
           const sheetTitles = {
             3: 'Points & Straight Lines',
             4: 'Projection of Planes',
+            5: 'Projection of Solids',
             6: 'Section of Solids',
             7: 'Surface Development'
           };
