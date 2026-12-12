@@ -3886,6 +3886,175 @@
         ];
       }
 
+      // S7-Q4: Frustum of Square Pyramid (30 mm base side, 40 mm axis, base edge || VP, horizontal cut at 20 mm)
+      // Solved via the true-length slant-edge rotation method (o-a -> a1 -> a1' -> o'a1') & radial sector O-A-B-C-D-A
+      function buildS7SquarePyramidFrustumQ4() {
+        const side = 30, h = 40, cutH = 20;
+        const cx = -70, cy = -32;
+        const half = side / 2; // 15 mm
+        const R = half * Math.SQRT2; // 21.2132 mm (plan length of each slant edge o-a, o-b, o-c, o-d)
+        const L = Math.hypot(R, h); // 45.2769 mm (true slant edge length o'a1')
+        const tCut = 1 - cutH / h; // 0.5 (fraction from apex to cut plane)
+        const Lcut = tCut * L; // 22.6385 mm (true cut length o'-1₁')
+
+        // Top View Square (edge a-b parallel to XY at bottom, c-d parallel to XY at top)
+        const tvBase = [
+          { lbl: 'a', x: cx - half, y: cy - half, dx: -11, dy: -8 },
+          { lbl: 'b', x: cx + half, y: cy - half, dx: 4, dy: -8 },
+          { lbl: 'c', x: cx + half, y: cy + half, dx: 4, dy: 4 },
+          { lbl: 'd', x: cx - half, y: cy + half, dx: -11, dy: 4 }
+        ];
+        const a1TV = { x: cx - R, y: cy }; // Rotated corner a1 on horizontal line through o
+        const a1FV = { x: cx - R, y: 0 };  // Projected a1' on XY
+        const apexFV = { x: cx, y: h };    // Apex o'
+
+        // Cut plane intersections at y = cutH (20 mm)
+        const cutTL = { x: cx - tCut * R, y: cutH }; // 1₁' on true-length edge o'a1'
+        const cutLeftFV = { x: cx - tCut * half, y: cutH }; // 1'(4')
+        const cutRightFV = { x: cx + tCut * half, y: cutH }; // 2'(3')
+        const tvCut = [
+          { lbl: '1', x: cx - tCut * half, y: cy - tCut * half },
+          { lbl: '2', x: cx + tCut * half, y: cy - tCut * half },
+          { lbl: '3', x: cx + tCut * half, y: cy + tCut * half },
+          { lbl: '4', x: cx - tCut * half, y: cy + tCut * half }
+        ];
+
+        // Radial Sector Development O-A-B-C-D-A on the right (cleanly above XY)
+        const oxDev = 36, oyDev = 52;
+        const alphaDeg = 2 * Math.asin(side / (2 * L)) * RAD; // 38.694° per triangular face
+        const startDeg = -142;
+        const endDeg = startDeg + 4 * alphaDeg; // +12.78°
+        const devNames = ['A', 'B', 'C', 'D', 'A'];
+        const cutNums = ['1', '2', '3', '4', '1'];
+
+        const sector = devNames.map((lbl, k) => {
+          const ang = startDeg + k * alphaDeg;
+          const rad = ang * DEG;
+          return {
+            lbl,
+            cutLbl: cutNums[k],
+            ang,
+            rimX: oxDev + L * Math.cos(rad),
+            rimY: oyDev + L * Math.sin(rad),
+            cutX: oxDev + Lcut * Math.cos(rad),
+            cutY: oyDev + Lcut * Math.sin(rad),
+            lx: Math.round(9 * Math.cos(rad)) - 3,
+            ly: Math.round(9 * Math.sin(rad))
+          };
+        });
+
+        const devOutline = [
+          ...sector.map((s) => ({ x: s.rimX, y: s.rimY })),
+          ...sector.slice().reverse().map((s) => ({ x: s.cutX, y: s.cutY }))
+        ];
+
+        return [
+          {
+            phase: 'Step 1',
+            title: 'Draw XY, Top View Square (a–b || XY) & Front View of Square Pyramid',
+            just: 'Draw XY. Construct the 30 mm square base a-b-c-d in Top View with edge a-b parallel to VP (XY) and diagonals intersecting at apex o. Project base corners to XY (a\'(d\'), b\'(c\')) and apex o to height 40 mm (o\') to draw the Front View.',
+            ops: [
+              { type: 'line', x1: -115, y1: 0, x2: 96, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+              { type: 'text', x: -123, y: 3, text: 'X', bold: true, dur: 0.18 },
+              { type: 'polyline', pts: tvBase, closed: true, style: 'hb', dur: 0.5 },
+              { type: 'line', x1: tvBase[0].x, y1: tvBase[0].y, x2: tvBase[2].x, y2: tvBase[2].y, style: 'hb', dur: 0.25 },
+              { type: 'line', x1: tvBase[1].x, y1: tvBase[1].y, x2: tvBase[3].x, y2: tvBase[3].y, style: 'hb', dur: 0.25 },
+              ...tvBase.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: p.dx, dy: p.dy, dur: 0.16 })),
+              { type: 'point', x: cx, y: cy, label: 'o', color: '#0284c7', dx: 4, dy: -8, dur: 0.16 },
+              { type: 'dim', x1: tvBase[0].x, y1: tvBase[0].y, x2: tvBase[1].x, y2: tvBase[1].y, offset: -9, label: '30', measLabel: 'Given: Base Side = 30 mm', dur: 0.3 },
+              { type: 'line', x1: tvBase[3].x, y1: tvBase[3].y, x2: tvBase[3].x, y2: 0, style: 'proj', dur: 0.22 },
+              { type: 'line', x1: tvBase[2].x, y1: tvBase[2].y, x2: tvBase[2].x, y2: 0, style: 'proj', dur: 0.22 },
+              { type: 'line', x1: cx, y1: cy, x2: cx, y2: h + 4, style: 'axis', dur: 0.28 },
+              { type: 'polyline', pts: [{ x: cx - half, y: 0 }, { x: cx + half, y: 0 }, apexFV], closed: true, style: 'proj', dur: 0.45 },
+              { type: 'point', x: cx - half, y: 0, label: "a'(d')", color: '#0f172a', dx: -16, dy: 6, dur: 0.16 },
+              { type: 'point', x: cx + half, y: 0, label: "b'(c')", color: '#0f172a', dx: 4, dy: 6, dur: 0.16 },
+              { type: 'point', x: apexFV.x, y: apexFV.y, label: "o'", color: '#0f172a', dx: 4, dy: 5, dur: 0.18 },
+              { type: 'dim', x1: cx + half, y1: 0, x2: cx + half, y2: h, offset: 8, label: '40', measLabel: 'Given: Axis Height = 40 mm', dur: 0.3 }
+            ]
+          },
+          {
+            phase: 'Step 2',
+            title: 'Find True Slant Edge Length (o–a → a1 → a1\' → o\'a1\') via Bow Compass',
+            just: 'Since none of the slant edges (o-a, o-b, o-c, o-d) are parallel to XY in Top View, draw a horizontal line through o, swing a Bow Compass arc centered at o with radius o-a to meet it at a1, project a1 up to XY at a1\', and join o\'-a1\' for the true slant edge length L.',
+            ops: [
+              { type: 'line', x1: cx + half + 12, y1: cy, x2: a1TV.x - 10, y2: cy, style: 'locus', dur: 0.3 },
+              { type: 'arc', cx, cy, r: R, startDeg: -135, endDeg: -180, style: 'locus', compass: true, dur: 0.55 },
+              { type: 'point', x: a1TV.x, y: a1TV.y, label: 'a1', color: '#e11d48', dx: -14, dy: 4, dur: 0.2 },
+              { type: 'line', x1: a1TV.x, y1: a1TV.y, x2: a1FV.x, y2: a1FV.y, style: 'proj', dur: 0.35 },
+              { type: 'point', x: a1FV.x, y: a1FV.y, label: "a1'", color: '#e11d48', dx: -15, dy: 6, dur: 0.2 },
+              { type: 'line', x1: apexFV.x, y1: apexFV.y, x2: a1FV.x, y2: a1FV.y, style: 'fold', label: 'TL', dur: 0.45 }
+            ]
+          },
+          {
+            phase: 'Step 3',
+            title: 'Draw Horizontal Cutting Plane V.T. (20 mm High) & Mark True Cut Point 1₁\'',
+            just: 'Draw the horizontal cutting plane V.T. parallel to XY at 20 mm height. It cuts slant edges at 1\'(4\'), 2\'(3\') and intersects the true-length slant edge o\'-a1\' directly at 1₁\' (giving the exact true cut distance o\'-1₁\'). Darken the retained frustum in FV and project 1-2-3-4 to TV.',
+            ops: [
+              { type: 'dim', x1: cx + half, y1: 0, x2: cx + half, y2: cutH, offset: 17, label: '20', measLabel: 'Given: Cut Height = 20 mm', dur: 0.35 },
+              { type: 'line', x1: a1FV.x - 6, y1: cutH, x2: cx + half + 10, y2: cutH, style: 'cut', label: 'V.T.', dur: 0.5 },
+              { type: 'point', x: cutTL.x, y: cutTL.y, label: "1₁'", color: '#dc2626', dx: -16, dy: 4, dur: 0.2 },
+              { type: 'point', x: cutLeftFV.x, y: cutLeftFV.y, label: "1'(4')", color: '#dc2626', dx: -18, dy: 8, dur: 0.2 },
+              { type: 'point', x: cutRightFV.x, y: cutRightFV.y, label: "2'(3')", color: '#dc2626', dx: 4, dy: 5, dur: 0.2 },
+              { type: 'polyline', pts: [{ x: cx - half, y: 0 }, { x: cx + half, y: 0 }, cutRightFV, cutLeftFV], closed: true, style: 'hb', dur: 0.45 },
+              { type: 'line', x1: cutLeftFV.x, y1: cutH, x2: cutLeftFV.x, y2: tvCut[0].y, style: 'proj', dur: 0.25 },
+              { type: 'line', x1: cutRightFV.x, y1: cutH, x2: cutRightFV.x, y2: tvCut[1].y, style: 'proj', dur: 0.25 },
+              { type: 'polyline', pts: tvCut, closed: true, style: 'hb', dur: 0.4 },
+              ...tvCut.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: i === 0 || i === 3 ? -9 : 4, dy: i < 2 ? -8 : 4, r: 2.1, dur: 0.14 }))
+            ]
+          },
+          {
+            phase: 'Step 4',
+            title: 'Swing Development Arc (Radius = True Length o\'–a1\') & Step Off 4 × 30 mm Base Chords',
+            just: 'With Bow Compass set to true slant edge length o\'-a1\', center at apex O and swing a large arc. Mark A, then step off 4 equal 30 mm base chords (A-B, B-C, C-D, D-A) along the arc and join radial slant edges O-A, O-B, O-C, O-D, O-A.',
+            ops: [
+              { type: 'point', x: oxDev, y: oyDev, label: 'O', color: '#0f172a', dx: -4, dy: 8, dur: 0.2 },
+              { type: 'compassTransfer', srcX1: apexFV.x, srcY1: apexFV.y, srcX2: a1FV.x, srcY2: a1FV.y, dstX1: oxDev, dstY1: oyDev, dstX2: sector[0].rimX, dstY2: sector[0].rimY, dur: 0.55 },
+              { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg, style: 'proj', compass: true, dur: 0.55 },
+              { type: 'point', x: sector[0].rimX, y: sector[0].rimY, label: 'A', color: '#0f172a', dx: sector[0].lx, dy: sector[0].ly, dur: 0.18 },
+              ...sector.slice(0, 4).flatMap((s, i) => [
+                {
+                  type: 'compassTransfer',
+                  srcX1: tvBase[0].x, srcY1: tvBase[0].y,
+                  srcX2: tvBase[1].x, srcY2: tvBase[1].y,
+                  dstX1: s.rimX, dstY1: s.rimY,
+                  dstX2: sector[i + 1].rimX, dstY2: sector[i + 1].rimY,
+                  measLabel: i === 0 ? 'Given: Base Side = 30 mm' : '',
+                  dur: 0.38
+                },
+                { type: 'point', x: sector[i + 1].rimX, y: sector[i + 1].rimY, label: sector[i + 1].lbl, color: '#0f172a', dx: sector[i + 1].lx, dy: sector[i + 1].ly, dur: 0.16 }
+              ]),
+              ...sector.map((s) => ({ type: 'line', x1: oxDev, y1: oyDev, x2: s.rimX, y2: s.rimY, style: 'proj', dur: 0.22 })),
+              ...sector.slice(0, 4).map((s, i) => ({
+                type: 'line', x1: s.rimX, y1: s.rimY, x2: sector[i + 1].rimX, y2: sector[i + 1].rimY, style: 'proj', dur: 0.2
+              }))
+            ]
+          },
+          {
+            phase: 'Step 5',
+            title: 'Transfer True Cut Length (o\'–1₁\') via Bow Compass onto O–A, O–B, O–C, O–D, O–A',
+            just: 'Open the Bow Compass to the true cut length o\'-1₁\' on the true-length slant edge, plant the needle at O, and swing an arc across all five radial edges to locate cut points 1, 2, 3, 4, 1.',
+            ops: [
+              { type: 'compassTransfer', srcX1: apexFV.x, srcY1: apexFV.y, srcX2: cutTL.x, srcY2: cutTL.y, dstX1: oxDev, dstY1: oyDev, dstX2: sector[0].cutX, dstY2: sector[0].cutY, dur: 0.55 },
+              { type: 'arc', cx: oxDev, cy: oyDev, r: Lcut, startDeg, endDeg, style: 'locus', compass: true, dur: 0.55 },
+              ...sector.map((s) => ({
+                type: 'point', x: s.cutX, y: s.cutY, label: s.cutLbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.18
+              }))
+            ]
+          },
+          {
+            phase: 'Step 6',
+            title: 'Join Straight Cut Chords (1–2–3–4–1) & Darken Final Frustum Development',
+            just: 'Join straight top chords 1-2, 2-3, 3-4, 4-1 and darken the four trapezoidal lateral faces (A-B-2-1, B-C-3-2, C-D-4-3, D-A-1-4) in thick HB to complete the development of the square pyramid frustum.',
+            ops: [
+              { type: 'polyline', pts: devOutline, closed: true, style: 'hb', dur: 0.65 },
+              ...sector.slice(1, 4).map((s) => ({
+                type: 'line', x1: s.cutX, y1: s.cutY, x2: s.rimX, y2: s.rimY, style: 'hb', dur: 0.25
+              }))
+            ]
+          }
+        ];
+      }
+
       // S7-Q6: Cylinder (Ø40 x 60 mm, 8 EQUAL PARTS, cut by V.T. at 45° bisecting axis)
       function buildS7CylinderDev() {
         const dia = 40, r = 20, h = 60, cutAng = 45;
@@ -4521,11 +4690,11 @@
         {
           code: 'S7-Q4',
           sheet: 7,
-          badge: '5-TRIANGLE SECTOR',
-          title: 'Q4 · Development of Pentagonal Pyramid (30 × 65 mm, Cut at 45°)',
-          question: 'A pentagonal pyramid, base 30 mm side and axis 65 mm long, rests on its base on the HP with a base edge parallel to the VP. It is cut by a section plane perpendicular to the VP, inclined at 45° to the HP and bisecting the axis. Draw the development of the lateral surface of the truncated pyramid.',
-          trueShape: '5-Triangle Radial Sector',
-          steps: buildS7PyramidDev({ n: 5, side: 30, h: 65, rotDeg: 234, cutAng: 45, cutH: 32.5, labels: ['a', 'b', 'c', 'd', 'e'] })
+          badge: 'SQUARE PYRAMID FRUSTUM',
+          title: 'Q4 · Development of Square Pyramid Frustum (30 × 40 mm, Cut at 20 mm)',
+          question: 'Draw the development of the lateral surface of the frustum of the square pyramid of side of base 30 mm and axis 40 mm, resting on H.P. with one of the base edges parallel to V.P. It is cut by a horizontal cutting plane at a height of 20 mm.',
+          trueShape: '4-Trapezoid Radial Sector (True Slant Edge o\'a1\' = 45.3 mm via o-a → a1 Rotation)',
+          steps: buildS7SquarePyramidFrustumQ4()
         },
         {
           code: 'S7-Q5',
