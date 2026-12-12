@@ -1579,8 +1579,9 @@
             this._drawArrowhead(d1.x, d1.y, ang + Math.PI, 6 * u, '#0369a1');
             this._drawArrowhead(cur2.x, cur2.y, ang, 6 * u, '#0369a1');
           }
-          if (t > 0.6 && op.label) {
-            this._placeLabel(op.label, 0.5 * (d1.x + cur2.x) + 4, 0.5 * (d1.y + cur2.y) - 4, '#0369a1', true);
+          const dimLabel = op.label || op.text || '';
+          if (t > 0.6 && dimLabel) {
+            this._placeLabel(dimLabel, 0.5 * (d1.x + cur2.x) + 4, 0.5 * (d1.y + cur2.y) - 4, '#0369a1', true);
           }
           ctx.restore();
         }
@@ -1746,25 +1747,11 @@
             return { sx: c.x, sy: c.y };
           }
 
-          if (op.type === 'dim') {
-            this._drawDimension({ ...op, label: op.label || op.text || '' }, t);
-            const m = this.toScreen(0.5 * (op.x1 + op.x2), 0.5 * (op.y1 + op.y2));
-            return { sx: m.x, sy: m.y };
-          }
-
           if (op.type === 'hatch') {
             const rawPts = op.pts || [];
             const pts = op.smooth ? sampleSmoothCurve(rawPts, true, op.smooth) : rawPts;
             this._drawHatch(pts, op.angleDeg || 45, op.spacing || 2.4, t);
             return null;
-          }
-
-          if (op.type === 'protractor') {
-            const base = op.startDeg !== undefined ? op.startDeg : (op.baseDeg || 0);
-            const target = op.endDeg !== undefined ? op.endDeg : (op.targetDeg || 0);
-            this._drawProtractor(op.cx, op.cy, base, base + (target - base) * t, op.r || 14, t > 0.7 ? op.label : '');
-            const c = this.toScreen(op.cx, op.cy);
-            return { sx: c.x, sy: c.y };
           }
 
           if (op.type === 'compassTransfer') {
@@ -4015,9 +4002,9 @@
         ];
       }
 
-      // S7-Q7: Cylinder (Ø50 x 70 mm, 8 EQUAL PARTS, pierced by 24 mm square hole with faces at 45° to HP)
+      // S7-Q7: Cylinder (Ø50 x 65 mm, 8 EQUAL PARTS, pierced by 25 mm square hole with faces at 45° to HP)
       function buildS7CylinderHole() {
-        const dia = 50, r = 25, h = 70;
+        const dia = 50, r = 25, h = 65, holeSide = 25;
         const cx = -74, cy = -36;
         const n = 8;
         const pts = [];
@@ -4030,9 +4017,13 @@
         const xDev0 = -32;
         const stepW = stretch / n;
         const hMid = h / 2;
-        const holeHalf = 12 * Math.SQRT2;
+        const holeHalf = (holeSide / 2) * Math.SQRT2; // 17.68 mm
 
-        const arcOff = r * Math.asin(holeHalf / r);
+        const alphaHoleDeg = Math.asin(Math.min(1, holeHalf / r)) * RAD; // 45.0°
+        const arcOff = r * (alphaHoleDeg * DEG); // 19.63 mm
+        const dyPierce = Math.sqrt(Math.max(0, r * r - holeHalf * holeHalf));
+        const tvP = { x: cx - holeHalf, y: cy - dyPierce };
+        const tvQ = { x: cx + holeHalf, y: cy - dyPierce };
         const xGen3 = xDev0 + 2 * stepW;
         const xGen7 = xDev0 + 6 * stepW;
 
@@ -4082,45 +4073,56 @@
           },
           {
             phase: 'Step 2',
-            title: 'Project Uncut Elevation View (70 mm)',
-            just: 'Project the 5 generator columns upward to XY and height 70 mm to generate the Elevation View of the cylinder.',
+            title: `Project Uncut Elevation View (${h} mm)`,
+            just: `Project the 5 generator columns upward to XY and height ${h} mm to generate the Elevation View of the cylinder.`,
             ops: [
               ...pts.slice(0, 5).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.25 })),
               { type: 'polyline', pts: [
                 { x: cx - r, y: 0 }, { x: cx + r, y: 0 }, { x: cx + r, y: h }, { x: cx - r, y: h }
               ], closed: true, style: 'hb', dur: 0.45 },
               { type: 'line', x1: cx, y1: 0, x2: cx, y2: h, style: 'axis', dur: 0.3 },
-              { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: h, offset: 6, text: '70', measLabel: 'Given: Height = 70 mm', dur: 0.3 }
+              { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: h, offset: 6, text: `${h}`, measLabel: `Given: Height = ${h} mm`, dur: 0.3 }
             ]
           },
           {
             phase: 'Step 3',
-            title: 'Lay Out Stretch-Out Rectangle (πD = 157.1 mm, 8 Strips)',
-            just: 'Lay out the 157.1 × 70 mm rectangle divided into 8 equal strips (1–8–1). Front hole centers on Gen 3 and rear hole centers on Gen 7.',
+            title: `Lay Out Stretch-Out Rectangle (πD = ${stretch.toFixed(1)} mm, 8 Strips)`,
+            just: `Lay out the ${stretch.toFixed(1)} × ${h} mm rectangle divided into 8 equal strips (1–8–1). Front hole centers on Gen 3 and rear hole centers on Gen 7.`,
             ops: [
               { type: 'polyline', pts: [
                 { x: xDev0, y: 0 }, { x: xDev0 + stretch, y: 0 },
                 { x: xDev0 + stretch, y: h }, { x: xDev0, y: h }
               ], closed: true, style: 'hb', dur: 0.5 },
               ...cols.map((c) => ({ type: 'line', x1: c.devX, y1: 0, x2: c.devX, y2: h, style: 'proj', dur: 0.2 })),
-              ...cols.map((c) => ({ type: 'text', x: c.devX - 2, y: -9, text: `${c.idx}`, bold: true, size: 10.5, dur: 0.14 }))
+              ...cols.map((c) => ({ type: 'text', x: c.devX - 2, y: -9, text: `${c.idx}`, bold: true, size: 10.5, dur: 0.14 })),
+              { type: 'text', x: xDev0, y: -26, text: 'ARC & STRETCH-OUT CALCULATION (R = 25 mm, H = 65 mm):', bold: true, color: '#0369a1', dur: 0.2 },
+              { type: 'text', x: xDev0, y: -35, text: `Circumference = πD = π × ${dia} = ${stretch.toFixed(1)} mm (8 parts = ${stepW.toFixed(1)} mm each)`, color: '#1e293b', dur: 0.2 }
             ]
           },
           {
             phase: 'Step 4',
-            title: 'Draw 24 mm Square Hole (Faces at 45° to HP) in Elevation',
-            just: 'Draw the 24 mm square hole centered at 35 mm above XY with faces at 45° to HP, and project its piercing width onto the Top View circle.',
+            title: `Draw ${holeSide} mm Square Hole (Faces at 45° to HP) & Piercing Arc Angle α = ${alphaHoleDeg.toFixed(1)}°`,
+            just: `Draw the ${holeSide} mm square hole centered at ${hMid.toFixed(1)} mm above XY with faces at 45° to HP (half-diagonal = ${holeSide}/√2 = ${holeHalf.toFixed(2)} mm). Project piercing points p, q onto the Top View circle to obtain central arc angle α = sin⁻¹(${holeHalf.toFixed(2)} / ${r}) = ${alphaHoleDeg.toFixed(1)}° and true arc offset s = R·α = ${arcOff.toFixed(1)} mm.`,
             ops: [
-              { type: 'polyline', pts: fvHole, closed: true, style: 'cut', measLabel: 'Given: 24 mm Square Hole', dur: 0.5 },
+              { type: 'line', x1: cx - 10, y1: hMid - holeHalf, x2: cx + 16, y2: hMid - holeHalf, style: 'proj', dur: 0.2 },
+              { type: 'protractor', cx, cy: hMid - holeHalf, startDeg: 0, endDeg: 45, r: 10, label: '45°', measLabel: 'Given Angle: Hole Faces 45° to HP', dur: 0.35 },
+              { type: 'polyline', pts: fvHole, closed: true, style: 'cut', measLabel: `Given: ${holeSide} mm Square Hole`, dur: 0.5 },
               ...fvHole.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: `${i + 1}'`, color: '#dc2626', dx: 3, dy: -4, dur: 0.2 })),
               { type: 'line', x1: cx - holeHalf, y1: hMid, x2: cx - holeHalf, y2: cy - r, style: 'hidden', dur: 0.3 },
-              { type: 'line', x1: cx + holeHalf, y1: hMid, x2: cx + holeHalf, y2: cy - r, style: 'hidden', dur: 0.3 }
+              { type: 'line', x1: cx + holeHalf, y1: hMid, x2: cx + holeHalf, y2: cy - r, style: 'hidden', dur: 0.3 },
+              { type: 'line', x1: cx, y1: cy, x2: tvP.x, y2: tvP.y, style: 'locus', dur: 0.22 },
+              { type: 'line', x1: cx, y1: cy, x2: tvQ.x, y2: tvQ.y, style: 'locus', dur: 0.22 },
+              { type: 'point', x: tvP.x, y: tvP.y, label: 'p', color: '#be123c', dx: -10, dy: -8, dur: 0.16 },
+              { type: 'point', x: tvQ.x, y: tvQ.y, label: 'q', color: '#be123c', dx: 4, dy: -8, dur: 0.16 },
+              { type: 'protractor', cx, cy, startDeg: -90, endDeg: -90 + alphaHoleDeg, r: 12, label: `α=${alphaHoleDeg.toFixed(1)}°`, dur: 0.4 },
+              { type: 'text', x: xDev0, y: -44, text: `Half-Diag = ${holeSide}/√2 = ${holeHalf.toFixed(2)} mm  |  α = sin⁻¹(${holeHalf.toFixed(2)}/${r}) = ${alphaHoleDeg.toFixed(1)}°`, color: '#1e293b', dur: 0.2 },
+              { type: 'text', x: xDev0, y: -53, text: `Arc Offset s = R × α = ${r} × (${alphaHoleDeg.toFixed(1)}° × π/180°) = ${arcOff.toFixed(1)} mm from Gen 3 & 7`, color: '#0369a1', bold: true, dur: 0.2 }
             ]
           },
           {
             phase: 'Step 5',
             title: 'Project Hole Cut Lines onto Cylinder Generators',
-            just: 'Project horizontal rays from hole vertices onto Gen 3 (front center), Gen 7 (rear center), and their mapped circumferential arc offsets ±18.6 mm.',
+            just: `Project horizontal rays from hole vertices onto Gen 3 (front center), Gen 7 (rear center), and their mapped circumferential arc offsets ±${arcOff.toFixed(1)} mm.`,
             ops: [
               { type: 'locusStop', transientStop: true, x1: fvHole[0].x, y1: fvHole[0].y, x2: xGen3, y2: hMid + holeHalf, tx: xGen3, ty: hMid + holeHalf, guideX1: xGen3, guideY1: 0, guideX2: xGen3, guideY2: h, dur: 0.35 },
               { type: 'locusStop', transientStop: true, x1: fvHole[2].x, y1: fvHole[2].y, x2: xGen3, y2: hMid - holeHalf, tx: xGen3, ty: hMid - holeHalf, guideX1: xGen3, guideY1: 0, guideX2: xGen3, guideY2: h, dur: 0.35 },
@@ -4139,9 +4141,13 @@
         ];
       }
 
-      // S7-Q8, S7-Q9, S7-Q10: Cones (Ø50 x 65 mm, 8 EQUAL PARTS)
-      function buildS7ConeDev(mode) {
-        const dia = 50, r = 25, h = 65;
+      // S7-Q8 (Ø40 × 60 mm, 30° AIP), S7-Q9 (Ø50 × 60 mm), S7-Q10 (Ø50 × 60 mm) — Per-Question R & H Arc Calculations
+      function buildS7ConeDev(mode, opts = {}) {
+        const dia = opts.dia || 50;
+        const r = dia / 2;
+        const h = opts.h || 60;
+        const cutAng = opts.cutAng || 30;
+        const tanCut = Math.tan(cutAng * DEG);
         const L = Math.hypot(r, h);
         const thetaDeg = (360 * r) / L;
         const n = 8;
@@ -4159,15 +4165,15 @@
 
         // Exact cutting plane geometry for parabola (15 mm perpendicular from apex / o'1') and hyperbola (60° through cx + 10)
         const slopePar = h / r;
-        const t0Par = (15 * L) / (2 * r * h); // 0.32142 -> exact 15 mm perpendicular distance from apex o'
+        const t0Par = (15 * L) / (2 * r * h);
         const x0Par = cx + t0Par * r;
         const y0Par = (1 - t0Par) * h;
         const xFootPar = cx + 15 * (h / L);
         const yFootPar = h - 15 * (r / L);
-        const xBasePar = x0Par - y0Par / slopePar; // cx - 8.93 mm (between gen 2/8 and gen 3/7)
+        const xBasePar = x0Par - y0Par / slopePar;
 
         const tan60 = Math.tan(60 * DEG);
-        const xBaseHyp = cx + 10; // 10 mm right of axis (between gen 3/7 and gen 4/6)
+        const xBaseHyp = cx + 10;
 
         const genCuts = [];
         for (let k = 0; k <= n; k++) {
@@ -4182,7 +4188,8 @@
           let isCut = true;
 
           if (mode === '45cut') {
-            const tBase = (32.5 + (p.x - cx)) / (h - (cx - p.x));
+            const cutH = h / 2;
+            const tBase = (cutH + (p.x - cx) * tanCut) / (h + (p.x - cx) * tanCut);
             tApex = 1 - tBase;
             fx = p.x + tBase * (cx - p.x);
             fy = tBase * h;
@@ -4229,14 +4236,17 @@
         let extraOpsStep4 = [];
         let extraOpsStep5 = [];
         let extraOpsStep6 = [];
+        let modeCalcLine = `Cut Plane: V.T. at ${cutAng}° to HP through axis midpoint (${(h / 2).toFixed(1)} mm)`;
         let step4Just = 'Draw cutting plane V.T. across the Elevation View and project each generator cut horizontally onto extreme true-length generator o\'5\'.';
         let step5Just = 'Transfer each true cut distance from apex O onto its matching radial generator in the sector development via Bow Compass.';
 
         if (mode === '45cut') {
+          const cutH = h / 2;
           const cutCurve = genCuts.slice().reverse().map(g => ({ x: g.cutX, y: g.cutY }));
           extraOpsStep4 = [
-            { type: 'protractor', cx, cy: 32.5, r: 14, baseDeg: 0, targetDeg: 45, label: '45°', measLabel: 'Given Angle: 45° to HP', dur: 0.45 },
-            { type: 'line', x1: cx - r - 4, y1: 32.5 - r - 4, x2: cx + r + 4, y2: 32.5 + r + 4, style: 'cut', label: 'V.T.', dur: 0.5 }
+            { type: 'line', x1: cx - 10, y1: cutH, x2: cx + 22, y2: cutH, style: 'proj', dur: 0.2 },
+            { type: 'protractor', cx, cy: cutH, r: 14, baseDeg: 0, targetDeg: cutAng, label: `${cutAng}°`, measLabel: `Given Angle: ${cutAng}° to HP`, dur: 0.45 },
+            { type: 'line', x1: cx - r - 4, y1: cutH - (r + 4) * tanCut, x2: cx + r + 4, y2: cutH + (r + 4) * tanCut, style: 'cut', label: 'V.T.', dur: 0.5 }
           ];
           extraOpsStep6 = [
             { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg: startDeg + thetaDeg, style: 'hb', dur: 0.45 },
@@ -4247,31 +4257,29 @@
         } else if (mode === 'parabola') {
           const dxBase = xBasePar - cx;
           const dyBase = Math.sqrt(Math.max(0, r * r - dxBase * dxBase));
-          const tvA = { x: xBasePar, y: cy - dyBase }; // front base rim between 2 & 3
-          const tvB = { x: xBasePar, y: cy + dyBase }; // rear base rim between 7 & 8
+          const tvA = { x: xBasePar, y: cy - dyBase };
+          const tvB = { x: xBasePar, y: cy + dyBase };
           const phiDeg = Math.acos(Math.max(-1, Math.min(1, dxBase / r))) * RAD;
-          const kA = ((180 - phiDeg) / 360) * n; // ~1.535 (between 2 and 3)
-          const kB = ((180 + phiDeg) / 360) * n; // ~6.465 (between 7 and 8)
+          const kA = ((180 - phiDeg) / 360) * n;
+          const kB = ((180 + phiDeg) / 360) * n;
           const angA = startDeg + kA * dTheta;
           const angB = startDeg + kB * dTheta;
           const ptA = { x: oxDev + L * Math.cos(angA * DEG), y: oyDev + L * Math.sin(angA * DEG) };
           const ptB = { x: oxDev + L * Math.cos(angB * DEG), y: oyDev + L * Math.sin(angB * DEG) };
-
-          // Strictly monotonic parabolic cut curve: a -> p3 -> p4 -> p5 -> p6 -> p7 -> b (never includes uncut 2 or 8!)
           const innerCuts = [ptA, ...activeCuts.map((g) => ({ x: g.cutX, y: g.cutY })), ptB];
-          step4Just = 'Draw V.T. parallel to extreme generator o\'1\' at 15 mm perpendicular distance from apex o\'. Mark base-piercing point a\'(b\') on XY, drop a vertical projector down to the Top View base circle to locate a (between 2 & 3) and b (between 7 & 8), and project cut points p3\'–p7\' horizontally onto true-length generator o\'5\'.';
+          const arc2a = r * ((180 - phiDeg - 45) * DEG);
+          modeCalcLine = `Base Cut a, b: Arc 2–a = 8–b = ${arc2a.toFixed(1)} mm (Δθ = ${(angA - genCuts[1].ang).toFixed(1)}° past Gen 2)`;
+          step4Just = 'Draw V.T. parallel to extreme generator o\'1\' at 15 mm perpendicular distance from apex o\'. Drop a vertical projector from base piercing point a\'(b\') down to the Top View base circle to locate a (between 2 & 3) and b (between 7 & 8), and project cut points p3\'–p7\' horizontally onto o\'5\'.';
           step5Just = 'Swing true cut radii for generators 3–7 from apex O via Bow Compass. Then measure chord distances 2–a and 8–b directly off the Top View base circle with the Bow Compass and mark points a and b on the development base arc from 2 and 8.';
           extraOpsStep4 = [
             { type: 'dim', x1: cx, y1: h, x2: xFootPar, y2: yFootPar, offset: 0, label: '15', measLabel: 'Given: 15 mm from apex', dur: 0.4 },
             { type: 'line', x1: xBasePar - 2.5, y1: -2.5 * slopePar, x2: x0Par + 3.5, y2: y0Par + 3.5 * slopePar, style: 'cut', label: "V.T. || o'1'", dur: 0.5 },
             { type: 'point', x: xBasePar, y: 0, label: "a'(b')", color: '#dc2626', dx: -16, dy: 6, dur: 0.22 },
-            // Vertical projector from a'(b') down to Top View base circle to locate a and b
             { type: 'line', x1: xBasePar, y1: 0, x2: xBasePar, y2: tvA.y - 3, style: 'locus', dur: 0.35 },
             { type: 'point', x: tvA.x, y: tvA.y, label: 'a', color: '#be123c', dx: -10, dy: -8, dur: 0.2 },
             { type: 'point', x: tvB.x, y: tvB.y, label: 'b', color: '#be123c', dx: -10, dy: 8, dur: 0.2 }
           ];
           extraOpsStep5 = [
-            // Transfer chord 2-a and chord 8-b from Top View base circle onto development rim via Bow Compass
             {
               type: 'compassTransfer',
               srcX1: pts[1].x, srcY1: pts[1].y,
@@ -4301,17 +4309,18 @@
         } else {
           const dxBase = xBaseHyp - cx;
           const dyBase = Math.sqrt(Math.max(0, r * r - dxBase * dxBase));
-          const tvA = { x: xBaseHyp, y: cy - dyBase }; // front base rim between 3 & 4
-          const tvB = { x: xBaseHyp, y: cy + dyBase }; // rear base rim between 6 & 7
+          const tvA = { x: xBaseHyp, y: cy - dyBase };
+          const tvB = { x: xBaseHyp, y: cy + dyBase };
           const phiDeg = Math.acos(Math.max(-1, Math.min(1, dxBase / r))) * RAD;
-          const kA = ((180 - phiDeg) / 360) * n; // ~2.524 (between 3 and 4)
-          const kB = ((180 + phiDeg) / 360) * n; // ~5.476 (between 6 and 7)
+          const kA = ((180 - phiDeg) / 360) * n;
+          const kB = ((180 + phiDeg) / 360) * n;
           const angA = startDeg + kA * dTheta;
           const angB = startDeg + kB * dTheta;
           const ptA = { x: oxDev + L * Math.cos(angA * DEG), y: oyDev + L * Math.sin(angA * DEG) };
           const ptB = { x: oxDev + L * Math.cos(angB * DEG), y: oyDev + L * Math.sin(angB * DEG) };
-
           const hypCurve = [ptA, ...activeCuts.map((g) => ({ x: g.cutX, y: g.cutY })), ptB];
+          const arc3a = r * ((180 - phiDeg - 90) * DEG);
+          modeCalcLine = `Base Cut a, b (10 mm from axis): Arc 3–a = 7–b = ${arc3a.toFixed(1)} mm (Δθ = ${(angA - genCuts[2].ang).toFixed(1)}° past Gen 3)`;
           step4Just = 'Draw V.T. at 60° to HP through a\'(b\') 10 mm from axis. Drop a vertical projector from a\'(b\') down to the Top View base circle to mark a (between 3 & 4) and b (between 6 & 7), and project cut points p4\'–p6\' horizontally onto o\'5\'.';
           step5Just = 'Swing true cut radii for generators 4–6 from apex O via Bow Compass. Then measure chord distances 3–a and 7–b directly off the Top View base circle with the Bow Compass and mark points a and b on the development base arc from 3 and 7.';
           extraOpsStep4 = [
@@ -4354,8 +4363,8 @@
         return [
           {
             phase: 'Step 1',
-            title: 'Draw XY & Cone Base Circle Divided into 8 Equal Parts',
-            just: 'Draw XY and construct the Ø50 mm base circle below XY divided into 8 equal parts (1–8, 45° sectors) with radial Top View generators.',
+            title: `Draw XY & Cone Base Circle (Ø${dia} mm) Divided into 8 Equal Parts`,
+            just: `Draw XY and construct the Ø${dia} mm (R = ${r} mm) base circle below XY divided into 8 equal parts (1–8, 45° sectors) with radial Top View generators.`,
             ops: [
               { type: 'line', x1: -115, y1: 0, x2: 135, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
               { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
@@ -4363,13 +4372,13 @@
               ...pts.map((p) => ({ type: 'line', x1: cx, y1: cy, x2: p.x, y2: p.y, style: 'proj', dur: 0.22 })),
               ...pts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, dx: 3, dy: 6, dur: 0.14 })),
               { type: 'point', x: cx, y: cy, label: 'o', dx: 3, dy: -4, dur: 0.16 },
-              { type: 'dim', x1: cx - r, y1: cy, x2: cx + r, y2: cy, offset: -29, text: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.3 }
+              { type: 'dim', x1: cx - r, y1: cy, x2: cx + r, y2: cy, offset: -r - 4, text: `Ø${dia}`, measLabel: `Given: Diameter = ${dia} mm`, dur: 0.3 }
             ]
           },
           {
             phase: 'Step 2',
-            title: `Project Elevation View & True Slant Length L (${L.toFixed(1)} mm)`,
-            just: `Project the 5 base columns upward to XY and apex o to height 65 mm (o'). Extreme generators o'1' and o'5' show true slant length L = ${L.toFixed(1)} mm.`,
+            title: `Project Elevation View (H = ${h} mm) & True Slant Length L = ${L.toFixed(1)} mm`,
+            just: `Project the 5 base columns upward to XY and apex o to height ${h} mm (o'). Extreme generators o'1' and o'5' show true slant length L = √(${r}² + ${h}²) = ${L.toFixed(1)} mm.`,
             ops: [
               ...pts.slice(0, 5).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.25 })),
               { type: 'line', x1: cx, y1: 0, x2: cx, y2: h, style: 'axis', dur: 0.3 },
@@ -4378,18 +4387,24 @@
               ], closed: true, style: 'proj', dur: 0.45 },
               ...pts.slice(1, 4).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx, y2: h, style: 'proj', dur: 0.22 })),
               { type: 'point', x: cx, y: h, label: "o'", dx: 3, dy: -5, dur: 0.18 },
-              { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: h, offset: 6, text: '65', measLabel: 'Given: Axis Height = 65 mm', dur: 0.3 }
+              { type: 'dim', x1: cx + r, y1: 0, x2: cx + r, y2: h, offset: 6, text: `${h}`, measLabel: `Given: Axis Height = ${h} mm`, dur: 0.3 }
             ]
           },
           {
             phase: 'Step 3',
             title: `Lay Out Uncut Cone Sector (θ = ${thetaDeg.toFixed(1)}°, 8 Divisions)`,
-            just: `Calculate sector angle θ = 360° × (R / L) = ${thetaDeg.toFixed(1)}°. With radius L = ${L.toFixed(1)} mm, draw the sector divided into 8 equal radial generators (1–8–1).`,
+            just: `Calculate true slant length L = √(R² + H²) = √(${r}² + ${h}²) = ${L.toFixed(1)} mm and included sector angle θ = (R / L) × 360° = (${r} / ${L.toFixed(2)}) × 360° = ${thetaDeg.toFixed(1)}°. Divide the arc into 8 equal parts (Δθ = ${dTheta.toFixed(2)}° each).`,
             ops: [
               { type: 'arc', cx: oxDev, cy: oyDev, r: L, startDeg, endDeg: startDeg + thetaDeg, style: 'proj', compass: true, dur: 0.55 },
               ...genCuts.map((g) => ({ type: 'line', x1: oxDev, y1: oyDev, x2: g.rimX, y2: g.rimY, style: 'proj', dur: 0.2 })),
+              { type: 'protractor', cx: oxDev, cy: oyDev, startDeg, endDeg: startDeg + thetaDeg, r: 11, label: `θ = ${thetaDeg.toFixed(1)}°`, dur: 0.45 },
               ...genCuts.map((g) => ({ type: 'text', x: g.rimX - 2, y: g.rimY - 9, text: `${g.idx}`, bold: true, size: 10.5, dur: 0.12 })),
-              { type: 'point', x: oxDev, y: oyDev, label: 'O', dx: 3, dy: 5, dur: 0.16 }
+              { type: 'point', x: oxDev, y: oyDev, label: 'O', dx: 3, dy: 5, dur: 0.16 },
+              { type: 'text', x: -24, y: -24, text: `SECTOR ANGLE & ARC CALCULATION (R = ${r} mm, H = ${h} mm):`, bold: true, color: '#0369a1', dur: 0.2 },
+              { type: 'text', x: -24, y: -33, text: `Slant Length L = √(R² + H²) = √(${r}² + ${h}²) = ${L.toFixed(1)} mm`, color: '#1e293b', dur: 0.2 },
+              { type: 'text', x: -24, y: -42, text: `Sector Angle θ = (R / L) × 360° = (${r} / ${L.toFixed(2)}) × 360° = ${thetaDeg.toFixed(1)}°`, bold: true, color: '#0369a1', dur: 0.2 },
+              { type: 'text', x: -24, y: -51, text: `8 Equal Parts: Δθ = ${thetaDeg.toFixed(1)}° / 8 = ${dTheta.toFixed(2)}°  |  Base Arc = πD = ${(Math.PI * dia).toFixed(1)} mm`, color: '#1e293b', dur: 0.2 },
+              { type: 'text', x: -24, y: -60, text: modeCalcLine, color: '#475569', dur: 0.2 }
             ]
           },
           {
@@ -4534,37 +4549,37 @@
           code: 'S7-Q7',
           sheet: 7,
           badge: '8 Equal Parts',
-          title: 'Q7 · Development of Cylinder (Ø50 × 70 mm) with 24 mm Square Hole',
-          question: 'A vertical cylinder of 50 mm diameter and 70 mm height is penetrated by a horizontal square hole of 24 mm side whose axis is perpendicular to the VP, bisects the cylinder axis, and has its faces inclined at 45° to the HP. Divide the circle into 8 equal parts and draw the development of the cylinder.',
-          trueShape: 'Stretch-Out (πD = 157.1 mm) with Twin Elliptical-Arc Openings',
+          title: 'Q7 · Development of Cylinder (Ø50 × 65 mm) with 25 mm Square Hole',
+          question: 'A square hole with a 25 mm side is cut in a cylindrical drum with a 50 mm diameter and 65 mm height. The faces of the hole are inclined at 45° to the H.P. and axis intersects with that of the drum at right angles. Draw the development of its lateral surface.',
+          trueShape: 'Stretch-Out (πD = 157.1 mm, α = 45.0°, s = 19.6 mm) with Twin Elliptical-Arc Openings',
           steps: buildS7CylinderHole()
         },
         {
           code: 'S7-Q8',
           sheet: 7,
           badge: '8 Equal Parts',
-          title: 'Q8 · Development of Cone (Ø50 × 65 mm, Cut at 45° · 8 Parts)',
-          question: 'A cone of base 50 mm diameter and axis 65 mm long rests on its base on the HP. It is cut by a section plane perpendicular to the VP, inclined at 45° to the HP and bisecting the axis. Divide the base circle into 8 equal parts and draw the development of the lateral surface of the truncated cone.',
-          trueShape: 'Circular Sector (θ = 129.2°)',
-          steps: buildS7ConeDev('45cut')
+          title: 'Q8 · Development of Cone (Ø40 × 60 mm, Cut at 30° · θ = 113.8°)',
+          question: 'A cone with a 40 mm base diameter and a 60 mm long axis rests on its base on the H.P. Draw the development of its lateral surface when it is cut by an AIP bisecting the axis and inclined at 30° to the H.P.',
+          trueShape: 'Circular Sector (R = 20, H = 60, L = 63.2 mm, θ = 113.8°)',
+          steps: buildS7ConeDev('45cut', { dia: 40, h: 60, cutAng: 30 })
         },
         {
           code: 'S7-Q9',
           sheet: 7,
           badge: '8 Equal Parts',
-          title: 'Q9 · Development of Cone (Ø50 × 65 mm, V.T. || Generator · 8 Parts)',
-          question: 'A cone of base 50 mm diameter and axis 65 mm long rests on its base on the HP. It is cut by a section plane perpendicular to the VP, parallel to one of the extreme generators and passing 15 mm away from the apex. Divide the base circle into 8 equal parts and draw the development of the remaining cone.',
-          trueShape: 'Sector with Parabolic Cutout',
-          steps: buildS7ConeDev('parabola')
+          title: 'Q9 · Development of Cone (Ø50 × 60 mm, V.T. || Generator · θ = 138.5°)',
+          question: 'A cone of base 50 mm diameter and axis 60 mm long rests on its base on the HP. It is cut by a section plane perpendicular to the VP, parallel to one of the extreme generators and passing 15 mm away from the apex. Divide the base circle into 8 equal parts and draw the development of the remaining cone.',
+          trueShape: 'Sector with Parabolic Cutout (R = 25, H = 60, L = 65.0 mm, θ = 138.5°)',
+          steps: buildS7ConeDev('parabola', { dia: 50, h: 60 })
         },
         {
           code: 'S7-Q10',
           sheet: 7,
           badge: '8 Equal Parts',
-          title: 'Q10 · Development of Cone (Ø50 × 65 mm, V.T. at 60° Piercing Base · 8 Parts)',
-          question: 'A cone of base 50 mm diameter and axis 65 mm long rests on its base on the HP. It is cut by a section plane perpendicular to the VP, inclined at 60° to the HP and passing through a point on the base 10 mm from the axis. Divide the base circle into 8 equal parts and draw the development of the retained cone.',
-          trueShape: 'Sector with Hyperbolic Base-Piercing Cutout',
-          steps: buildS7ConeDev('hyperbola')
+          title: 'Q10 · Development of Cone (Ø50 × 60 mm, V.T. at 60° Piercing Base · θ = 138.5°)',
+          question: 'A cone of base 50 mm diameter and axis 60 mm long rests on its base on the HP. It is cut by a section plane perpendicular to the VP, inclined at 60° to the HP and passing through a point on the base 10 mm from the axis. Divide the base circle into 8 equal parts and draw the development of the retained cone.',
+          trueShape: 'Sector with Hyperbolic Base-Piercing Cutout (R = 25, H = 60, L = 65.0 mm, θ = 138.5°)',
+          steps: buildS7ConeDev('hyperbola', { dia: 50, h: 60 })
         }
       ];
 
@@ -7121,7 +7136,7 @@
             else if (solid === 'pyramid5') builtSteps = buildS7PyramidDev({ n: 5, side: base, h: height, rotDeg: 234, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd', 'e'] });
             else if (solid === 'pyramid6') builtSteps = buildS7PyramidDev({ n: 6, side: base, h: height, rotDeg: 180, cutAng: angle, cutH, labels: ['a', 'b', 'c', 'd', 'e', 'f'] });
             else if (solid === 'cylinder') builtSteps = buildS7CylinderDev();
-            else builtSteps = buildS7ConeDev('45cut');
+            else builtSteps = buildS7ConeDev('45cut', { dia: base, h: height, cutAng: angle });
           } else {
             if (solid === 'prism4') builtSteps = buildS6SquarePrism().steps;
             else if (solid === 'prism5') builtSteps = buildS6PentagonLying().steps;
