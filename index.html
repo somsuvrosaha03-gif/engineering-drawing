@@ -3061,61 +3061,42 @@
                 { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 7, label: 'Ø50 (R=25)', measLabel: 'Given: Diameter = 50 mm (R = 25.0 mm)', dur: 0.3 },
                 ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.14 })),
                 ...cPts.slice(0, 7).map((p, i) => ({
-                  type: 'point', x: p.x, y: 0, label: fv1BotLbls[i], color: '#0f172a', dx: i === 0 ? -10 : -8, dy: i % 2 === 0 ? -10 : -18, r: 2.0, dur: 0.08
+                  type: 'point', x: p.x, y: 0, label: fv1BotLbls[i], color: '#0f172a', dx: i === 0 ? -12 : i === 6 ? 4 : -10, dy: i % 2 === 0 ? 7 : 15, r: 2.0, dur: 0.08
                 })),
                 { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1 + r, y: h }, { x: cx1 - r, y: h }], closed: true, style: 'hb', dur: 0.45 },
                 { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.22 },
+                ...cPts.slice(0, 7).map((p, i) => ({
+                  type: 'point', x: p.x, y: h, label: fv1TopLbls[i], color: '#0f172a', dx: i === 0 ? -12 : i === 6 ? 4 : -12, dy: i % 2 === 0 ? 6 : 15, r: 2.0, dur: 0.08
+                })),
                 { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '70', measLabel: 'Given: Axis Length = 70 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Cylinder at 30° to HP & Transfer All 7 Generator Columns via Bow Compass',
-              just: 'Draw a 30° construction ray from corner 1\' (so the axis and generator 10\' in VP make 30° with HP, and base 1\'–7\' makes 120° with XY). Transfer axis length 70.0 mm, base diameter 50.0 mm, and all 5 intermediate generator stations (2\'(12\') through 6\'(8\')) from FV1 onto the tilted cylinder via Bow Compass.',
+              title: 'Stage 2: Tilt Cylinder FV at 30° to HP & Draw Parallel Generator Lines',
+              just: 'Redraw the 70 × 50 mm Front View rectangle tilted so the axis and generator 10\' (in VP) make 30° with HP, draw the 5 parallel generator lines directly across the tilted rectangle, and label all 7 stations on both ends (1\'–7\' and 1₁\'–7₁\').',
               ops: [
                 { type: 'line', x1: pivX2 - 12, y1: pivY2, x2: pivX2 + 34, y2: pivY2, style: 'proj', dur: 0.2 },
-                { type: 'point', x: pivX2, y: pivY2, label: "1'", color: '#0f172a', dx: -12, dy: -6, r: 2.3, dur: 0.15 },
-                { type: 'protractor', cx: pivX2, cy: pivY2, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Stage 2 · Tilt Generator 30° to HP\nAxis & generator 10\' (in VP) inclined at 30° to XY', dur: 0.42 },
-                { type: 'line', x1: pivX2, y1: pivY2, x2: endB[0].x + 3 * uAx, y2: endB[0].fy + 3 * uAy, style: 'proj', dur: 0.2 },
-                { type: 'line', x1: pivX2, y1: pivY2, x2: endA[6].x + 3 * uBx, y2: endA[6].fy + 3 * uBy, style: 'proj', dur: 0.2 },
-                {
-                  type: 'compassTransfer',
-                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 - r, srcY2: h,
-                  dstX1: endA[0].x, dstY1: endA[0].fy, dstX2: endB[0].x, dstY2: endB[0].fy,
-                  measLabel: 'Transfer Cylinder Length → Point 1₁\'\nTake R = 1\'→1₁\' (70.0 mm) in FV1 → Needle at 1\', cut 30° ray at 1₁\'',
-                  dur: 0.6
-                },
-                { type: 'point', x: endB[0].x, y: endB[0].fy, label: "1₁'", color: '#0f172a', dx: 4, dy: -4, r: 2.3, dur: 0.14 },
-                {
-                  type: 'compassTransfer',
-                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 + r, srcY2: 0,
-                  dstX1: endA[0].x, dstY1: endA[0].fy, dstX2: endA[6].x, dstY2: endA[6].fy,
-                  measLabel: 'Transfer Base Diameter → Point 7\'\nTake R = 1\'→7\' (50.0 mm) in FV1 → Needle at 1\', cut 90° base line at 7\'',
-                  dur: 0.6
-                },
-                { type: 'point', x: endA[6].x, y: endA[6].fy, label: "7'", color: '#0f172a', dx: -12, dy: 5, r: 2.3, dur: 0.14 },
+                { type: 'point', x: pivX2, y: pivY2, label: "1'", color: '#0f172a', dx: -12, dy: -6, r: 2.3, dur: 0.14 },
+                { type: 'protractor', cx: pivX2, cy: pivY2, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Stage 2 · Tilt Cylinder 30° to HP\nAxis & generator 10\' (in VP) inclined at 30° to XY', dur: 0.4 },
                 { type: 'polyline', pts: [
                   { x: endA[0].x, y: endA[0].fy }, { x: endA[6].x, y: endA[6].fy },
                   { x: endB[6].x, y: endB[6].fy }, { x: endB[0].x, y: endB[0].fy }
                 ], closed: true, style: 'hb', dur: 0.45 },
-                { type: 'point', x: endB[6].x, y: endB[6].fy, label: "7₁'", color: '#0f172a', dx: 4, dy: 5, r: 2.3, dur: 0.14 },
-                ...stOrder.flatMap((k) => {
-                  const dMm = (cPts[k].x - (cx1 - r)).toFixed(1);
-                  return [
-                    {
-                      type: 'compassTransfer',
-                      srcX1: cx1 - r, srcY1: 0, srcX2: cPts[k].x, srcY2: 0,
-                      dstX1: endA[0].x, dstY1: endA[0].fy, dstX2: endA[k].x, dstY2: endA[k].fy,
-                      measLabel: `Transfer Generator Station ${fv1BotLbls[k]}\nTake R = 1'→${fv1BotLbls[k]} (${dMm} mm) in FV1 → Needle at 1', mark tilted base`,
-                      dur: 0.52
-                    },
-                    {
-                      type: 'line', x1: endA[k].x, y1: endA[k].fy, x2: endB[k].x, y2: endB[k].fy, style: k === 3 ? 'axis' : 'proj', dur: 0.16
-                    }
-                  ];
-                }),
-                { type: 'point', x: endA[3].x, y: endA[3].fy, label: "4'(10')", color: '#e11d48', dx: -24, dy: 4, r: 2.1, dur: 0.12 },
-                { type: 'point', x: endB[3].x, y: endB[3].fy, label: "4₁'(10₁')", color: '#e11d48', dx: 4, dy: 4, r: 2.1, dur: 0.12 }
+                { type: 'point', x: endA[6].x, y: endA[6].fy, label: "7'", color: '#0f172a', dx: -12, dy: 5, r: 2.3, dur: 0.12 },
+                { type: 'point', x: endB[0].x, y: endB[0].fy, label: "1₁'", color: '#0f172a', dx: 4, dy: -4, r: 2.3, dur: 0.12 },
+                { type: 'point', x: endB[6].x, y: endB[6].fy, label: "7₁'", color: '#0f172a', dx: 4, dy: 5, r: 2.3, dur: 0.12 },
+                ...stOrder.flatMap((k) => [
+                  {
+                    type: 'line', x1: endA[k].x, y1: endA[k].fy, x2: endB[k].x, y2: endB[k].fy, style: k === 3 ? 'axis' : 'proj', dur: 0.16
+                  },
+                  {
+                    type: 'point', x: endA[k].x, y: endA[k].fy, label: fv1BotLbls[k], color: k === 3 ? '#e11d48' : '#0f172a', dx: -26, dy: -4, r: 2.1, dur: 0.08
+                  },
+                  {
+                    type: 'point', x: endB[k].x, y: endB[k].fy, label: fv1TopLbls[k], color: k === 3 ? '#e11d48' : '#0f172a', dx: 5, dy: 4, r: 2.1, dur: 0.08
+                  }
+                ])
               ]
             },
             {
@@ -3269,60 +3250,26 @@
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Top View Axis at 45° to VP & Transfer All 7 Generator Columns via Bow Compass',
-              just: 'Draw the cylinder axis inclined at 45° to XY (VP) from rear center 4₁(10₁). Transfer axis length 100.0 mm to front center 4(10), draw 90° end lines, transfer radius R = 37.5 mm to both sides for extreme generators (1₁–1 & 7₁–7), and transfer all 5 intermediate generator columns via Bow Compass, labeling every station on both ends.',
+              title: 'Stage 2: Tilt Top View Axis at 45° to VP & Draw Parallel Generator Columns',
+              just: 'Redraw the 100 × 75 mm Top View rectangle lying on HP with its axis inclined at 45° to XY (VP), draw all 5 parallel generator lines directly across the tilted rectangle, and label every station on both ends (1₁–7₁ and 1–7).',
               ops: [
                 { type: 'line', x1: piv.x - 10, y1: piv.y, x2: piv.x + 36, y2: piv.y, style: 'proj', dur: 0.2 },
                 { type: 'point', x: piv.x, y: piv.y, label: '4₁(10₁)', color: '#0284c7', dx: -28, dy: 6, r: 2.3, dur: 0.14 },
-                { type: 'protractor', cx: piv.x, cy: piv.y, startDeg: -45, endDeg: 0, r: 18, label: '45°', measLabel: 'Stage 2 · Tilt Axis 45° to VP\nAxis remains parallel to ground (HP) & at 45° to XY', dur: 0.42 },
-                { type: 'line', x1: piv.x, y1: piv.y, x2: front2[3].x + 4 * ux, y2: front2[3].ty + 4 * uy, style: 'axis', dur: 0.22 },
-                {
-                  type: 'compassTransfer',
-                  srcX1: cx1, srcY1: yBack, srcX2: cx1, srcY2: yFront,
-                  dstX1: piv.x, dstY1: piv.y, dstX2: front2[3].x, dstY2: front2[3].ty,
-                  measLabel: 'Transfer Cylinder Length → Front Center 4(10)\nTake R = 100.0 mm from TV1 → Needle at 4₁(10₁), cut 45° axis',
-                  dur: 0.62
-                },
-                { type: 'point', x: front2[3].x, y: front2[3].ty, label: '4(10)', color: '#0284c7', dx: 5, dy: -8, r: 2.3, dur: 0.14 },
-                { type: 'line', x1: rear2[0].x - 3 * nx, y1: rear2[0].ty - 3 * ny, x2: rear2[6].x + 3 * nx, y2: rear2[6].ty + 3 * ny, style: 'proj', dur: 0.2 },
-                { type: 'line', x1: front2[0].x - 3 * nx, y1: front2[0].ty - 3 * ny, x2: front2[6].x + 3 * nx, y2: front2[6].ty + 3 * ny, style: 'proj', dur: 0.2 },
-                {
-                  type: 'compassTransfer',
-                  srcX1: cx1, srcY1: yBack, srcX2: cx1 - r, srcY2: yBack,
-                  dstX1: piv.x, dstY1: piv.y, dstX2: rear2[0].x, dstY2: rear2[0].ty,
-                  measLabel: 'Transfer Radius R = 37.5 mm → Corner 1₁\nTake R = 37.5 mm from TV1 → Needle at 4₁(10₁), mark 1₁ on 90° end line',
-                  dur: 0.56
-                },
-                {
-                  type: 'compassTransfer',
-                  srcX1: cx1, srcY1: yBack, srcX2: cx1 + r, srcY2: yBack,
-                  dstX1: piv.x, dstY1: piv.y, dstX2: rear2[6].x, dstY2: rear2[6].ty,
-                  measLabel: 'Transfer Radius R = 37.5 mm → Corner 7₁\nKeep R = 37.5 mm → Needle at 4₁(10₁), mark opposite corner 7₁',
-                  dur: 0.56
-                },
+                { type: 'protractor', cx: piv.x, cy: piv.y, startDeg: -45, endDeg: 0, r: 18, label: '45°', measLabel: 'Stage 2 · Tilt Axis 45° to VP\nAxis remains parallel to ground (HP) & at 45° to XY', dur: 0.4 },
                 { type: 'polyline', pts: [
                   { x: rear2[0].x, y: rear2[0].ty }, { x: rear2[6].x, y: rear2[6].ty },
                   { x: front2[6].x, y: front2[6].ty }, { x: front2[0].x, y: front2[0].ty }
                 ], closed: true, style: 'hb', dur: 0.45 },
-                ...stOrder.flatMap((k) => {
-                  const dMm = (fvPts1[k].x - (cx1 - r)).toFixed(1);
-                  return [
-                    {
-                      type: 'compassTransfer',
-                      srcX1: cx1 - r, srcY1: yBack, srcX2: fvPts1[k].x, srcY2: yBack,
-                      dstX1: rear2[0].x, dstY1: rear2[0].ty, dstX2: rear2[k].x, dstY2: rear2[k].ty,
-                      measLabel: `Transfer Generator Column ${tv1RearLbls[k]}\nTake R = 1₁→${tv1RearLbls[k]} (${dMm} mm) in TV1 → Needle at 1₁, mark tilted end`,
-                      dur: 0.48
-                    },
-                    {
-                      type: 'line', x1: rear2[k].x, y1: rear2[k].ty, x2: front2[k].x, y2: front2[k].ty, style: k === 3 ? 'axis' : 'proj', dur: 0.14
-                    },
-                    ...(k !== 3 ? [
-                      { type: 'point', x: rear2[k].x, y: rear2[k].ty, label: tv1RearLbls[k], color: '#0284c7', dx: -28, dy: 6, r: 2.1, dur: 0.08 },
-                      { type: 'point', x: front2[k].x, y: front2[k].ty, label: tv1FrontLbls[k], color: '#0284c7', dx: 5, dy: -8, r: 2.1, dur: 0.08 }
-                    ] : [])
-                  ];
-                }),
+                { type: 'point', x: front2[3].x, y: front2[3].ty, label: '4(10)', color: '#0284c7', dx: 5, dy: -8, r: 2.3, dur: 0.12 },
+                ...stOrder.flatMap((k) => [
+                  {
+                    type: 'line', x1: rear2[k].x, y1: rear2[k].ty, x2: front2[k].x, y2: front2[k].ty, style: k === 3 ? 'axis' : 'proj', dur: 0.14
+                  },
+                  ...(k !== 3 ? [
+                    { type: 'point', x: rear2[k].x, y: rear2[k].ty, label: tv1RearLbls[k], color: '#0284c7', dx: -28, dy: 6, r: 2.1, dur: 0.08 },
+                    { type: 'point', x: front2[k].x, y: front2[k].ty, label: tv1FrontLbls[k], color: '#0284c7', dx: 5, dy: -8, r: 2.1, dur: 0.08 }
+                  ] : [])
+                ]),
                 ...[0, 6].map((i) => ({ type: 'point', x: front2[i].x, y: front2[i].ty, label: `${i + 1}`, color: '#0284c7', dx: 4, dy: -8, r: 2.1, dur: 0.1 })),
                 ...[0, 6].map((i) => ({ type: 'point', x: rear2[i].x, y: rear2[i].ty, label: `${i + 1}₁`, color: '#0284c7', dx: i === 0 ? -12 : 4, dy: 6, r: 2.1, dur: 0.1 }))
               ]
