@@ -2986,8 +2986,16 @@
         const cPts = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 + i * 30; // 1=left, 4=bottom, 7=right, 10=top (on XY in VP!)
-          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), idx: i + 1 });
+          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), deg, idx: i + 1 });
         }
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 4,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const fv1BotLbls = ["1'", "2'(12')", "3'(11')", "4'(10')", "5'(9')", "6'(8')", "7'"];
+        const fv1TopLbls = ["1₁'", "2₁'(12₁')", "3₁'(11₁')", "4₁'(10₁')", "5₁'(9₁')", "6₁'(8₁')", "7₁'"];
 
         // Stage 2: Tilt FV1 so generator 10' (in VP) makes 30° to HP (axis at 30° to XY, base at 120°)
         const pivX2 = 10, pivY2 = 28;
@@ -2996,18 +3004,20 @@
         const endA = cPts.map((p) => {
           const d = p.x - (cx1 - r); // 0 to 50 along base
           const fx = pivX2 + d * uBx, fy = pivY2 + d * uBy;
-          return { x: fx, fy, ty: p.y, idx: p.idx };
+          return { x: fx, fy, ty: p.y, deg: p.deg, idx: p.idx };
         });
         const endB = endA.map((p) => ({
           x: p.x + h * uAx,
           fy: p.fy + h * uAy,
           ty: p.ty,
+          deg: p.deg,
           idx: p.idx
         }));
 
-        const tvA = endA.map((p) => ({ x: p.x, y: p.ty }));
-        const tvB = endB.map((p) => ({ x: p.x, y: p.ty }));
+        const tvA = endA.map((p) => ({ x: p.x, y: p.ty, deg: p.deg, idx: p.idx }));
+        const tvB = endB.map((p) => ({ x: p.x, y: p.ty, deg: p.deg, idx: p.idx }));
         const tang = computeCylinderTangents(tvA, tvB);
+        const stOrder = [1, 2, 3, 4, 5];
 
         return {
           code: 'S5-Q7',
@@ -3015,54 +3025,136 @@
           badge: '12 GENERATORS · GENERATOR IN VP',
           title: 'Q7 · Cylinder (Ø50 × 70 mm, Generator in VP & Inclined 30° to HP)',
           question: 'A cylinder of base diameter 50 mm and axis 70 mm has a generator in the V.P. and inclined 30° to the H.P. Draw its projections.',
-          trueShape: '12-Generator Smooth Ellipses: Upper circular end (1₁–12₁) is dark solid HB in TV2; lower circular end (1–12) is split into a dark visible outer arc and a discontinuous dashed hidden inner arc underneath the cylinder.',
+          trueShape: '12-Generator Smooth Ellipses: Full Bow Compass circle division (R = 25 mm), tilted generator transfers, and traced TV2 intersections (upper end 1₁–12₁ dark HB; lower end inner arc discontinuous dashed).',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Upright Cylinder (Generator 10 Touching XY in VP, 12 Divisions)',
-              just: 'Draw the Ø50 mm base circle tangent to XY at point 10 (generator 10 in VP), divide into 12 equal parts (1–12), and project upward to draw the 70 mm Front View with all 12 generators.',
+              title: 'Stage 1: Sweep Base Circle (R = 25 mm Touching XY in VP), Divide into 12 Parts via Compass & Draw FV1 (70 mm)',
+              just: 'Open the Bow Compass to R = D/2 = 25.0 mm and sweep the Ø50 mm circle tangent to XY at point 10 (generator 10 in VP). Keeping the exact same compass radius R = 25.0 mm, cut arcs from cardinal points 1, 4, 7, 10 to divide the circle into 12 equal parts (1–12). Project upward to XY (1\'–7\') and height 70 mm (1₁\'–7₁\') to draw FV1.',
               ops: [
                 { type: 'line', x1: -108, y1: 0, x2: 108, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
                 { type: 'text', x: -116, y: 2, text: 'X', bold: true, dur: 0.15 },
-                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.5 },
-                ...cPts.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: cPts[i + 6].x, y2: cPts[i + 6].y, style: 'proj', dur: 0.16 })),
-                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: 3, dy: p.y >= cy1 ? 5 : -8, r: 2.0, dur: 0.1 })),
-                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 6, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.3 },
-                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.16 })),
+                { type: 'point', x: cx1, y: cy1, label: 'o', color: '#0284c7', dx: 4, dy: -6, r: 2.2, dur: 0.15 },
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1 + r, y2: cy1, style: 'locus', label: 'R=25', measLabel: 'Stage 1 · Set Compass Radius\nRadius R = D/2 = 50/2 = 25.0 mm (circle tangent to XY at pt 10 in VP)', dur: 0.35 },
+                { type: 'arc', cx: cx1, cy: cy1, r, startDeg: 0, endDeg: 360, style: 'hb', compass: true, measLabel: 'Sweep Base Circle (Ø50 mm)\nNeedle at o · Radius R = 25.0 mm (point 10 touches XY in VP)', dur: 0.72 },
+                { type: 'line', x1: cPts[0].x, y1: cPts[0].y, x2: cPts[6].x, y2: cPts[6].y, style: 'proj', dur: 0.18 },
+                { type: 'line', x1: cPts[3].x, y1: cPts[3].y, x2: cPts[9].x, y2: cPts[9].y, style: 'proj', dur: 0.18 },
+                ...[0, 3, 6, 9].map((idx) => {
+                  const p = cPts[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: idx === 9 ? '10 (VP)' : `${p.idx}`, color: idx === 9 ? '#e11d48' : '#0284c7', dx: o.dx, dy: idx === 9 ? -10 : o.dy, r: 2.2, dur: 0.1 };
+                }),
+                { type: 'arc', cx: cPts[0].x, cy: cPts[0].y, r, startDeg: -68, endDeg: -52, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1 → Cut circle at point 3', dur: 0.38 },
+                { type: 'arc', cx: cPts[0].x, cy: cPts[0].y, r, startDeg: 52, endDeg: 68, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1 → Cut circle at point 11', dur: 0.36 },
+                { type: 'arc', cx: cPts[3].x, cy: cPts[3].y, r, startDeg: 142, endDeg: 158, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4 → Cut circle at point 2', dur: 0.36 },
+                { type: 'arc', cx: cPts[3].x, cy: cPts[3].y, r, startDeg: 22, endDeg: 38, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4 → Cut circle at point 6', dur: 0.36 },
+                { type: 'arc', cx: cPts[6].x, cy: cPts[6].y, r, startDeg: -128, endDeg: -112, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7 → Cut circle at point 5', dur: 0.36 },
+                { type: 'arc', cx: cPts[6].x, cy: cPts[6].y, r, startDeg: 112, endDeg: 128, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7 → Cut circle at point 9', dur: 0.36 },
+                { type: 'arc', cx: cPts[9].x, cy: cPts[9].y, r, startDeg: -38, endDeg: -22, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10 → Cut circle at point 8', dur: 0.36 },
+                { type: 'arc', cx: cPts[9].x, cy: cPts[9].y, r, startDeg: -158, endDeg: -142, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10 → Cut circle at point 12', dur: 0.36 },
+                ...[1, 2, 4, 5, 7, 8, 10, 11].map((idx) => {
+                  const p = cPts[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                ...[1, 2, 4, 5].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: cPts[i + 6].x, y2: cPts[i + 6].y, style: 'proj', dur: 0.12 })),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 7, label: 'Ø50 (R=25)', measLabel: 'Given: Diameter = 50 mm (R = 25.0 mm)', dur: 0.3 },
+                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.14 })),
+                ...cPts.slice(0, 7).map((p, i) => ({
+                  type: 'point', x: p.x, y: 0, label: fv1BotLbls[i], color: '#0f172a', dx: i === 0 ? -10 : -8, dy: i % 2 === 0 ? -10 : -18, r: 2.0, dur: 0.08
+                })),
                 { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1 + r, y: h }, { x: cx1 - r, y: h }], closed: true, style: 'hb', dur: 0.45 },
                 { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.22 },
-                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.3 }
+                { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '70', measLabel: 'Given: Axis Length = 70 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Front View at 30° to HP (Generator 10\' Remains in VP)',
-              just: 'Redraw the Stage 1 Front View rectangle with its axis and generator 10\' inclined at 30° to HP (XY), transferring all 7 generator columns along both tilted circular ends.',
+              title: 'Stage 2: Tilt Cylinder at 30° to HP & Transfer All 7 Generator Columns via Bow Compass',
+              just: 'Draw a 30° construction ray from corner 1\' (so the axis and generator 10\' in VP make 30° with HP, and base 1\'–7\' makes 120° with XY). Transfer axis length 70.0 mm, base diameter 50.0 mm, and all 5 intermediate generator stations (2\'(12\') through 6\'(8\')) from FV1 onto the tilted cylinder via Bow Compass.',
               ops: [
-                { type: 'line', x1: pivX2 - 12, y1: pivY2, x2: pivX2 + 32, y2: pivY2, style: 'proj', dur: 0.2 },
-                { type: 'protractor', cx: pivX2, cy: pivY2, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Given Angle: 30° to HP', dur: 0.38 },
+                { type: 'line', x1: pivX2 - 12, y1: pivY2, x2: pivX2 + 34, y2: pivY2, style: 'proj', dur: 0.2 },
+                { type: 'point', x: pivX2, y: pivY2, label: "1'", color: '#0f172a', dx: -12, dy: -6, r: 2.3, dur: 0.15 },
+                { type: 'protractor', cx: pivX2, cy: pivY2, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Stage 2 · Tilt Generator 30° to HP\nAxis & generator 10\' (in VP) inclined at 30° to XY', dur: 0.42 },
+                { type: 'line', x1: pivX2, y1: pivY2, x2: endB[0].x + 3 * uAx, y2: endB[0].fy + 3 * uAy, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: pivX2, y1: pivY2, x2: endA[6].x + 3 * uBx, y2: endA[6].fy + 3 * uBy, style: 'proj', dur: 0.2 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 - r, srcY2: h,
+                  dstX1: endA[0].x, dstY1: endA[0].fy, dstX2: endB[0].x, dstY2: endB[0].fy,
+                  measLabel: 'Transfer Cylinder Length → Point 1₁\'\nTake R = 1\'→1₁\' (70.0 mm) in FV1 → Needle at 1\', cut 30° ray at 1₁\'',
+                  dur: 0.6
+                },
+                { type: 'point', x: endB[0].x, y: endB[0].fy, label: "1₁'", color: '#0f172a', dx: 4, dy: -4, r: 2.3, dur: 0.14 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 + r, srcY2: 0,
+                  dstX1: endA[0].x, dstY1: endA[0].fy, dstX2: endA[6].x, dstY2: endA[6].fy,
+                  measLabel: 'Transfer Base Diameter → Point 7\'\nTake R = 1\'→7\' (50.0 mm) in FV1 → Needle at 1\', cut 90° base line at 7\'',
+                  dur: 0.6
+                },
+                { type: 'point', x: endA[6].x, y: endA[6].fy, label: "7'", color: '#0f172a', dx: -12, dy: 5, r: 2.3, dur: 0.14 },
                 { type: 'polyline', pts: [
                   { x: endA[0].x, y: endA[0].fy }, { x: endA[6].x, y: endA[6].fy },
                   { x: endB[6].x, y: endB[6].fy }, { x: endB[0].x, y: endB[0].fy }
                 ], closed: true, style: 'hb', dur: 0.45 },
-                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: endA[i].x, y1: endA[i].fy, x2: endB[i].x, y2: endB[i].fy, style: i === 3 ? 'axis' : 'proj', dur: 0.16 })),
-                ...[0, 3, 6].map((i) => ({ type: 'point', x: endA[i].x, y: endA[i].fy, label: `${i + 1}'`, dx: -10, dy: 4, r: 2.0, dur: 0.12 })),
-                ...[0, 3, 6].map((i) => ({ type: 'point', x: endB[i].x, y: endB[i].fy, label: `${i + 1}₁'`, dx: 3, dy: 4, r: 2.0, dur: 0.12 }))
+                { type: 'point', x: endB[6].x, y: endB[6].fy, label: "7₁'", color: '#0f172a', dx: 4, dy: 5, r: 2.3, dur: 0.14 },
+                ...stOrder.flatMap((k) => {
+                  const dMm = (cPts[k].x - (cx1 - r)).toFixed(1);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: cx1 - r, srcY1: 0, srcX2: cPts[k].x, srcY2: 0,
+                      dstX1: endA[0].x, dstY1: endA[0].fy, dstX2: endA[k].x, dstY2: endA[k].fy,
+                      measLabel: `Transfer Generator Station ${fv1BotLbls[k]}\nTake R = 1'→${fv1BotLbls[k]} (${dMm} mm) in FV1 → Needle at 1', mark tilted base`,
+                      dur: 0.52
+                    },
+                    {
+                      type: 'line', x1: endA[k].x, y1: endA[k].fy, x2: endB[k].x, y2: endB[k].fy, style: k === 3 ? 'axis' : 'proj', dur: 0.16
+                    }
+                  ];
+                }),
+                { type: 'point', x: endA[3].x, y: endA[3].fy, label: "4'(10')", color: '#e11d48', dx: -24, dy: 4, r: 2.1, dur: 0.12 },
+                { type: 'point', x: endB[3].x, y: endB[3].fy, label: "4₁'(10₁')", color: '#e11d48', dx: 4, dy: 4, r: 2.1, dur: 0.12 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Project Final Top View: Upper Ellipse Dark HB, Lower Inner Arc Discontinuous Dashed',
-              just: 'Project horizontal loci from all 12 points of Stage 1 TV to meet vertical projectors dropped from both circular ends in Stage 2 FV (generator 10–10₁ lies directly on XY in VP). Upper circular end 1₁–12₁ is fully visible (dark HB); lower end 1–12 is split at the tangent generators into a visible dark outer arc and a discontinuous dashed hidden inner arc underneath the cylinder.',
+              title: 'Final Image (TV2): Trace All 24 Ellipse Intersections & Apply Dark HB vs Discontinuous Dashed Lines',
+              just: 'Project horizontal depth loci from all 12 points of Stage 1 circle (1–12). Watch each vertical projector drop from lower end (1\'–7\') and upper end (1₁\'–7₁\') in FV2 to mark all 12 lower points (1–12) and 12 upper points (1₁–12₁), with generator 10–10₁ lying directly on XY in VP. Upper end (1₁–12₁), outer tangents, and outer lower rim are dark continuous HB; inner lower arc underneath the cylinder is discontinuous dashed.',
               ops: [
-                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: Math.max(...endB.map((p) => p.x)) + 6, y2: cPts[i].y, style: 'locus', dur: 0.14 })),
-                ...endA.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.13 })),
-                ...endB.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.13 })),
-                ...tvA.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}` : '', color: '#0284c7', dx: -9, dy: -6, r: 1.9, dur: 0.08 })),
-                ...tvB.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}₁` : '', color: '#e11d48', dx: 3, dy: -6, r: 1.9, dur: 0.08 })),
-                { type: 'polyline', pts: tang.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.4 },
-                { type: 'polyline', pts: tang.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'polyline', pts: tvB, closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: Math.max(...endB.map((p) => p.x)) + 6, y2: cPts[i].y, style: 'locus', dur: 0.13 })),
+                ...tvA.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: endA[i].x, y1: endA[i].fy, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: cPts[i].x, guideY1: cPts[i].y, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Lower Base Point ${p.idx} (${i + 1}/12)\nVertical ray from ${fv1BotLbls[stIdx]} meets horizontal locus from ${p.idx}${p.idx === 10 ? ' (on XY in VP!)' : ''}`,
+                      dur: 0.26
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: p.idx === 10 ? '#e11d48' : '#0284c7', dx: o.dx, dy: p.idx === 10 ? -10 : o.dy, r: 2.1, dur: 0.08 }
+                  ];
+                }),
+                ...tvB.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: endB[i].x, y1: endB[i].fy, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: cPts[i].x, guideY1: cPts[i].y, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Upper Base Point ${p.idx}₁ (${i + 1}/12)\nVertical ray from ${fv1TopLbls[stIdx]} meets horizontal locus from ${p.idx}${p.idx === 10 ? ' (on XY in VP!)' : ''}`,
+                      dur: 0.26
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: `${p.idx}₁`, color: '#e11d48', dx: o.dx, dy: p.idx === 10 ? -10 : o.dy, r: 2.1, dur: 0.08 }
+                  ];
+                }),
+                { type: 'polyline', pts: tang.splitA.innerArc, closed: false, smooth: true, style: 'hidden', measLabel: 'Hidden Inner Arc of Lower Base (Discontinuous Dashed)\nOccluded underneath the tilted cylinder in Top View', dur: 0.5 },
+                { type: 'polyline', pts: tang.splitA.outerArc, closed: false, smooth: true, style: 'hb', measLabel: 'Visible Outer Rim of Lower Base (Dark Continuous HB)', dur: 0.48 },
+                { type: 'polyline', pts: tvB, closed: true, smooth: true, style: 'hb', measLabel: 'Visible Upper Circular End 1₁–12₁ (Dark Continuous HB)\nEntire upper end faces upward toward the Top View observer', dur: 0.55 },
                 { type: 'line', x1: tvA[tang.iA].x, y1: tvA[tang.iA].y, x2: tvB[tang.iA].x, y2: tvB[tang.iA].y, style: 'hb', dur: 0.25 },
                 { type: 'line', x1: tvA[tang.iB].x, y1: tvA[tang.iB].y, x2: tvB[tang.iB].x, y2: tvB[tang.iB].y, style: 'hb', dur: 0.25 }
               ]
@@ -3078,8 +3170,16 @@
         const fvPts1 = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 - i * 30; // 1'=left, 4'=top, 7'=right, 10'=bottom on XY
-          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), idx: i + 1 });
+          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), deg, idx: i + 1 });
         }
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 4,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const tv1RearLbls = ['1₁', '2₁(12₁)', '3₁(11₁)', '4₁(10₁)', '5₁(9₁)', '6₁(8₁)', '7₁'];
+        const tv1FrontLbls = ['1', '2(12)', '3(11)', '4(10)', '5(9)', '6(8)', '7'];
         const yBack = -14, yFront = yBack - len; // -14 to -114
 
         // Stage 2: Tilt TV1 axis at 45° to VP (down-right at -45°)
@@ -3088,16 +3188,17 @@
         const nx = Math.cos(45 * DEG), ny = Math.sin(45 * DEG);   // across diameter (1 -> 7)
         const rear2 = fvPts1.map((p) => {
           const across = p.x - cx1;
-          return { x: piv.x + across * nx, ty: piv.y + across * ny, fy: p.y, idx: p.idx };
+          return { x: piv.x + across * nx, ty: piv.y + across * ny, fy: p.y, deg: p.deg, idx: p.idx };
         });
         const front2 = fvPts1.map((p) => {
           const across = p.x - cx1;
-          return { x: piv.x + len * ux + across * nx, ty: piv.y + len * uy + across * ny, fy: p.y, idx: p.idx };
+          return { x: piv.x + len * ux + across * nx, ty: piv.y + len * uy + across * ny, fy: p.y, deg: p.deg, idx: p.idx };
         });
 
-        const fvFront = front2.map((p) => ({ x: p.x, y: p.fy }));
-        const fvRear = rear2.map((p) => ({ x: p.x, y: p.fy }));
+        const fvFront = front2.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
+        const fvRear = rear2.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
         const tang = computeCylinderTangents(fvRear, fvFront);
+        const stOrder = [1, 2, 3, 4, 5];
 
         return {
           code: 'S5-Q8',
@@ -3105,54 +3206,164 @@
           badge: 'LYING CYLINDER · 45° TO VP',
           title: 'Q8 · Cylinder (Ø75 × 100 mm, Lying on HP, Axis 45° to VP)',
           question: 'Draw the projections of a cylinder 75 mm diameter and 100 mm long, lying on the ground with its axis inclined 45° to the V.P. and parallel to the ground.',
-          trueShape: '12-Generator Smooth Ellipses: Front circular end (1\'–12\') is dark solid HB in FV2; rear end (1₁\'–12₁\') is split at top/bottom tangent points into a visible outer dark arc and a discontinuous dashed hidden inner arc behind the cylinder.',
+          trueShape: '12-Generator Smooth Ellipses: Full Bow Compass circle division (R = 37.5 mm), 45° tilted TV transfers, and traced FV2 intersections (front end 1\'–12\' dark HB; rear end inner arc discontinuous dashed).',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Front View Circle (Ø75 mm, 12 Divisions) Resting on HP & 100 mm TV',
-              just: 'Assume axis ⊥ VP and cylinder resting on HP on generator 10\'. Draw the Ø75 mm circle in Front View divided into 12 equal parts (1\'–12\') and project downward to draw the 100 mm Top View with all 12 generators.',
+              title: 'Stage 1: Sweep FV1 Circle (R = 37.5 mm Resting on HP), Divide into 12 Parts via Compass & Draw TV1 (100 mm)',
+              just: 'Open the Bow Compass to R = D/2 = 37.5 mm and sweep the Ø75 mm circle in Front View resting on XY at bottom generator 10\'. Keeping the same locked radius R = 37.5 mm, cut arcs from cardinal points 1\', 4\', 7\', 10\' to divide the circle into 12 equal parts (1\'–12\'). Project downward to draw the 100 mm Top View with all 12 generators.',
               ops: [
                 { type: 'line', x1: -135, y1: 0, x2: 148, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
                 { type: 'text', x: -144, y: 2, text: 'X', bold: true, dur: 0.15 },
-                { type: 'circle', cx: cx1, cy: cyFV, r, style: 'hb', dur: 0.5 },
-                ...fvPts1.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.15 })),
-                ...fvPts1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, r: 2.0, dur: 0.1 })),
-                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 8, label: 'Ø75', measLabel: 'Given: Diameter = 75 mm', dur: 0.3 },
-                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: yFront, style: 'proj', dur: 0.16 })),
+                { type: 'point', x: cx1, y: cyFV, label: "o'", color: '#0f172a', dx: 4, dy: 4, r: 2.2, dur: 0.15 },
+                { type: 'line', x1: cx1, y1: cyFV, x2: cx1 + r, y2: cyFV, style: 'locus', label: 'R=37.5', measLabel: 'Stage 1 · Set Compass Radius\nRadius R = D/2 = 75/2 = 37.5 mm (generator 10\' rests on XY / ground)', dur: 0.35 },
+                { type: 'arc', cx: cx1, cy: cyFV, r, startDeg: 0, endDeg: 360, style: 'hb', compass: true, measLabel: 'Sweep Base Circle (Ø75 mm)\nNeedle at o\' · Radius R = 37.5 mm (resting on ground HP)', dur: 0.72 },
+                { type: 'line', x1: fvPts1[0].x, y1: fvPts1[0].y, x2: fvPts1[6].x, y2: fvPts1[6].y, style: 'proj', dur: 0.18 },
+                { type: 'line', x1: fvPts1[3].x, y1: fvPts1[3].y, x2: fvPts1[9].x, y2: fvPts1[9].y, style: 'proj', dur: 0.18 },
+                ...[0, 3, 6, 9].map((idx) => {
+                  const p = fvPts1[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: idx === 9 ? "10' (HP)" : `${p.idx}'`, color: idx === 9 ? '#e11d48' : '#0f172a', dx: idx === 9 ? 5 : o.dx, dy: idx === 9 ? 6 : o.dy, r: 2.2, dur: 0.1 };
+                }),
+                { type: 'arc', cx: fvPts1[0].x, cy: fvPts1[0].y, r, startDeg: 52, endDeg: 68, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 1\' → Cut circle at point 3\'', dur: 0.38 },
+                { type: 'arc', cx: fvPts1[0].x, cy: fvPts1[0].y, r, startDeg: -68, endDeg: -52, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 1\' → Cut circle at point 11\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[3].x, cy: fvPts1[3].y, r, startDeg: -158, endDeg: -142, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 4\' → Cut circle at point 2\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[3].x, cy: fvPts1[3].y, r, startDeg: -38, endDeg: -22, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 4\' → Cut circle at point 6\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[6].x, cy: fvPts1[6].y, r, startDeg: 112, endDeg: 128, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 7\' → Cut circle at point 5\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[6].x, cy: fvPts1[6].y, r, startDeg: -128, endDeg: -112, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 7\' → Cut circle at point 9\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[9].x, cy: fvPts1[9].y, r, startDeg: 22, endDeg: 38, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 10\' → Cut circle at point 8\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[9].x, cy: fvPts1[9].y, r, startDeg: 142, endDeg: 158, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 37.5 mm)\nNeedle at 10\' → Cut circle at point 12\'', dur: 0.36 },
+                ...[1, 2, 4, 5, 7, 8, 10, 11].map((idx) => {
+                  const p = fvPts1[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                ...[1, 2, 4, 5].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.12 })),
+                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 8, label: 'Ø75 (R=37.5)', measLabel: 'Given: Diameter = 75 mm (R = 37.5 mm)', dur: 0.3 },
+                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: yFront, style: 'proj', dur: 0.14 })),
                 { type: 'polyline', pts: [{ x: cx1 - r, y: yBack }, { x: cx1 + r, y: yBack }, { x: cx1 + r, y: yFront }, { x: cx1 - r, y: yFront }], closed: true, style: 'hb', dur: 0.45 },
                 { type: 'line', x1: cx1, y1: yBack + 4, x2: cx1, y2: yFront - 4, style: 'axis', dur: 0.22 },
-                { type: 'dim', x1: cx1 + r, y1: yBack, x2: cx1 + r, y2: yFront, offset: -9, label: '100', measLabel: 'Given: Length = 100 mm', dur: 0.3 }
+                // Label all 7 rear generator stations (1₁ to 7₁) & all 7 front generator stations (1 to 7) on Stage 1 TV
+                ...fvPts1.slice(0, 7).map((p, i) => ({
+                  type: 'point',
+                  x: p.x, y: yBack,
+                  label: tv1RearLbls[i],
+                  color: '#0284c7',
+                  dx: i === 0 ? -10 : i === 6 ? 3 : -12,
+                  dy: i % 2 === 0 ? 4 : 11,
+                  r: 2.1,
+                  dur: 0.08
+                })),
+                ...fvPts1.slice(0, 7).map((p, i) => ({
+                  type: 'point',
+                  x: p.x, y: yFront,
+                  label: tv1FrontLbls[i],
+                  color: '#0284c7',
+                  dx: i === 0 ? -8 : i === 6 ? 3 : -10,
+                  dy: i % 2 === 0 ? -9 : -17,
+                  r: 2.1,
+                  dur: 0.08
+                })),
+                { type: 'dim', x1: cx1 + r, y1: yBack, x2: cx1 + r, y2: yFront, offset: -9, label: '100', measLabel: 'Given: Cylinder Length = 100 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Top View Axis at 45° to VP (All 12 Generators Transferred)',
-              just: 'Redraw the 75 × 100 mm Top View rectangle on the right with its axis inclined at 45° to XY (VP), transferring all 7 generator columns across both ends.',
+              title: 'Stage 2: Tilt Top View Axis at 45° to VP & Transfer All 7 Generator Columns via Bow Compass',
+              just: 'Draw the cylinder axis inclined at 45° to XY (VP) from rear center 4₁(10₁). Transfer axis length 100.0 mm to front center 4(10), draw 90° end lines, transfer radius R = 37.5 mm to both sides for extreme generators (1₁–1 & 7₁–7), and transfer all 5 intermediate generator columns via Bow Compass, labeling every station on both ends.',
               ops: [
-                { type: 'line', x1: piv.x - 10, y1: piv.y, x2: piv.x + 34, y2: piv.y, style: 'proj', dur: 0.2 },
-                { type: 'protractor', cx: piv.x, cy: piv.y, startDeg: -45, endDeg: 0, r: 18, label: '45°', measLabel: 'Given Angle: Axis 45° to VP', dur: 0.38 },
+                { type: 'line', x1: piv.x - 10, y1: piv.y, x2: piv.x + 36, y2: piv.y, style: 'proj', dur: 0.2 },
+                { type: 'point', x: piv.x, y: piv.y, label: '4₁(10₁)', color: '#0284c7', dx: -28, dy: 6, r: 2.3, dur: 0.14 },
+                { type: 'protractor', cx: piv.x, cy: piv.y, startDeg: -45, endDeg: 0, r: 18, label: '45°', measLabel: 'Stage 2 · Tilt Axis 45° to VP\nAxis remains parallel to ground (HP) & at 45° to XY', dur: 0.42 },
+                { type: 'line', x1: piv.x, y1: piv.y, x2: front2[3].x + 4 * ux, y2: front2[3].ty + 4 * uy, style: 'axis', dur: 0.22 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1, srcY1: yBack, srcX2: cx1, srcY2: yFront,
+                  dstX1: piv.x, dstY1: piv.y, dstX2: front2[3].x, dstY2: front2[3].ty,
+                  measLabel: 'Transfer Cylinder Length → Front Center 4(10)\nTake R = 100.0 mm from TV1 → Needle at 4₁(10₁), cut 45° axis',
+                  dur: 0.62
+                },
+                { type: 'point', x: front2[3].x, y: front2[3].ty, label: '4(10)', color: '#0284c7', dx: 5, dy: -8, r: 2.3, dur: 0.14 },
+                { type: 'line', x1: rear2[0].x - 3 * nx, y1: rear2[0].ty - 3 * ny, x2: rear2[6].x + 3 * nx, y2: rear2[6].ty + 3 * ny, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: front2[0].x - 3 * nx, y1: front2[0].ty - 3 * ny, x2: front2[6].x + 3 * nx, y2: front2[6].ty + 3 * ny, style: 'proj', dur: 0.2 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1, srcY1: yBack, srcX2: cx1 - r, srcY2: yBack,
+                  dstX1: piv.x, dstY1: piv.y, dstX2: rear2[0].x, dstY2: rear2[0].ty,
+                  measLabel: 'Transfer Radius R = 37.5 mm → Corner 1₁\nTake R = 37.5 mm from TV1 → Needle at 4₁(10₁), mark 1₁ on 90° end line',
+                  dur: 0.56
+                },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1, srcY1: yBack, srcX2: cx1 + r, srcY2: yBack,
+                  dstX1: piv.x, dstY1: piv.y, dstX2: rear2[6].x, dstY2: rear2[6].ty,
+                  measLabel: 'Transfer Radius R = 37.5 mm → Corner 7₁\nKeep R = 37.5 mm → Needle at 4₁(10₁), mark opposite corner 7₁',
+                  dur: 0.56
+                },
                 { type: 'polyline', pts: [
                   { x: rear2[0].x, y: rear2[0].ty }, { x: rear2[6].x, y: rear2[6].ty },
                   { x: front2[6].x, y: front2[6].ty }, { x: front2[0].x, y: front2[0].ty }
                 ], closed: true, style: 'hb', dur: 0.45 },
-                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: rear2[i].x, y1: rear2[i].ty, x2: front2[i].x, y2: front2[i].ty, style: i === 3 ? 'axis' : 'proj', dur: 0.16 })),
-                ...[0, 3, 6].map((i) => ({ type: 'point', x: front2[i].x, y: front2[i].ty, label: `${i + 1}`, color: '#0284c7', dx: 3, dy: -8, r: 2.0, dur: 0.1 })),
-                ...[0, 3, 6].map((i) => ({ type: 'point', x: rear2[i].x, y: rear2[i].ty, label: `${i + 1}₁`, color: '#0284c7', dx: 3, dy: 5, r: 2.0, dur: 0.1 }))
+                ...stOrder.flatMap((k) => {
+                  const dMm = (fvPts1[k].x - (cx1 - r)).toFixed(1);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: cx1 - r, srcY1: yBack, srcX2: fvPts1[k].x, srcY2: yBack,
+                      dstX1: rear2[0].x, dstY1: rear2[0].ty, dstX2: rear2[k].x, dstY2: rear2[k].ty,
+                      measLabel: `Transfer Generator Column ${tv1RearLbls[k]}\nTake R = 1₁→${tv1RearLbls[k]} (${dMm} mm) in TV1 → Needle at 1₁, mark tilted end`,
+                      dur: 0.48
+                    },
+                    {
+                      type: 'line', x1: rear2[k].x, y1: rear2[k].ty, x2: front2[k].x, y2: front2[k].ty, style: k === 3 ? 'axis' : 'proj', dur: 0.14
+                    },
+                    ...(k !== 3 ? [
+                      { type: 'point', x: rear2[k].x, y: rear2[k].ty, label: tv1RearLbls[k], color: '#0284c7', dx: -28, dy: 6, r: 2.1, dur: 0.08 },
+                      { type: 'point', x: front2[k].x, y: front2[k].ty, label: tv1FrontLbls[k], color: '#0284c7', dx: 5, dy: -8, r: 2.1, dur: 0.08 }
+                    ] : [])
+                  ];
+                }),
+                ...[0, 6].map((i) => ({ type: 'point', x: front2[i].x, y: front2[i].ty, label: `${i + 1}`, color: '#0284c7', dx: 4, dy: -8, r: 2.1, dur: 0.1 })),
+                ...[0, 6].map((i) => ({ type: 'point', x: rear2[i].x, y: rear2[i].ty, label: `${i + 1}₁`, color: '#0284c7', dx: i === 0 ? -12 : 4, dy: 6, r: 2.1, dur: 0.1 }))
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Project Final Front View: Front Ellipse Dark HB, Rear Inner Arc Discontinuous Dashed',
-              just: 'Project horizontal height loci from Stage 1 FV circle to meet vertical projectors from all 12 generators of both ends in Stage 2 TV. Front end (nearer observer) is completely dark HB; rear end is split into a visible outer dark arc and a discontinuous dashed hidden inner arc behind the cylinder.',
+              title: 'Final Image (FV2): Trace All 24 Ellipse Intersections & Apply Dark HB vs Discontinuous Dashed Lines',
+              just: 'Project horizontal height loci from Stage 1 FV circle (1\'–12\'). Watch each vertical projector rise from front end (1–12) and rear end (1₁–12₁) in Stage 2 TV to stop at its matching height locus and mark all 12 front points (1\'–12\') and 12 rear points (1₁\'–12₁\'). Front end is completely visible (dark HB); rear end is split into a dark visible outer arc and a discontinuous dashed hidden inner arc behind the cylinder.',
               ops: [
-                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: Math.max(...front2.map((p) => p.x)) + 8, y2: fvPts1[i].y, style: 'locus', dur: 0.14 })),
-                ...front2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: dia, style: 'proj', dur: 0.13 })),
-                ...rear2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: dia, style: 'proj', dur: 0.13 })),
-                ...fvFront.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}'` : '', color: '#e11d48', dx: 3, dy: 5, r: 1.9, dur: 0.08 })),
-                ...fvRear.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}₁'` : '', color: '#0f172a', dx: -12, dy: 5, r: 1.9, dur: 0.08 })),
-                { type: 'polyline', pts: tang.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
-                { type: 'polyline', pts: tang.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'polyline', pts: fvFront, closed: true, smooth: true, style: 'hb', dur: 0.5 },
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: Math.max(...front2.map((p) => p.x)) + 8, y2: fvPts1[i].y, style: 'locus', dur: 0.13 })),
+                ...fvFront.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: front2[i].x, y1: front2[i].ty, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: fvPts1[i].x, guideY1: fvPts1[i].y, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Front Ellipse Point ${p.idx}' (${i + 1}/12)\nVertical ray from ${tv1FrontLbls[stIdx]} meets height locus from ${p.idx}'`,
+                      dur: 0.25
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 }
+                  ];
+                }),
+                ...fvRear.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: rear2[i].x, y1: rear2[i].ty, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: fvPts1[i].x, guideY1: fvPts1[i].y, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Rear Ellipse Point ${p.idx}₁' (${i + 1}/12)\nVertical ray from ${tv1RearLbls[stIdx]} meets height locus from ${p.idx}'`,
+                      dur: 0.25
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: `${p.idx}₁'`, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.0, dur: 0.08 }
+                  ];
+                }),
+                { type: 'polyline', pts: tang.splitA.innerArc, closed: false, smooth: true, style: 'hidden', measLabel: 'Hidden Inner Arc of Rear Base (Discontinuous Dashed)\nOccluded behind the cylinder body in Front View', dur: 0.5 },
+                { type: 'polyline', pts: tang.splitA.outerArc, closed: false, smooth: true, style: 'hb', measLabel: 'Visible Outer Arc of Rear Base (Dark Continuous HB)', dur: 0.48 },
+                { type: 'polyline', pts: fvFront, closed: true, smooth: true, style: 'hb', measLabel: 'Visible Front Circular End 1\'–12\' (Dark Continuous HB)\nFront circular base faces the observer directly', dur: 0.55 },
                 { type: 'line', x1: fvRear[tang.iA].x, y1: fvRear[tang.iA].y, x2: fvFront[tang.iA].x, y2: fvFront[tang.iA].y, style: 'hb', dur: 0.25 },
                 { type: 'line', x1: fvRear[tang.iB].x, y1: fvRear[tang.iB].y, x2: fvFront[tang.iB].x, y2: fvFront[tang.iB].y, style: 'hb', dur: 0.25 }
               ]
@@ -3168,31 +3379,57 @@
         const fvPts1 = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 - i * 30; // 1'=left, 4'=top, 7'=right, 10'=bottom
-          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), idx: i + 1 });
+          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), deg, idx: i + 1 });
         }
 
-        // Stage 2: Base point 1 in VP (on XY at x = -54), axis inclined 30° to VP (down-right at -30°)
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 4,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const tv1ALbls = ['1', '2(12)', '3(11)', '4(10)', '5(9)', '6(8)', '7'];
+        const tv1BLbls = ['a', 'b(l)', 'c(k)', 'd(j)', 'e(i)', 'f(h)', 'g'];
+        const bNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+
+        // Stage 2: Base point 1 in VP (on XY at x = -54), axis inclined 30° to VP (down-right at -30°), base at -120°
         const p1TV2 = { x: -54, y: 0 };
-        const uBx = Math.cos(-60 * DEG), uBy = Math.sin(-60 * DEG); // base direction 1 -> 7
-        const uAx = Math.cos(-30 * DEG), uAy = Math.sin(-30 * DEG); // axis direction (30° to VP)
-        // Base is ⊥ to axis: since axis is at -30°, base goes along -120° (or +60°). To stay below XY:
-        // Put point 7 on XY? Better: put point 1 on XY at (-54, 0), base goes down-left at -120°?
-        // Even cleaner: axis goes down-right at -30° -> base is at -120° (down-left) so point 1 is on XY and all other base points have y <= 0!
+        const uAx = Math.cos(-30 * DEG), uAy = Math.sin(-30 * DEG);
         const bDirX = Math.cos(-120 * DEG), bDirY = Math.sin(-120 * DEG);
         const endA2 = fvPts1.map((p) => {
           const d = p.x - (cx1 - r); // 0 (pt 1) to 50 (pt 7)
-          return { x: p1TV2.x + d * bDirX, ty: p1TV2.y + d * bDirY, fy: p.y, idx: p.idx };
+          return { x: p1TV2.x + d * bDirX, ty: p1TV2.y + d * bDirY, fy: p.y, deg: p.deg, idx: p.idx };
         });
-        const endB2 = endA2.map((p) => ({
+        const endB2 = endA2.map((p, i) => ({
           x: p.x + len * uAx,
           ty: p.ty + len * uAy,
           fy: p.fy,
-          idx: p.idx
+          deg: p.deg,
+          idx: p.idx,
+          bLbl: bNames[i]
         }));
 
-        const fv2A = endA2.map((p) => ({ x: p.x, y: p.fy }));
-        const fv2B = endB2.map((p) => ({ x: p.x, y: p.fy }));
-        const tangFV2 = computeCylinderTangents(fv2A, fv2B); // endB2 is farther from XY (more negative ty -> nearer observer!)
+        const fv2A = endA2.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
+        const fv2B = endB2.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx, bLbl: p.bLbl }));
+        const tangFV2 = computeCylinderTangents(fv2A, fv2B);
+
+        // 5 internal chord stations on Stage 2 FV Base A (c1..c5 along 1₁'–7₁') and Base B (e1..e5 along a1'–g1')
+        const stOrder = [1, 2, 3, 4, 5];
+        const stA2 = stOrder.map((k, idx) => ({
+          k, stNum: idx + 1, cLbl: `c${idx + 1}`, dLbl: `d${idx + 1}`,
+          x: endA2[k].x, y: cyFV,
+          upper: fv2A[k], lower: fv2A[12 - k],
+          upIdx: k + 1, lowIdx: 13 - k,
+          distFrom1: Math.abs(endA2[k].x - endA2[0].x),
+          halfW: Math.abs(fv2A[k].y - cyFV)
+        }));
+        const stB2 = stOrder.map((k, idx) => ({
+          k, stNum: idx + 1, cLbl: `e${idx + 1}`, dLbl: `f${idx + 1}`,
+          x: endB2[k].x, y: cyFV,
+          upper: fv2B[k], lower: fv2B[12 - k],
+          upLbl: bNames[k], lowLbl: bNames[12 - k],
+          distFrom1: Math.abs(endB2[k].x - endB2[0].x),
+          halfW: Math.abs(fv2B[k].y - cyFV)
+        }));
 
         // Stage 3: Bow Compass Apparent Angle Construction!
         // True axis = 70 mm at 45° to HP -> dy = 70 sin 45° = 49.497 mm
@@ -3201,35 +3438,44 @@
         const dyTrue = len * Math.sin(45 * DEG);
         const alphaDeg = Math.asin(dyTrue / lenFV2) * RAD; // 54.736°
         const axA2 = { x: 0.5 * (endA2[0].x + endA2[6].x), y: cyFV };
+        const axB2 = { x: 0.5 * (endB2[0].x + endB2[6].x), y: cyFV };
         const pivFV3 = { x: 64, y: 24 };
         const cA = Math.cos(alphaDeg * DEG), sA = Math.sin(alphaDeg * DEG);
+        const mapFV3 = (px, py) => {
+          const dx = px - axA2.x, dy = py - axA2.y;
+          return { x: pivFV3.x + dx * cA - dy * sA, fy: pivFV3.y + dx * sA + dy * cA };
+        };
 
-        const endA3 = endA2.map((p) => {
-          const dx = p.x - axA2.x, dy = p.fy - axA2.y;
-          return {
-            ...p,
-            x: pivFV3.x + dx * cA - dy * sA,
-            fy: pivFV3.y + dx * sA + dy * cA
-          };
-        });
-        const endB3 = endB2.map((p) => {
-          const dx = p.x - axA2.x, dy = p.fy - axA2.y;
-          return {
-            ...p,
-            x: pivFV3.x + dx * cA - dy * sA,
-            fy: pivFV3.y + dx * sA + dy * cA
-          };
-        });
-        const fv3A = endA3.map((p) => ({ x: p.x, y: p.fy }));
-        const fv3B = endB3.map((p) => ({ x: p.x, y: p.fy }));
+        const endA3 = endA2.map((p) => ({ ...p, ...mapFV3(p.x, p.fy), deg: p.deg + alphaDeg }));
+        const endB3 = endB2.map((p) => ({ ...p, ...mapFV3(p.x, p.fy), deg: p.deg + alphaDeg }));
+        const fv3A = endA3.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
+        const fv3B = endB3.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx, bLbl: p.bLbl }));
         const tangFV3 = computeCylinderTangents(fv3A, fv3B);
 
-        const tv3A = endA3.map((p) => ({ x: p.x, y: p.ty }));
-        const tv3B = endB3.map((p) => ({ x: p.x, y: p.ty }));
+        const buildSt3 = (stArr, fv3Arr) => stArr.map((s) => {
+          const dPos = mapFV3(s.x, s.y);
+          const upPt = fv3Arr[s.k];
+          const lowPt = fv3Arr[12 - s.k];
+          const dxN = upPt.x - lowPt.x, dyN = upPt.y - lowPt.y;
+          const nLen = Math.hypot(dxN, dyN) || 1;
+          const pad = 5;
+          return {
+            ...s, x: dPos.x, y: dPos.fy, srcSt: s,
+            upper: upPt, lower: lowPt,
+            extLow: { x: lowPt.x - (dxN / nLen) * pad, y: lowPt.y - (dyN / nLen) * pad },
+            extUp: { x: upPt.x + (dxN / nLen) * pad, y: upPt.y + (dyN / nLen) * pad }
+          };
+        });
+        const stA3 = buildSt3(stA2, fv3A);
+        const stB3 = buildSt3(stB2, fv3B);
+
+        const tv3A = endA3.map((p) => ({ x: p.x, y: p.ty, deg: p.deg, idx: p.idx }));
+        const tv3B = endB3.map((p) => ({ x: p.x, y: p.ty, deg: p.deg, idx: p.idx, bLbl: p.bLbl }));
         const tangTV3 = computeCylinderTangents(tv3A, tv3B); // endB3 has higher fy -> fully visible in TV3!
 
         const b0FV3 = { x: pivFV3.x + len * Math.cos(45 * DEG), y: pivFV3.y + dyTrue };
         const bAxisFV3 = { x: pivFV3.x + lenFV2 * cA, y: pivFV3.y + dyTrue };
+        const minorHalfA2 = Math.abs(endA2[0].x - axA2.x); // 12.5 mm
 
         return {
           code: 'S5-Q9',
@@ -3237,75 +3483,284 @@
           badge: 'BOW COMPASS APPARENT ANGLE α=54.7°',
           title: 'Q9 · Cylinder (Ø50 × 70 mm, Base Point in VP, Axis 30° VP & 45° HP)',
           question: 'A cylinder with a 50 mm base diameter and a 70 mm long axis has a point of its base circle in the V.P. Its axis is inclined at 30° to the V.P. and 45° to the H.P. Draw its projections.',
-          trueShape: '3-Stage Projection with Bow Compass Apparent Angle α = 54.7°: Far circular end in FV2/FV3 and lower circular end in TV3 have discontinuous dashed hidden inner arcs.',
+          trueShape: '3-Stage Projection with Bow Compass Apparent Angle α = 54.7°: Complete 12-part compass division, Stage 2 ellipses (c1–c5, e1–e5), Stage 3 chord-radius ellipse transfers (d1–d5, f1–f5), and Final TV3 (discontinuous dashed hidden inner arc on lower base).',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Front View Circle (Ø50 mm, 12 Parts) & Top View (Base on XY in VP)',
-              just: 'Start with the axis perpendicular to VP so the entire base circle lies in VP (on XY in TV1). Divide the Ø50 mm circle into 12 equal parts (1\'–12\') and draw the 70 mm Top View below XY.',
+              title: 'Stage 1: Sweep FV1 Circle (R = 25 mm), Divide into 12 Parts via Compass & Draw TV1 (Base in VP)',
+              just: 'Open the Bow Compass to R = D/2 = 25.0 mm and sweep the Ø50 mm circle in FV1. Keeping R = 25.0 mm locked, cut arcs from cardinal points 1\', 4\', 7\', 10\' to divide into 12 equal parts (1\'–12\'). Project downward to draw the 70 mm Top View with base 1–7 lying directly on XY (in VP).',
               ops: [
                 { type: 'line', x1: -162, y1: 0, x2: 148, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
                 { type: 'text', x: -170, y: 2, text: 'X', bold: true, dur: 0.15 },
-                { type: 'circle', cx: cx1, cy: cyFV, r, style: 'hb', dur: 0.45 },
-                ...fvPts1.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.14 })),
-                ...fvPts1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, r: 1.9, dur: 0.09 })),
-                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 6, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.28 },
-                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: -len, style: 'proj', dur: 0.14 })),
+                { type: 'point', x: cx1, y: cyFV, label: "o'", color: '#0f172a', dx: 4, dy: 4, r: 2.1, dur: 0.14 },
+                { type: 'line', x1: cx1, y1: cyFV, x2: cx1 + r, y2: cyFV, style: 'locus', label: 'R=25', measLabel: 'Stage 1 · Set Compass Radius\nRadius R = D/2 = 50/2 = 25.0 mm from center o\'', dur: 0.3 },
+                { type: 'arc', cx: cx1, cy: cyFV, r, startDeg: 0, endDeg: 360, style: 'hb', compass: true, measLabel: 'Sweep Base Circle (Ø50 mm)\nNeedle at o\' · Radius R = 25.0 mm (full 360°)', dur: 0.68 },
+                { type: 'line', x1: fvPts1[0].x, y1: fvPts1[0].y, x2: fvPts1[6].x, y2: fvPts1[6].y, style: 'proj', dur: 0.16 },
+                { type: 'line', x1: fvPts1[3].x, y1: fvPts1[3].y, x2: fvPts1[9].x, y2: fvPts1[9].y, style: 'proj', dur: 0.16 },
+                ...[0, 3, 6, 9].map((idx) => {
+                  const p = fvPts1[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                { type: 'arc', cx: fvPts1[0].x, cy: fvPts1[0].y, r, startDeg: 52, endDeg: 68, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1\' → Cut circle at point 3\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[0].x, cy: fvPts1[0].y, r, startDeg: -68, endDeg: -52, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1\' → Cut circle at point 11\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[3].x, cy: fvPts1[3].y, r, startDeg: -158, endDeg: -142, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4\' → Cut circle at point 2\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[3].x, cy: fvPts1[3].y, r, startDeg: -38, endDeg: -22, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4\' → Cut circle at point 6\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[6].x, cy: fvPts1[6].y, r, startDeg: 112, endDeg: 128, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7\' → Cut circle at point 5\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[6].x, cy: fvPts1[6].y, r, startDeg: -128, endDeg: -112, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7\' → Cut circle at point 9\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[9].x, cy: fvPts1[9].y, r, startDeg: 22, endDeg: 38, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10\' → Cut circle at point 8\'', dur: 0.34 },
+                { type: 'arc', cx: fvPts1[9].x, cy: fvPts1[9].y, r, startDeg: 142, endDeg: 158, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10\' → Cut circle at point 12\'', dur: 0.34 },
+                ...[1, 2, 4, 5, 7, 8, 10, 11].map((idx) => {
+                  const p = fvPts1[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.0, dur: 0.07 };
+                }),
+                ...[1, 2, 4, 5].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.1 })),
+                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 6, label: 'Ø50 (R=25)', measLabel: 'Given: Diameter = 50 mm (R = 25.0 mm)', dur: 0.28 },
+                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: -len, style: 'proj', dur: 0.12 })),
                 { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1 + r, y: -len }, { x: cx1 - r, y: -len }], closed: true, style: 'hb', dur: 0.4 },
                 { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: -len, offset: -7, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.28 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Axis 30° to VP (Point 1 on XY) & Project Stage 2 FV',
-              just: 'Tilt Stage 1 Top View so the axis makes 30° with VP while point 1 of the base remains on XY (in VP), and project upward to meet Stage 1 FV height loci.',
+              title: 'Stage 2: Tilt Axis 30° to VP (Point 1 on XY), Transfer Stations via Compass & Trace Stage 2 FV Ellipses (c1–c5, e1–e5)',
+              just: 'Mark base point 1₁ on XY (in VP). Draw the axis at 30° to XY (base at 120° below XY), transfer base diameter (50.0 mm), cylinder length (70.0 mm), and all 5 generator columns via Bow Compass. Project vertically upward to intersect Stage 1 FV height loci and mark chord centers c1–c5 (Base A) and e1–e5 (Base B).',
               ops: [
-                { type: 'protractor', cx: p1TV2.x, cy: 0, startDeg: -30, endDeg: 0, r: 16, label: '30°', measLabel: 'Given Angle: Axis 30° to VP', dur: 0.35 },
+                { type: 'point', x: p1TV2.x, y: 0, label: '1₁ (VP)', color: '#e11d48', dx: 4, dy: -8, r: 2.4, dur: 0.15 },
+                { type: 'protractor', cx: p1TV2.x, cy: 0, startDeg: -30, endDeg: 0, r: 16, label: '30°', measLabel: 'Stage 2 · Tilt Axis 30° to VP\nPoint 1₁ stays on XY (in VP), axis inclined 30° to XY', dur: 0.4 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 + r, srcY2: 0,
+                  dstX1: endA2[0].x, dstY1: endA2[0].ty, dstX2: endA2[6].x, dstY2: endA2[6].ty,
+                  measLabel: 'Transfer Base Diameter → Point 7₁\nTake R = 1→7 (50.0 mm) in TV1 → Needle at 1₁, cut base line at 7₁',
+                  dur: 0.55
+                },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 - r, srcY2: -len,
+                  dstX1: endA2[0].x, dstY1: endA2[0].ty, dstX2: endB2[0].x, dstY2: endB2[0].ty,
+                  measLabel: 'Transfer Cylinder Length → Point a1\nTake R = 70.0 mm from TV1 → Needle at 1₁, cut 30° ray at a1',
+                  dur: 0.55
+                },
                 { type: 'polyline', pts: [
                   { x: endA2[0].x, y: endA2[0].ty }, { x: endA2[6].x, y: endA2[6].ty },
                   { x: endB2[6].x, y: endB2[6].ty }, { x: endB2[0].x, y: endB2[0].ty }
                 ], closed: true, style: 'hb', dur: 0.42 },
-                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: endA2[i].x, y1: endA2[i].ty, x2: endB2[i].x, y2: endB2[i].ty, style: i === 3 ? 'axis' : 'proj', dur: 0.14 })),
-                ...endA2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: cyFV + r, style: 'proj', dur: 0.12 })),
-                ...endB2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: cyFV + r, style: 'proj', dur: 0.12 })),
-                { type: 'polyline', pts: fv2A, closed: true, smooth: true, style: 'proj', dur: 0.42 },
-                { type: 'polyline', pts: fv2B, closed: true, smooth: true, style: 'proj', dur: 0.45 },
-                { type: 'line', x1: fv2A[tangFV2.iA].x, y1: fv2A[tangFV2.iA].y, x2: fv2B[tangFV2.iA].x, y2: fv2B[tangFV2.iA].y, style: 'proj', dur: 0.22 },
-                { type: 'line', x1: fv2A[tangFV2.iB].x, y1: fv2A[tangFV2.iB].y, x2: fv2B[tangFV2.iB].x, y2: fv2B[tangFV2.iB].y, style: 'proj', dur: 0.22 }
+                ...stOrder.flatMap((k) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: cx1 - r, srcY1: 0, srcX2: fvPts1[k].x, srcY2: 0,
+                    dstX1: endA2[0].x, dstY1: endA2[0].ty, dstX2: endA2[k].x, dstY2: endA2[k].ty,
+                    measLabel: `Transfer Generator Station ${tv1ALbls[k]}\nTake R = 1→${tv1ALbls[k]} (${(fvPts1[k].x - (cx1 - r)).toFixed(1)} mm) in TV1 → Mark tilted base 1₁–7₁`,
+                    dur: 0.42
+                  },
+                  { type: 'line', x1: endA2[k].x, y1: endA2[k].ty, x2: endB2[k].x, y2: endB2[k].ty, style: k === 3 ? 'axis' : 'proj', dur: 0.14 }
+                ]),
+                // Horizontal height loci from Stage 1 FV circle
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: endB2[0].x + 5, y2: fvPts1[i].y, style: 'locus', dur: 0.12 })),
+                // Trace Base A chords & centers c1–c5 in Stage 2 FV
+                ...stA2.flatMap((s) => [
+                  {
+                    type: 'locusStop', x1: endA2[s.k].x, y1: endA2[s.k].ty, x2: s.upper.x, y2: s.upper.y, tx: s.upper.x, ty: s.upper.y,
+                    guideX1: fvPts1[s.k].x, guideY1: fvPts1[s.k].y, guideX2: s.upper.x + 4, guideY2: s.upper.y,
+                    measLabel: `Plot FV2 Base A Chord ${s.upIdx}₁'–${s.cLbl}–${s.lowIdx}₁'\nVertical ray meets loci ${s.upIdx}' & ${s.lowIdx}' (half-chord = ${s.halfW.toFixed(1)} mm)`,
+                    dur: 0.28
+                  },
+                  { type: 'point', x: s.x, y: s.y, label: s.cLbl, color: '#7c3aed', dx: 2, dy: s.stNum % 2 === 0 ? -9 : 5, r: 2.0, dur: 0.08 }
+                ]),
+                // Trace Base B chords & centers e1–e5 in Stage 2 FV
+                ...stB2.flatMap((s) => [
+                  {
+                    type: 'locusStop', x1: endB2[s.k].x, y1: endB2[s.k].ty, x2: s.upper.x, y2: s.upper.y, tx: s.upper.x, ty: s.upper.y,
+                    guideX1: fvPts1[s.k].x, guideY1: fvPts1[s.k].y, guideX2: s.upper.x + 4, guideY2: s.upper.y,
+                    measLabel: `Plot FV2 Base B Chord ${s.upLbl}1'–${s.cLbl}–${s.lowLbl}1'\nVertical ray meets loci ${s.k + 1}' & ${13 - s.k}' (half-chord = ${s.halfW.toFixed(1)} mm)`,
+                    dur: 0.28
+                  },
+                  { type: 'point', x: s.x, y: s.y, label: s.cLbl, color: '#7c3aed', dx: 2, dy: s.stNum % 2 === 0 ? -9 : 5, r: 2.0, dur: 0.08 }
+                ]),
+                { type: 'line', x1: endA2[0].x, y1: endA2[0].ty, x2: endA2[0].x, y2: cyFV, style: 'proj', dur: 0.12 },
+                { type: 'line', x1: endA2[6].x, y1: endA2[6].ty, x2: endA2[6].x, y2: cyFV, style: 'proj', dur: 0.12 },
+                { type: 'line', x1: endB2[0].x, y1: endB2[0].ty, x2: endB2[0].x, y2: cyFV, style: 'proj', dur: 0.12 },
+                { type: 'line', x1: endB2[6].x, y1: endB2[6].ty, x2: endB2[6].x, y2: cyFV, style: 'proj', dur: 0.12 },
+                { type: 'line', x1: axA2.x, y1: axA2.y, x2: axB2.x, y2: axB2.y, style: 'axis', dur: 0.2 },
+                { type: 'polyline', pts: fv2A, closed: true, smooth: true, style: 'proj', measLabel: 'Stage 2 FV Base A Ellipse Ready (Centers c1–c5)', dur: 0.42 },
+                { type: 'polyline', pts: fv2B, closed: true, smooth: true, style: 'proj', measLabel: 'Stage 2 FV Base B Ellipse Ready (Centers e1–e5)', dur: 0.42 },
+                { type: 'line', x1: fv2A[tangFV2.iA].x, y1: fv2A[tangFV2.iA].y, x2: fv2B[tangFV2.iA].x, y2: fv2B[tangFV2.iA].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: fv2A[tangFV2.iB].x, y1: fv2A[tangFV2.iB].y, x2: fv2B[tangFV2.iB].x, y2: fv2B[tangFV2.iB].y, style: 'proj', dur: 0.2 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Stage 3a: Find Apparent Angle α = 54.7° via Bow Compass & Redraw Tilted FV3',
-              just: 'Draw true axis length 70 mm at 45° to HP to establish the horizontal Locus of the upper axis end. Swing Bow Compass with Stage 2 foreshortened FV axis length (60.6 mm) to cut the locus at apparent angle α = 54.7°, and redraw Stage 2 FV tilted at α.',
+              title: 'Stage 3a: Find Apparent Angle α = 54.7° via Bow Compass & Transfer Chord Centers (d1–d5 & f1–f5)',
+              just: 'Because the true axis (70 mm) is inclined at BOTH 30° to VP and 45° to HP, its FV2 length is foreshortened to 60.6 mm. (1) Draw true axis 70 mm at 45° to HP to set the horizontal Locus of upper center; (2) Capture FV2 axis length 60.6 mm via Bow Compass and swing from o2\' to cut the locus at o3\' (Apparent Angle α = 54.7°); (3) Transfer chord centers c1–c5 → d1–d5 (Base A) and e1–e5 → f1–f5 (Base B) along the tilted axis and draw extended 90° perpendicular guide lines.',
               ops: [
-                { type: 'line', x1: pivFV3.x - 10, y1: pivFV3.y, x2: pivFV3.x + 56, y2: pivFV3.y, style: 'proj', dur: 0.2 },
-                { type: 'protractor', cx: pivFV3.x, cy: pivFV3.y, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: True Axis 45° to HP', dur: 0.35 },
-                { type: 'line', x1: pivFV3.x, y1: pivFV3.y, x2: b0FV3.x, y2: b0FV3.y, style: 'proj', dur: 0.3 },
-                { type: 'line', x1: pivFV3.x - 4, y1: b0FV3.y, x2: b0FV3.x + 8, y2: b0FV3.y, style: 'locus', label: 'Locus', dur: 0.25 },
-                { type: 'arc', cx: pivFV3.x, cy: pivFV3.y, r: lenFV2, startDeg: 0, endDeg: alphaDeg, style: 'check', compass: true, dur: 0.45 },
-                { type: 'line', x1: pivFV3.x, y1: pivFV3.y, x2: bAxisFV3.x, y2: bAxisFV3.y, style: 'axis', label: 'α=54.7°', dur: 0.3 },
-                { type: 'polyline', pts: fv3A, closed: true, smooth: true, style: 'proj', dur: 0.42 },
-                { type: 'polyline', pts: fv3B, closed: true, smooth: true, style: 'proj', dur: 0.45 },
+                { type: 'line', x1: pivFV3.x - 10, y1: pivFV3.y, x2: pivFV3.x + 58, y2: pivFV3.y, style: 'proj', dur: 0.2 },
+                { type: 'point', x: pivFV3.x, y: pivFV3.y, label: "o2'(d3)", color: '#7c3aed', dx: -24, dy: -8, r: 2.3, dur: 0.14 },
+                { type: 'protractor', cx: pivFV3.x, cy: pivFV3.y, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Step 3a · True Axis Inclination (45° to HP)\nDraw true length 70.0 mm at 45° to establish Locus of upper center', dur: 0.4 },
+                { type: 'line', x1: pivFV3.x, y1: pivFV3.y, x2: b0FV3.x, y2: b0FV3.y, style: 'proj', measLabel: 'True Axis Length = 70.0 mm at 45° to HP', dur: 0.35 },
+                { type: 'line', x1: pivFV3.x - 4, y1: b0FV3.y, x2: b0FV3.x + 8, y2: b0FV3.y, style: 'locus', label: 'Locus of o3\'', dur: 0.28 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: axA2.x, srcY1: axA2.y, srcX2: axB2.x, srcY2: axB2.y,
+                  dstX1: pivFV3.x, dstY1: pivFV3.y, dstX2: bAxisFV3.x, dstY2: bAxisFV3.y,
+                  measLabel: `Bow Compass Apparent Angle α = ${alphaDeg.toFixed(1)}°\nCapture FV2 axis R = c3→e3 (${lenFV2.toFixed(1)} mm) → Needle at o2', cut Locus at o3'`,
+                  dur: 0.78
+                },
+                { type: 'arc', cx: pivFV3.x, cy: pivFV3.y, r: lenFV2, startDeg: 0, endDeg: alphaDeg, style: 'check', compass: true, dur: 0.4 },
+                { type: 'line', x1: endA3[6].x - 4 * cA, y1: endA3[6].fy - 4 * sA, x2: endB3[0].x + 4 * cA, y2: endB3[0].fy + 4 * sA, style: 'axis', label: 'α=54.7°', dur: 0.3 },
+                { type: 'point', x: bAxisFV3.x, y: bAxisFV3.y, label: "o3'(f3)", color: '#7c3aed', dx: 4, dy: 5, r: 2.3, dur: 0.14 },
+                // Transfer endpoints 1₂' & 7₂' of Base A minor axis from o2'
+                {
+                  type: 'compassTransfer',
+                  srcX1: axA2.x, srcY1: axA2.y, srcX2: endA2[0].x, srcY2: cyFV,
+                  dstX1: pivFV3.x, dstY1: pivFV3.y, dstX2: fv3A[0].x, dstY2: fv3A[0].y,
+                  measLabel: `Base A Minor Axis → 1₂' & 7₂'\nTake R = c3→1₁' (${minorHalfA2.toFixed(1)} mm) in FV2 → Needle at o2', cut α-axis at 1₂'`,
+                  dur: 0.62
+                },
+                { type: 'point', x: fv3A[0].x, y: fv3A[0].y, label: "1₂'", color: '#0f172a', dx: 4, dy: -6, r: 2.3, dur: 0.14 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: axA2.x, srcY1: axA2.y, srcX2: endA2[6].x, srcY2: cyFV,
+                  dstX1: pivFV3.x, dstY1: pivFV3.y, dstX2: fv3A[6].x, dstY2: fv3A[6].y,
+                  measLabel: `Base A Opposite Endpoint → 7₂'\nKeep R = c3→7₁' (${minorHalfA2.toFixed(1)} mm) → Needle at o2', cut opposite side at 7₂'`,
+                  dur: 0.56
+                },
+                { type: 'point', x: fv3A[6].x, y: fv3A[6].y, label: "7₂'", color: '#0f172a', dx: -14, dy: -6, r: 2.3, dur: 0.14 },
+                // Transfer Base A chord centers c1..c5 -> d1..d5 & draw 90° lines
+                ...stA3.flatMap((s) => [
+                  ...(s.stNum !== 3 ? [{
+                    type: 'compassTransfer',
+                    srcX1: endA2[0].x, srcY1: cyFV, srcX2: s.srcSt.x, srcY2: cyFV,
+                    dstX1: fv3A[0].x, dstY1: fv3A[0].y, dstX2: s.x, dstY2: s.y,
+                    measLabel: `Base A Chord Center ${s.dLbl}\nTake R = 1₁'→${s.cLbl} (${s.srcSt.distFrom1.toFixed(1)} mm) in FV2 → Needle at 1₂', mark ${s.dLbl}`,
+                    dur: 0.48
+                  }] : []),
+                  { type: 'point', x: s.x, y: s.y, label: s.stNum === 3 ? '' : s.dLbl, color: '#7c3aed', dx: 3, dy: -6, r: 2.0, dur: 0.1 },
+                  { type: 'line', x1: s.extLow.x, y1: s.extLow.y, x2: s.extUp.x, y2: s.extUp.y, style: 'proj', dur: 0.2 }
+                ]),
+                // Transfer Base B minor endpoints a2' & g2' and chord centers e1..e5 -> f1..f5
+                {
+                  type: 'compassTransfer',
+                  srcX1: axB2.x, srcY1: axB2.y, srcX2: endB2[0].x, srcY2: cyFV,
+                  dstX1: bAxisFV3.x, dstY1: bAxisFV3.y, dstX2: fv3B[0].x, dstY2: fv3B[0].y,
+                  measLabel: `Base B Minor Axis → a2' & g2'\nTake R = e3→a1' (${minorHalfA2.toFixed(1)} mm) in FV2 → Needle at o3', cut α-axis at a2'`,
+                  dur: 0.56
+                },
+                { type: 'point', x: fv3B[0].x, y: fv3B[0].y, label: "a2'", color: '#0f172a', dx: 4, dy: 4, r: 2.3, dur: 0.12 },
+                { type: 'point', x: fv3B[6].x, y: fv3B[6].y, label: "g2'", color: '#0f172a', dx: -14, dy: -6, r: 2.3, dur: 0.12 },
+                ...stB3.flatMap((s) => [
+                  ...(s.stNum !== 3 ? [{
+                    type: 'compassTransfer',
+                    srcX1: endB2[0].x, srcY1: cyFV, srcX2: s.srcSt.x, srcY2: cyFV,
+                    dstX1: fv3B[0].x, dstY1: fv3B[0].y, dstX2: s.x, dstY2: s.y,
+                    measLabel: `Base B Chord Center ${s.dLbl}\nTake R = a1'→${s.cLbl} (${s.srcSt.distFrom1.toFixed(1)} mm) in FV2 → Needle at a2', mark ${s.dLbl}`,
+                    dur: 0.44
+                  }] : []),
+                  { type: 'point', x: s.x, y: s.y, label: s.stNum === 3 ? '' : s.dLbl, color: '#7c3aed', dx: 3, dy: -6, r: 2.0, dur: 0.08 },
+                  { type: 'line', x1: s.extLow.x, y1: s.extLow.y, x2: s.extUp.x, y2: s.extUp.y, style: 'proj', dur: 0.18 }
+                ])
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Trace Both Tilted FV3 Ellipses Using Perpendicular Chord Radii via Bow Compass',
+              just: 'For each station d1–d5 (Base A) and f1–f5 (Base B), measure the exact perpendicular half-chord radius from Stage 2 FV (12.5 mm, 21.7 mm, 25.0 mm full circle radius R = D/2, 21.7 mm, 12.5 mm) with the Bow Compass and cut BOTH sides of each 90° line to plot all 12 points of both circular ends and join smoothly.',
+              ops: [
+                ...stA3.flatMap((s) => {
+                  const radStr = s.srcSt.halfW.toFixed(1);
+                  const note = s.stNum === 3 ? ' (Full Circle Radius R = D/2)' : '';
+                  const oUp = outOff(s.upper.deg, 8);
+                  const oLow = outOff(s.lower.deg, 8);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.upper.x, srcY2: s.srcSt.upper.y,
+                      dstX1: s.x, dstY1: s.y, dstX2: s.upper.x, dstY2: s.upper.y,
+                      measLabel: `Base A · Plot ${s.srcSt.upIdx}₂' at ${s.dLbl}${note}\nMeasure R = ${s.cLbl}→${s.srcSt.upIdx}₁' (${radStr} mm) in FV2 → Needle at ${s.dLbl}, cut 90° line`,
+                      dur: 0.65
+                    },
+                    { type: 'point', x: s.upper.x, y: s.upper.y, label: `${s.srcSt.upIdx}₂'`, color: '#0f172a', dx: oUp.dx, dy: oUp.dy, r: 2.1, dur: 0.12 },
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.lower.x, srcY2: s.srcSt.lower.y,
+                      dstX1: s.x, dstY1: s.y, dstX2: s.lower.x, dstY2: s.lower.y,
+                      measLabel: `Base A · Plot Opposite ${s.srcSt.lowIdx}₂' (Same R = ${radStr} mm)\nNeedle at ${s.dLbl}, cut opposite side of 90° line at ${s.srcSt.lowIdx}₂'`,
+                      dur: 0.6
+                    },
+                    { type: 'point', x: s.lower.x, y: s.lower.y, label: `${s.srcSt.lowIdx}₂'`, color: '#0f172a', dx: oLow.dx, dy: oLow.dy, r: 2.1, dur: 0.12 }
+                  ];
+                }),
+                { type: 'polyline', pts: fv3A, closed: true, smooth: true, style: 'proj', measLabel: 'Base A Tilted Ellipse Generated!\nJoin 1₂\'–12₂\' smoothly', dur: 0.55 },
+                ...stB3.flatMap((s) => {
+                  const radStr = s.srcSt.halfW.toFixed(1);
+                  const note = s.stNum === 3 ? ' (Full Circle Radius R = D/2)' : '';
+                  const oUp = outOff(s.upper.deg, 8);
+                  const oLow = outOff(s.lower.deg, 8);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.upper.x, srcY2: s.srcSt.upper.y,
+                      dstX1: s.x, dstY1: s.y, dstX2: s.upper.x, dstY2: s.upper.y,
+                      measLabel: `Base B · Plot ${s.srcSt.upLbl}2' at ${s.dLbl}${note}\nMeasure R = ${s.cLbl}→${s.srcSt.upLbl}1' (${radStr} mm) in FV2 → Needle at ${s.dLbl}, cut 90° line`,
+                      dur: 0.58
+                    },
+                    { type: 'point', x: s.upper.x, y: s.upper.y, label: `${s.srcSt.upLbl}2'`, color: '#0f172a', dx: oUp.dx, dy: oUp.dy, r: 2.1, dur: 0.1 },
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.lower.x, srcY2: s.srcSt.lower.y,
+                      dstX1: s.x, dstY1: s.y, dstX2: s.lower.x, dstY2: s.lower.y,
+                      measLabel: `Base B · Plot Opposite ${s.srcSt.lowLbl}2' (Same R = ${radStr} mm)\nNeedle at ${s.dLbl}, cut opposite side of 90° line at ${s.srcSt.lowLbl}2'`,
+                      dur: 0.54
+                    },
+                    { type: 'point', x: s.lower.x, y: s.lower.y, label: `${s.srcSt.lowLbl}2'`, color: '#0f172a', dx: oLow.dx, dy: oLow.dy, r: 2.1, dur: 0.1 }
+                  ];
+                }),
+                { type: 'polyline', pts: fv3B, closed: true, smooth: true, style: 'proj', measLabel: 'Base B Tilted Ellipse Generated!\nJoin a2\'–l2\' smoothly & draw outer tangents', dur: 0.55 },
                 { type: 'line', x1: fv3A[tangFV3.iA].x, y1: fv3A[tangFV3.iA].y, x2: fv3B[tangFV3.iA].x, y2: fv3B[tangFV3.iA].y, style: 'proj', dur: 0.22 },
                 { type: 'line', x1: fv3A[tangFV3.iB].x, y1: fv3A[tangFV3.iB].y, x2: fv3B[tangFV3.iB].x, y2: fv3B[tangFV3.iB].y, style: 'proj', dur: 0.22 }
               ]
             },
             {
-              phase: 'Step 4',
-              title: 'Final Image (Top View TV3): Continuous (Visible) vs Discontinuous (Hidden)',
-              just: 'Drop vertical projectors from all 12 points of both circular ends in FV3 to intersect horizontal depth loci from Stage 2 TV (point 1 touches XY in VP). In the final image TV3, the upper end and outer tangents are dark continuous HB while the hidden inner half of the lower base is discontinuous dashed.',
+              phase: 'Step 5',
+              title: 'Final Image (TV3): Trace All 24 Final Intersections & Apply Dark HB vs Discontinuous Dashed Lines',
+              just: 'Draw horizontal depth loci from Stage 2 TV (1₁–7₁ and a1–g1) and watch each vertical projector drop from FV3 (1₂\'–12₂\' and a2\'–l2\') to mark every intersection in TV3 (with point 1₂ touching XY in VP). Upper base a2–l2, outer tangents, and outer lower rim are dark continuous HB; inner lower arc underneath the cylinder is discontinuous dashed.',
               ops: [
-                ...[0, 3, 6].map((i) => ({ type: 'line', x1: endA2[i].x, y1: endA2[i].ty, x2: Math.max(...endB3.map((p) => p.x)) + 8, y2: endA2[i].ty, style: 'locus', dur: 0.14 })),
-                ...[0, 3, 6].map((i) => ({ type: 'line', x1: endB2[i].x, y1: endB2[i].ty, x2: Math.max(...endB3.map((p) => p.x)) + 8, y2: endB2[i].ty, style: 'locus', dur: 0.14 })),
-                ...endA3.map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: p.ty, style: 'proj', dur: 0.1 })),
-                ...endB3.map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: p.ty, style: 'proj', dur: 0.1 })),
-                { type: 'polyline', pts: tangTV3.splitA.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
-                { type: 'polyline', pts: tangTV3.splitA.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'polyline', pts: tv3B, closed: true, smooth: true, style: 'hb', dur: 0.5 },
-                { type: 'line', x1: tv3A[tangTV3.iA].x, y1: tv3A[tangTV3.iA].y, x2: tv3B[tangTV3.iA].x, y2: tv3B[tangTV3.iA].y, style: 'hb', dur: 0.25 },
-                { type: 'line', x1: tv3A[tangTV3.iB].x, y1: tv3A[tangTV3.iB].y, x2: tv3B[tangTV3.iB].x, y2: tv3B[tangTV3.iB].y, style: 'hb', dur: 0.25 },
-                { type: 'point', x: tv3A[0].x, y: tv3A[0].y, label: '1₂ (in VP)', color: '#e11d48', dx: -14, dy: -8, r: 2.3, dur: 0.15 }
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({ type: 'line', x1: endA2[i].x, y1: endA2[i].ty, x2: Math.max(...endB3.map((p) => p.x)) + 8, y2: endA2[i].ty, style: 'locus', dur: 0.11 })),
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({ type: 'line', x1: endB2[i].x, y1: endB2[i].ty, x2: Math.max(...endB3.map((p) => p.x)) + 8, y2: endB2[i].ty, style: 'locus', dur: 0.11 })),
+                ...tv3A.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: endA3[i].x, y1: endA3[i].fy, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: endA2[stIdx].x, guideY1: endA2[stIdx].ty, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Final TV3 Base A Point ${p.idx}₂ (${i + 1}/12)\nVertical ray from ${p.idx}₂' meets depth locus from ${tv1ALbls[stIdx]}${i === 0 ? ' (on XY in VP!)' : ''}`,
+                      dur: 0.22
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: i === 0 ? '1₂ (VP)' : `${p.idx}₂`, color: i === 0 ? '#e11d48' : '#0284c7', dx: i === 0 ? -16 : o.dx, dy: i === 0 ? -9 : o.dy, r: 2.1, dur: 0.07 }
+                  ];
+                }),
+                ...tv3B.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: endB3[i].x, y1: endB3[i].fy, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: endB2[stIdx].x, guideY1: endB2[stIdx].ty, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Final TV3 Base B Point ${p.bLbl}2 (${i + 1}/12)\nVertical ray from ${p.bLbl}2' meets depth locus from ${tv1BLbls[stIdx]}`,
+                      dur: 0.22
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: `${p.bLbl}2`, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.07 }
+                  ];
+                }),
+                { type: 'polyline', pts: tangTV3.splitA.innerArc, closed: false, smooth: true, style: 'hidden', measLabel: 'Hidden Inner Arc of Lower Base (Discontinuous Dashed)\nOccluded underneath the tilted cylinder in Top View', dur: 0.5 },
+                { type: 'polyline', pts: tangTV3.splitA.outerArc, closed: false, smooth: true, style: 'hb', measLabel: 'Visible Outer Arc of Lower Base (Dark Continuous HB)', dur: 0.45 },
+                { type: 'polyline', pts: tv3B, closed: true, smooth: true, style: 'hb', measLabel: 'Visible Upper Circular End a2–l2 (Dark Continuous HB)', dur: 0.52 },
+                { type: 'line', x1: tv3A[tangTV3.iA].x, y1: tv3A[tangTV3.iA].y, x2: tv3B[tangTV3.iA].x, y2: tv3B[tangTV3.iA].y, style: 'hb', dur: 0.24 },
+                { type: 'line', x1: tv3A[tangTV3.iB].x, y1: tv3A[tangTV3.iB].y, x2: tv3B[tangTV3.iB].x, y2: tv3B[tangTV3.iB].y, style: 'hb', dur: 0.24 }
               ]
             }
           ]
@@ -3315,12 +3770,21 @@
       // S5-Q10: Cone (Ø50 x 70 mm), point of base circle in VP, axis 45° to VP & || HP
       function buildS5ConeVPQ10() {
         const dia = 50, r = 25, h = 70;
+        const slant = Math.hypot(r, h); // 74.330 mm
         const cx1 = -74, cyFV = 32;
         const fvPts1 = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 - i * 30;
-          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), idx: i + 1 });
+          fvPts1.push({ x: cx1 + r * Math.cos(deg * DEG), y: cyFV + r * Math.sin(deg * DEG), deg, idx: i + 1 });
         }
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 4,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const tv1StationLbls = ['1', '2(12)', '3(11)', '4(10)', '5(9)', '6(8)', '7'];
+        const tv2StationLbls = ['1₁', '2₁(12₁)', '3₁(11₁)', '4₁(10₁)', '5₁(9₁)', '6₁(8₁)', '7₁'];
 
         // Stage 2: Base point 1 on XY (in VP), base goes down-right at -45°, axis goes down-left at -135° (45° to VP)
         const p1TV2 = { x: 46, y: 0 };
@@ -3328,14 +3792,15 @@
         const aDirX = Math.cos(-135 * DEG), aDirY = Math.sin(-135 * DEG);
         const base2 = fvPts1.map((p) => {
           const d = p.x - (cx1 - r); // 0 to 50
-          return { x: p1TV2.x + d * bDirX, ty: p1TV2.y + d * bDirY, fy: p.y, idx: p.idx };
+          return { x: p1TV2.x + d * bDirX, ty: p1TV2.y + d * bDirY, fy: p.y, deg: p.deg, idx: p.idx };
         });
         const mTV2 = { x: p1TV2.x + r * bDirX, y: p1TV2.y + r * bDirY };
         const apex2 = { x: mTV2.x + h * aDirX, ty: mTV2.y + h * aDirY, fy: cyFV };
 
-        const fv2Base = base2.map((p) => ({ x: p.x, y: p.fy }));
+        const fv2Base = base2.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
         const fv2Apex = { x: apex2.x, y: apex2.fy };
         const tang = computeConeEllipseTangents(fv2Apex, fv2Base); // apex2 is nearer observer -> inner arc of base is hidden dashed!
+        const stOrder = [1, 2, 3, 4, 5];
 
         return {
           code: 'S5-Q10',
@@ -3343,53 +3808,133 @@
           badge: '12 GENERATORS · POINT IN VP',
           title: 'Q10 · Cone (Ø50 × 70 mm, Base Point in VP, Axis 45° to VP & || HP)',
           question: 'A cone having a 50 mm diameter and a 70 mm long axis has a point of its base circle in the V.P., such that the axis is inclined at 45° to the V.P. and parallel to the H.P. Draw its projections.',
-          trueShape: '12-Generator Smooth Cone Projection: Since apex o1 is nearer to the observer than the base, the inner arc of the base ellipse in FV2 is discontinuous dashed while the outer arc and tangent generators are dark solid HB.',
+          trueShape: '12-Generator Smooth Cone Projection: Full Bow Compass circle division (R = 25 mm), Stage 2 compass triangulation (R = 74.3 mm), and traced FV2 intersections (outer arc & tangents dark HB; inner arc discontinuous dashed since apex o1 is nearer observer).',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Front View Circle (Ø50 mm, 12 Divisions) & Top View Triangle (Base in VP)',
-              just: 'Start with axis ⊥ VP and base circle lying in VP (on XY in TV1). Divide the Ø50 mm circle into 12 equal parts (1\'–12\') and project downward to draw the 70 mm Top View triangle and all generators.',
+              title: 'Stage 1: Sweep FV1 Circle (R = 25 mm), Divide into 12 Parts via Compass & Draw TV1 Triangle (Base in VP)',
+              just: 'Open the Bow Compass to R = D/2 = 25.0 mm and sweep the Ø50 mm base circle in FV1. Keeping R = 25.0 mm locked, cut arcs from cardinal points 1\', 4\', 7\', 10\' to divide into 12 equal parts (1\'–12\'). Project downward to XY (1–7 in VP) and apex o (70 mm below XY) to draw TV1 and all 12 generators.',
               ops: [
                 { type: 'line', x1: -115, y1: 0, x2: 108, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
                 { type: 'text', x: -123, y: 2, text: 'X', bold: true, dur: 0.15 },
-                { type: 'circle', cx: cx1, cy: cyFV, r, style: 'hb', dur: 0.48 },
-                ...fvPts1.slice(0, 6).map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.14 })),
-                ...fvPts1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, dx: 3, dy: p.y >= cyFV ? 5 : -8, r: 2.0, dur: 0.1 })),
-                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 7, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.3 },
-                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.15 })),
+                { type: 'point', x: cx1, y: cyFV, label: "o'", color: '#0f172a', dx: 4, dy: 4, r: 2.2, dur: 0.15 },
+                { type: 'line', x1: cx1, y1: cyFV, x2: cx1 + r, y2: cyFV, style: 'locus', label: 'R=25', measLabel: 'Stage 1 · Set Compass Radius\nRadius R = D/2 = 50/2 = 25.0 mm from center o\'', dur: 0.35 },
+                { type: 'arc', cx: cx1, cy: cyFV, r, startDeg: 0, endDeg: 360, style: 'hb', compass: true, measLabel: 'Sweep Base Circle (Ø50 mm)\nNeedle at o\' · Radius R = 25.0 mm (full 360°)', dur: 0.72 },
+                { type: 'line', x1: fvPts1[0].x, y1: fvPts1[0].y, x2: fvPts1[6].x, y2: fvPts1[6].y, style: 'proj', dur: 0.18 },
+                { type: 'line', x1: fvPts1[3].x, y1: fvPts1[3].y, x2: fvPts1[9].x, y2: fvPts1[9].y, style: 'proj', dur: 0.18 },
+                ...[0, 3, 6, 9].map((idx) => {
+                  const p = fvPts1[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.1 };
+                }),
+                { type: 'arc', cx: fvPts1[0].x, cy: fvPts1[0].y, r, startDeg: 52, endDeg: 68, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1\' → Cut circle at point 3\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[0].x, cy: fvPts1[0].y, r, startDeg: -68, endDeg: -52, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1\' → Cut circle at point 11\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[3].x, cy: fvPts1[3].y, r, startDeg: -158, endDeg: -142, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4\' → Cut circle at point 2\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[3].x, cy: fvPts1[3].y, r, startDeg: -38, endDeg: -22, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4\' → Cut circle at point 6\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[6].x, cy: fvPts1[6].y, r, startDeg: 112, endDeg: 128, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7\' → Cut circle at point 5\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[6].x, cy: fvPts1[6].y, r, startDeg: -128, endDeg: -112, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7\' → Cut circle at point 9\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[9].x, cy: fvPts1[9].y, r, startDeg: 22, endDeg: 38, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10\' → Cut circle at point 8\'', dur: 0.36 },
+                { type: 'arc', cx: fvPts1[9].x, cy: fvPts1[9].y, r, startDeg: 142, endDeg: 158, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10\' → Cut circle at point 12\'', dur: 0.36 },
+                ...[1, 2, 4, 5, 7, 8, 10, 11].map((idx) => {
+                  const p = fvPts1[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}'`, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                ...[1, 2, 4, 5].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: fvPts1[i + 6].x, y2: fvPts1[i + 6].y, style: 'proj', dur: 0.12 })),
+                { type: 'dim', x1: cx1 - r, y1: cyFV, x2: cx1 + r, y2: cyFV, offset: r + 7, label: 'Ø50 (R=25)', measLabel: 'Given: Diameter = 50 mm (R = 25.0 mm)', dur: 0.3 },
+                ...fvPts1.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.14 })),
+                ...fvPts1.slice(0, 7).map((p, i) => ({
+                  type: 'point', x: p.x, y: 0, label: tv1StationLbls[i], color: '#0284c7', dx: i === 0 ? -10 : -8, dy: i % 2 === 0 ? -10 : -18, r: 2.0, dur: 0.08
+                })),
                 { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: -h }], closed: true, style: 'hb', dur: 0.45 },
-                ...fvPts1.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: -h, style: 'proj', dur: 0.14 })),
+                ...fvPts1.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: -h, style: 'proj', dur: 0.12 })),
                 { type: 'line', x1: cx1, y1: 4, x2: cx1, y2: -h - 4, style: 'axis', dur: 0.22 },
-                { type: 'point', x: cx1, y: -h, label: 'o', color: '#0284c7', dx: 4, dy: -6, dur: 0.15 },
+                { type: 'point', x: cx1, y: -h, label: 'o', color: '#0284c7', dx: 4, dy: -6, r: 2.2, dur: 0.15 },
                 { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: -h, offset: -8, label: '70', measLabel: 'Given: Axis = 70 mm', dur: 0.3 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Top View Axis at 45° to VP (Base Point 1 Touching XY in VP)',
-              just: 'Redraw the Stage 1 Top View triangle with base point 1 touching XY (in VP) and axis m1–o1 inclined at 45° to XY, transferring all 7 generator columns along the tilted base.',
+              title: 'Stage 2: Place Point 1₁ in VP (XY), Triangulate Apex o1 & Transfer All 5 Base Stations via Bow Compass',
+              just: 'Mark base point 1₁ on XY (in VP). Since the axis makes 45° with VP, draw the base ray at 90° − 45° = 45° below XY and transfer diameter 1→7 (50.0 mm) via Bow Compass to locate 7₁. Triangulate apex o1 using slant-length compass arcs R = 74.3 mm from 1₁ and 7₁, then transfer all 5 intermediate base divisions (2(12) through 6(8)) onto 1₁–7₁ via Bow Compass.',
               ops: [
-                { type: 'protractor', cx: p1TV2.x, cy: 0, startDeg: -45, endDeg: 0, r: 16, label: '45°', measLabel: 'Given Angle: Axis 45° to VP', dur: 0.38 },
-                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].ty }, { x: base2[6].x, y: base2[6].ty }, { x: apex2.x, y: apex2.ty }], closed: true, style: 'hb', dur: 0.45 },
-                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].ty, x2: apex2.x, y2: apex2.ty, style: i === 3 ? 'axis' : 'proj', dur: 0.15 })),
-                { type: 'point', x: base2[0].x, y: base2[0].ty, label: '1₁ (in VP)', color: '#e11d48', dx: 3, dy: -8, r: 2.2, dur: 0.15 },
-                { type: 'point', x: apex2.x, y: apex2.ty, label: 'o1', color: '#0284c7', dx: -12, dy: -6, r: 2.1, dur: 0.15 }
+                { type: 'point', x: p1TV2.x, y: 0, label: '1₁ (in VP)', color: '#e11d48', dx: 4, dy: 5, r: 2.4, dur: 0.16 },
+                { type: 'protractor', cx: p1TV2.x, cy: 0, startDeg: -45, endDeg: 0, r: 16, label: '45°', measLabel: 'Stage 2 · Tilt Base 45° to VP\nAxis at 45° to VP ⇒ Base 1₁–7₁ is at 90° − 45° = 45° below XY', dur: 0.42 },
+                { type: 'line', x1: p1TV2.x, y1: 0, x2: base2[6].x + 3 * bDirX, y2: base2[6].ty + 3 * bDirY, style: 'proj', dur: 0.2 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1 + r, srcY2: 0,
+                  dstX1: base2[0].x, dstY1: base2[0].ty, dstX2: base2[6].x, dstY2: base2[6].ty,
+                  measLabel: 'Transfer Base Diameter → Point 7₁\nTake R = 1→7 (50.0 mm) in TV1 → Needle at 1₁, cut 45° ray at 7₁',
+                  dur: 0.6
+                },
+                { type: 'point', x: base2[6].x, y: base2[6].ty, label: '7₁', color: '#0284c7', dx: 4, dy: -6, r: 2.3, dur: 0.14 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 - r, srcY1: 0, srcX2: cx1, srcY2: -h,
+                  dstX1: base2[0].x, dstY1: base2[0].ty, dstX2: apex2.x, dstY2: apex2.ty,
+                  measLabel: `Triangulate Apex o1 (Arc 1)\nTake Slant R = 1→o (${slant.toFixed(1)} mm) in TV1 → Swing from 1₁`,
+                  dur: 0.56
+                },
+                {
+                  type: 'compassTransfer',
+                  srcX1: cx1 + r, srcY1: 0, srcX2: cx1, srcY2: -h,
+                  dstX1: base2[6].x, dstY1: base2[6].ty, dstX2: apex2.x, dstY2: apex2.ty,
+                  measLabel: `Triangulate Apex o1 (Arc 2)\nTake Slant R = 7→o (${slant.toFixed(1)} mm) in TV1 → Cut Arc 1 at o1`,
+                  dur: 0.56
+                },
+                { type: 'point', x: apex2.x, y: apex2.ty, label: 'o1 (Nearer)', color: '#e11d48', dx: -26, dy: -8, r: 2.4, dur: 0.15 },
+                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].ty }, { x: base2[6].x, y: base2[6].ty }, { x: apex2.x, y: apex2.ty }], closed: true, style: 'hb', dur: 0.42 },
+                ...stOrder.flatMap((k) => {
+                  const dMm = (fvPts1[k].x - (cx1 - r)).toFixed(1);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: cx1 - r, srcY1: 0, srcX2: fvPts1[k].x, srcY2: 0,
+                      dstX1: base2[0].x, dstY1: base2[0].ty, dstX2: base2[k].x, dstY2: base2[k].ty,
+                      measLabel: `Transfer Base Station ${tv2StationLbls[k]}\nTake R = 1→${tv1StationLbls[k]} (${dMm} mm) in TV1 → Needle at 1₁, cut base 1₁–7₁`,
+                      dur: 0.5
+                    },
+                    { type: 'line', x1: base2[k].x, y1: base2[k].ty, x2: apex2.x, y2: apex2.ty, style: k === 3 ? 'axis' : 'proj', dur: 0.14 }
+                  ];
+                }),
+                ...stOrder.map((k) => ({
+                  type: 'point', x: base2[k].x, y: base2[k].ty, label: tv2StationLbls[k], color: '#0284c7', dx: 4, dy: k % 2 === 0 ? 5 : -8, r: 2.0, dur: 0.08
+                }))
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Project Final Front View: Outer Arc & Tangents Dark HB, Inner Base Arc Dashed',
-              just: 'Project horizontal height loci from Stage 1 FV circle to intersect vertical projectors from all 12 base points and apex o1 in Stage 2 TV. Because apex o1 is nearer to the observer than the base, draw the outer tangent generators and outer base arc dark HB, and the occluded inner base arc behind the cone as a discontinuous dashed line.',
+              title: 'Final Image (FV2): Trace All 12 Base Intersections (1₁\'–12₁\') & Apply Dark HB vs Discontinuous Dashed Lines',
+              just: 'Project horizontal height loci from Stage 1 FV circle (1\'–12\'). Watch each vertical projector rise from tilted base 1₁–7₁ and apex o1 in Stage 2 TV to mark all 12 base points (1₁\'–12₁\') and apex o1\'. Because apex o1 is nearer to the front observer than the base, draw the outer tangent generators and outer base arc dark continuous HB, and the occluded inner base arc behind the cone as a discontinuous dashed curve.',
               ops: [
-                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: base2[6].x + 6, y2: fvPts1[i].y, style: 'locus', dur: 0.14 })),
-                ...base2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: cyFV + r, style: 'proj', dur: 0.14 })),
-                { type: 'line', x1: apex2.x, y1: apex2.ty, x2: apex2.x, y2: apex2.fy, style: 'proj', dur: 0.2 },
-                ...fv2Base.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: i % 2 === 0 ? `${i + 1}₁'` : '', color: '#e11d48', dx: 3, dy: 5, r: 1.9, dur: 0.08 })),
-                { type: 'point', x: fv2Apex.x, y: fv2Apex.y, label: "o1'", color: '#0f172a', dx: -14, dy: 4, r: 2.2, dur: 0.15 },
-                { type: 'polyline', pts: tang.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
-                { type: 'polyline', pts: tang.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'line', x1: fv2Apex.x, y1: fv2Apex.y, x2: fv2Base[tang.iA].x, y2: fv2Base[tang.iA].y, style: 'hb', dur: 0.25 },
-                { type: 'line', x1: fv2Apex.x, y1: fv2Apex.y, x2: fv2Base[tang.iB].x, y2: fv2Base[tang.iB].y, style: 'hb', dur: 0.25 }
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: fvPts1[i].x, y1: fvPts1[i].y, x2: base2[6].x + 6, y2: fvPts1[i].y, style: 'locus', dur: 0.13 })),
+                ...fv2Base.flatMap((p, i) => {
+                  const stIdx = i <= 6 ? i : 12 - i;
+                  const o = outOff(p.deg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: base2[i].x, y1: base2[i].ty, x2: p.x, y2: p.y, tx: p.x, ty: p.y,
+                      guideX1: fvPts1[i].x, guideY1: fvPts1[i].y, guideX2: p.x + 4, guideY2: p.y,
+                      measLabel: `Plot Final Base Point ${p.idx}₁' (${i + 1}/12)\nVertical ray from ${tv2StationLbls[stIdx]} meets height locus from ${p.idx}'`,
+                      dur: 0.28
+                    },
+                    { type: 'point', x: p.x, y: p.y, label: `${p.idx}₁'`, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.08 }
+                  ];
+                }),
+                {
+                  type: 'locusStop',
+                  x1: apex2.x, y1: apex2.ty, x2: fv2Apex.x, y2: fv2Apex.fy, tx: fv2Apex.x, ty: fv2Apex.fy,
+                  guideX1: cx1, guideY1: cyFV, guideX2: fv2Apex.x + 4, guideY2: fv2Apex.fy,
+                  measLabel: 'Plot Final Apex o1\'\nVertical ray from o1 meets horizontal axis height locus from o\'',
+                  dur: 0.32
+                },
+                { type: 'point', x: fv2Apex.x, y: fv2Apex.fy, label: "o1'", color: '#0f172a', dx: -16, dy: 5, r: 2.3, dur: 0.14 },
+                { type: 'polyline', pts: tang.innerArc, closed: false, smooth: true, style: 'hidden', measLabel: 'Hidden Inner Base Arc (Discontinuous Dashed)\nOccluded behind the cone since apex o1 is nearer observer', dur: 0.5 },
+                { type: 'polyline', pts: tang.outerArc, closed: false, smooth: true, style: 'hb', measLabel: 'Visible Outer Base Arc (Dark Continuous HB)', dur: 0.5 },
+                { type: 'line', x1: fv2Apex.x, y1: fv2Apex.fy, x2: fv2Base[tang.iA].x, y2: fv2Base[tang.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: fv2Apex.x, y1: fv2Apex.fy, x2: fv2Base[tang.iB].x, y2: fv2Base[tang.iB].y, style: 'hb', dur: 0.25 }
               ]
             }
           ]
