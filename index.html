@@ -534,8 +534,10 @@
       background: var(--bg-panel);
       border: 1px solid var(--border-panel);
       border-radius: 12px;
-      width: 440px;
+      width: 500px;
       max-width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -546,6 +548,16 @@
     .modal-card h3 {
       font-size: 15px;
       color: var(--gold-highlight);
+    }
+
+    .modal-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: rgba(252, 158, 66, 0.1);
+      border: 1px solid rgba(252, 158, 66, 0.35);
+      border-radius: 7px;
+      padding: 7px 9px;
+      line-height: 1.4;
     }
 
     .form-grid {
@@ -819,15 +831,36 @@
 
   <div class="modal-backdrop" id="customModal">
     <div class="modal-card">
-      <h3>Custom Section / Development Generator</h3>
-      <div class="form-grid">
+      <h3>Custom Drawing Problem Generator</h3>
+      <div class="form-field">
+        <label>Sheet / Mode</label>
+        <select id="custMode">
+          <option value="s3">Sheet 3 · Points &amp; Straight Lines</option>
+          <option value="sec">Sheet 6 · Section of Solid</option>
+          <option value="dev">Sheet 7 · Surface Development</option>
+        </select>
+      </div>
+
+      <!-- Sheet 3 Custom Generator Panel (Covers All S3-Q1 to S3-Q8 Problem Types) -->
+      <div id="s3CustomFields" style="display:none; flex-direction:column; gap:10px;">
         <div class="form-field">
-          <label>Mode</label>
-          <select id="custMode">
-            <option value="sec">Sheet 6 · Section of Solid</option>
-            <option value="dev">Sheet 7 · Surface Development</option>
+          <label>Sheet 3 Problem Type</label>
+          <select id="custS3Type">
+            <option value="points">1. Two Points P &amp; Q (Any Quadrants + Joining Views)</option>
+            <option value="tl_angles">2. Line from TL, θ (HP) &amp; φ (VP) → Find FV, TV, α, β &amp; Traces</option>
+            <option value="midpoint">3. Midpoint Line (TL, Midpoint M &amp; End A) → Find θ, φ, FV, TV &amp; Traces</option>
+            <option value="tl_fv_tv">4. Line from TL, FV &amp; TV Lengths → Find θ, φ, α, β &amp; Traces</option>
+            <option value="tl_ang_view">5. Line from TL, One True Angle &amp; One View → Find Other Angle, View &amp; Traces</option>
+            <option value="views_app">6. Line from FV, TV &amp; Apparent Angle (α or β) → Find TL, θ, φ &amp; Traces</option>
+            <option value="room">7. 3D Room / Box Space Diagonal (L × W × H) → Graphical True Length</option>
           </select>
         </div>
+        <div id="s3TypeHint" class="modal-hint"></div>
+        <div id="s3DynamicInputs" class="form-grid"></div>
+      </div>
+
+      <!-- Sheet 6 & Sheet 7 Solid Generator Panel -->
+      <div id="solidCustomFields" class="form-grid">
         <div class="form-field">
           <label>Solid Type</label>
           <select id="custSolid">
@@ -1592,37 +1625,67 @@
         _drawActiveMeasurementBadge(text, sx, sy) {
           if (!text) return;
           const ctx = this.ctx;
-          const { w } = this._getCanvasSize();
+          const { w, h } = this._getCanvasSize();
+          const lines = String(text).split('\n').filter(Boolean);
+          if (!lines.length) return;
+          const isDetailed = lines.length > 1;
+
           ctx.save();
-          ctx.font = '700 11.5px "Segoe UI", sans-serif';
-          const padX = 9;
-          const boxW = ctx.measureText(text).width + padX * 2;
-          const boxH = 24;
-          const bx = Math.max(12, Math.min(w - boxW - 12, sx + 14));
-          const by = Math.max(66, sy - 34);
+          const padX = isDetailed ? 11 : 9;
+          const padY = isDetailed ? 7 : 5;
+          const lineH = isDetailed ? 15.5 : 14;
+          let maxW = 0;
+          lines.forEach((ln, idx) => {
+            ctx.font = idx === 0 ? '700 11.5px "Segoe UI", sans-serif' : '600 11px "Segoe UI", sans-serif';
+            const tw = ctx.measureText(ln).width;
+            if (tw > maxW) maxW = tw;
+          });
+          const boxW = Math.min(w - 24, maxW + padX * 2);
+          const boxH = padY * 2 + lines.length * lineH;
+          const minTop = Math.max(66, (this._headerHeight || 58) + 6);
+          const bx = Math.max(12, Math.min(w - boxW - 12, sx + 16));
+          let by = sy - boxH - 18;
+          if (by < minTop) by = Math.min(h - boxH - 58, sy + 20);
+          by = Math.max(minTop, by);
+
+          const anchorX = Math.max(bx + 12, Math.min(bx + boxW - 12, sx));
+          const anchorY = by > sy ? by : by + boxH;
 
           ctx.strokeStyle = '#e35252';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.4;
           ctx.setLineDash([]);
           ctx.beginPath();
           ctx.moveTo(sx, sy);
-          ctx.lineTo(bx + boxW * 0.25, by + boxH);
+          ctx.lineTo(anchorX, anchorY);
           ctx.stroke();
 
-          ctx.fillStyle = '#3b1218';
+          ctx.fillStyle = '#e35252';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 4;
+          ctx.fillStyle = 'rgba(43, 13, 18, 0.96)';
           ctx.strokeStyle = '#fc9e42';
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(bx, by, boxW, boxH, 6);
+            ctx.roundRect(bx, by, boxW, boxH, 7);
           } else {
             ctx.rect(bx, by, boxW, boxH);
           }
           ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
           ctx.stroke();
 
-          ctx.fillStyle = '#ffd38b';
-          ctx.fillText(text, bx + padX, by + 16);
+          lines.forEach((ln, idx) => {
+            ctx.font = idx === 0 ? '700 11.5px "Segoe UI", sans-serif' : '600 11px "Segoe UI", sans-serif';
+            ctx.fillStyle = idx === 0 ? '#ffd38b' : '#fff8f0';
+            ctx.fillText(ln, bx + padX, by + padY + 11.5 + idx * lineH);
+          });
           ctx.restore();
         }
 
@@ -1762,35 +1825,117 @@
             const s2 = this.toScreen(op.srcX2, op.srcY2);
             const d1 = this.toScreen(op.dstX1, op.dstY1);
             const d2 = this.toScreen(op.dstX2, op.dstY2);
+            const rPx = Math.max(1, Math.hypot(d2.x - d1.x, d2.y - d1.y));
+            const targetAng = Math.atan2(d2.y - d1.y, d2.x - d1.x);
+            const arcHalf = rPx > 6 ? Math.min(0.45, Math.max(0.18, 12 / rPx)) : 0.35;
 
-            if (t < 0.45) {
-              const k = t / 0.45;
+            if (!isCurrentStep) {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(22, 163, 74, 0.72)';
+              ctx.lineWidth = Math.max(0.95, 1.25 * u);
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.arc(d1.x, d1.y, rPx, targetAng - arcHalf, targetAng + arcHalf, false);
+              ctx.stroke();
+              ctx.restore();
+              return { sx: d2.x, sy: d2.y };
+            }
+
+            // Always highlight the exact source radius segment while this transfer is animating
+            ctx.save();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = Math.max(1.8, 2.5 * u);
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(s2.x, s2.y);
+            ctx.stroke();
+
+            const srcDistMm = Math.hypot(op.srcX2 - op.srcX1, op.srcY2 - op.srcY1);
+            if (srcDistMm >= 2) {
+              const smx = 0.5 * (s1.x + s2.x);
+              const smy = 0.5 * (s1.y + s2.y);
+              this._placeLabel(`R=${srcDistMm.toFixed(1)}`, smx + 6, smy - 6, '#047857', true);
+            }
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(s1.x, s1.y, 4.2 * u, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(s1.x, s1.y, 8 * u, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath();
+            ctx.arc(s2.x, s2.y, 3.8 * u, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (t < 0.34) {
+              // Phase 1: Open Bow Compass on source segment to capture exact radius
+              const k = t / 0.34;
               const qx = s1.x + (s2.x - s1.x) * k;
               const qy = s1.y + (s2.y - s1.y) * k;
-              if (isCurrentStep) this._drawCompassVisual(s1.x, s1.y, qx, qy, '#0284c7');
+              this._drawCompassVisual(s1.x, s1.y, qx, qy, '#0284c7');
+              return { sx: qx, sy: qy };
+            } else if (t < 0.64) {
+              // Phase 2: Smoothly carry locked compass radius from source to destination
+              const rawK = (t - 0.34) / 0.30;
+              const eK = rawK < 0.5 ? 2 * rawK * rawK : 1 - Math.pow(-2 * rawK + 2, 2) / 2;
+              const px = s1.x + (d1.x - s1.x) * eK;
+              const py = s1.y + (d1.y - s1.y) * eK;
+              const qx = s2.x + (d2.x - s2.x) * eK;
+              const qy = s2.y + (d2.y - s2.y) * eK;
+
+              ctx.save();
+              ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+              ctx.lineWidth = Math.max(1.0, 1.3 * u);
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              ctx.moveTo(s1.x, s1.y);
+              ctx.lineTo(d1.x, d1.y);
+              ctx.stroke();
+              ctx.restore();
+
+              this._drawCompassVisual(px, py, qx, qy, '#0284c7');
               return { sx: qx, sy: qy };
             } else {
-              const k = (t - 0.45) / 0.55;
-              const rPx = Math.max(1, Math.hypot(d2.x - d1.x, d2.y - d1.y));
-              const targetAng = Math.atan2(d2.y - d1.y, d2.x - d1.x);
-              const startAng = targetAng - 0.55;
-              const curAng = startAng + 0.55 * k;
+              // Phase 3: Plant needle at destination center & swing cutting arc across target line
+              const k = (t - 0.64) / 0.36;
+              const startAng = targetAng - arcHalf;
+              const curAng = startAng + (arcHalf * 2) * k;
               const qx = d1.x + rPx * Math.cos(curAng);
               const qy = d1.y + rPx * Math.sin(curAng);
 
               ctx.save();
               ctx.strokeStyle = '#16a34a';
-              ctx.lineWidth = Math.max(1.0, 1.35 * u);
+              ctx.lineWidth = Math.max(1.25, 1.75 * u);
               ctx.setLineDash([]);
               ctx.beginPath();
               ctx.arc(d1.x, d1.y, rPx, startAng, curAng, false);
               ctx.stroke();
+
+              // Pulse destination center pin & target cut mark
+              ctx.fillStyle = '#dc2626';
+              ctx.beginPath();
+              ctx.arc(d1.x, d1.y, 3.6 * u, 0, Math.PI * 2);
+              ctx.fill();
+              if (k > 0.45) {
+                ctx.strokeStyle = '#e11d48';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(d2.x, d2.y, 6.2 * u, 0, Math.PI * 2);
+                ctx.stroke();
+              }
               ctx.restore();
 
-              if (isCurrentStep && k < 0.98) {
+              if (k < 0.98) {
                 this._drawCompassVisual(d1.x, d1.y, qx, qy, '#16a34a');
               }
-              return { sx: qx, sy: qy };
+              return { sx: d2.x, sy: d2.y };
             }
           }
 
@@ -3254,12 +3399,29 @@
       // S5-Q11: Cone (Ø45 x 50 mm), resting on ground on base point, axis 30° to HP, top view of axis 45° to VP
       function buildS5ConeHPQ11() {
         const dia = 45, r = 22.5, h = 50;
+        const slant = Math.hypot(r, h); // 54.829 mm
         const cx1 = -124, cy1 = -40;
         const cPts = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 + i * 30;
-          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), idx: i + 1 });
+          cPts.push({
+            x: cx1 + r * Math.cos(deg * DEG),
+            y: cy1 + r * Math.sin(deg * DEG),
+            deg,
+            idx: i + 1
+          });
         }
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 4,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const fv1StationLbls = ["1'", "2'(12')", "3'(11')", "4'(10')", "5'(9')", "6'(8')", "7'"];
+        const fv2StationLbls = ["1₁'", "2₁'(12₁')", "3₁'(11₁')", "4₁'(10₁')", "5₁'(9₁')", "6₁'(8₁')", "7₁'"];
+        const o1FV = { x: cx1, y: h };
+        const p7_1FV = { x: cx1 + r, y: 0 };
+        const p1_1FV = { x: cx1 - r, y: 0 };
 
         // Stage 2: Tilt clockwise by 60° around base point 7' on XY so axis makes 30° with HP (base makes 60° with HP)
         const pivX2 = -28;
@@ -3267,40 +3429,94 @@
         const c60 = Math.cos(-60 * DEG), s60 = Math.sin(-60 * DEG);
         const base2 = cPts.map((p) => {
           const dx = p.x - x7_1;
-          return { x: pivX2 + dx * c60, fy: dx * s60, ty: p.y, idx: p.idx };
+          return { x: pivX2 + dx * c60, fy: dx * s60, ty: p.y, deg: p.deg, idx: p.idx };
         });
         const apex2 = {
           x: pivX2 + (-r) * c60 - h * s60,
           fy: (-r) * s60 + h * c60,
           ty: cy1
         };
-        const tv2Base = base2.map((p) => ({ x: p.x, y: p.ty }));
+        const tv2Base = base2.map((p) => ({ x: p.x, y: p.ty, deg: p.deg, idx: p.idx }));
         const tv2Apex = { x: apex2.x, y: apex2.ty };
-        const tangTV2 = computeConeEllipseTangents(tv2Apex, tv2Base); // apex2 is HIGHER than base center -> inner arc is hidden dashed in TV2!
+        const tangTV2 = computeConeEllipseTangents(tv2Apex, tv2Base);
+
+        // 5 internal chord stations ordered from 7₁ -> 1₁ (k = 5, 4, 3, 2, 1)
+        // Named c1..c5 on Stage 2 axis (7₁–1₁) and d1..d5 on Stage 3 tilted axis (7₂–1₂)
+        const stationOrder = [5, 4, 3, 2, 1];
+        const st2 = stationOrder.map((k, idx) => {
+          const lowPt = tv2Base[k];      // 6₁, 5₁, 4₁, 3₁, 2₁
+          const upPt = tv2Base[12 - k];  // 8₁, 9₁, 10₁, 11₁, 12₁
+          const halfW = Math.hypot(lowPt.x - base2[k].x, lowPt.y - cy1);
+          const distFrom7 = Math.hypot(base2[k].x - tv2Base[6].x, 0);
+          const distBase1 = Math.abs(p7_1FV.x - cPts[k].x);
+          return {
+            k,
+            stNum: idx + 1,
+            cLbl: `c${idx + 1}`,
+            dLbl: `d${idx + 1}`,
+            x: base2[k].x,
+            y: cy1,
+            lower: lowPt,
+            upper: upPt,
+            lowIdx: k + 1,
+            upIdx: 13 - k,
+            halfW,
+            distFrom7,
+            distBase1
+          };
+        });
 
         // Stage 3: Rotate TV2 so top view of axis makes 45° to VP (up-right at +45° -> base nearer observer, fully visible in FV3!)
         const piv3 = { x: 76, y: -56 };
         const c45 = Math.cos(45 * DEG), s45 = Math.sin(45 * DEG);
-        const base3 = base2.map((p) => {
-          const dx = p.x - pivX2, dy = p.ty - cy1;
+        const mapStage3 = (xVal, tyVal) => {
+          const dx = xVal - pivX2, dy = tyVal - cy1;
           return {
-            ...p,
             x: piv3.x + dx * c45 - dy * s45,
             ty: piv3.y + dx * s45 + dy * c45
           };
-        });
-        const apex3 = {
-          ...apex2,
-          x: piv3.x + (apex2.x - pivX2) * c45,
-          ty: piv3.y + (apex2.x - pivX2) * s45
         };
-        const tv3Base = base3.map((p) => ({ x: p.x, y: p.ty }));
+        const base3 = base2.map((p) => ({ ...p, ...mapStage3(p.x, p.ty) }));
+        const apex3 = { ...apex2, ...mapStage3(apex2.x, apex2.ty) };
+
+        const tv3Base = base3.map((p) => ({ x: p.x, y: p.ty, deg: p.deg + 45, idx: p.idx }));
         const tv3Apex = { x: apex3.x, y: apex3.ty };
         const tangTV3 = computeConeEllipseTangents(tv3Apex, tv3Base);
 
-        const fv3Base = base3.map((p) => ({ x: p.x, y: p.fy }));
+        // Corresponding 5 perpendicular chord stations d1..d5 along Stage 3 tilted minor axis 7₂–1₂
+        // Extend each 90° construction line 6 mm beyond the ellipse so the compass arcs visibly CUT the line!
+        const st3 = st2.map((s) => {
+          const dPos = mapStage3(s.x, s.y);
+          const lowPt = tv3Base[s.k];
+          const upPt = tv3Base[12 - s.k];
+          const dxN = upPt.x - lowPt.x;
+          const dyN = upPt.y - lowPt.y;
+          const nLen = Math.hypot(dxN, dyN) || 1;
+          const pad = 6;
+          return {
+            k: s.k,
+            stNum: s.stNum,
+            cLbl: s.cLbl,
+            dLbl: s.dLbl,
+            x: dPos.x,
+            y: dPos.ty,
+            srcSt: s,
+            lower: lowPt,
+            upper: upPt,
+            extLow: { x: lowPt.x - (dxN / nLen) * pad, y: lowPt.y - (dyN / nLen) * pad },
+            extUp: { x: upPt.x + (dxN / nLen) * pad, y: upPt.y + (dyN / nLen) * pad }
+          };
+        });
+
+        const fv3Base = base3.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
         const fv3Apex = { x: apex3.x, y: apex3.fy };
         const tangFV3 = computeConeEllipseTangents(fv3Apex, fv3Base); // base3 is nearer observer than apex3 -> ENTIRE base visible HB in FV3!
+
+        const fv3Cx = fv3Base.reduce((s, p) => s + p.x, 0) / fv3Base.length;
+        const fv3Cy = fv3Base.reduce((s, p) => s + p.y, 0) / fv3Base.length;
+
+        const axLenTV2 = Math.hypot(tv2Apex.x - tv2Base[6].x, tv2Apex.y - tv2Base[6].y);
+        const minorLenTV2 = Math.hypot(tv2Base[0].x - tv2Base[6].x, tv2Base[0].y - tv2Base[6].y);
 
         return {
           code: 'S5-Q11',
@@ -3308,61 +3524,291 @@
           badge: '3-STAGE CONE · 30° HP & TV 45° VP',
           title: 'Q11 · Cone (Ø45 × 50 mm, Base Point on HP, Axis 30° HP, TV 45° VP)',
           question: 'Draw the projections of a cone, base 45 mm diameter and axis 50 mm long, when it is resting on the ground on a point on its base circle with the axis making an angle 30° with the H.P. and its top view making 45° with the V.P.',
-          trueShape: '12-Generator Smooth Cone Projection: Inner base arc underneath the cone in TV2 & TV3 is discontinuous dashed; in Final FV3 the base faces the observer so the entire base ellipse is dark solid HB.',
+          trueShape: '12-Generator Smooth Cone Projection: Complete Bow Compass & intersection pop-up animation across Stage 1 (R = 22.5 mm 12-part compass division), Stage 2 (60° base / 30° axis tilt + base station transfers + TV2 ellipse), Stage 3 (d1–d5 chord radii → 1₂–12₂), and Final FV3 (1₂\'–12₂\' fully visible dark solid HB since base faces observer).',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Upright Cone (Ø45 mm, 12 Divisions) & Front View (50 mm)',
-              just: 'Draw the Ø45 mm base circle in Top View divided into 12 equal parts (1–12) with radial generators to apex o, and project upward to draw the 50 mm Front View triangle.',
+              title: 'Stage 1: Sweep Base Circle (R = 22.5 mm), Divide into 12 Parts via Compass & Plot FV1 (50 mm)',
+              just: 'Open the Bow Compass to R = D/2 = 22.5 mm, sweep the Ø45 mm base circle from center o, and draw perpendicular diameters 1–7 and 4–10. Keeping the exact same compass radius R = 22.5 mm, cut arcs from cardinal points 1, 4, 7, 10 to divide the circle into 12 equal parts (1–12). Project upward to XY for 1\'–7\' and apex o\' (50 mm) to draw FV1.',
               ops: [
                 { type: 'line', x1: -158, y1: 0, x2: 145, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
                 { type: 'text', x: -166, y: 2, text: 'X', bold: true, dur: 0.15 },
-                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.45 },
-                ...cPts.map((p) => ({ type: 'line', x1: cx1, y1: cy1, x2: p.x, y2: p.y, style: 'proj', dur: 0.12 })),
-                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: 3, dy: -6, r: 1.9, dur: 0.09 })),
-                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 6, label: 'Ø45', measLabel: 'Given: Diameter = 45 mm', dur: 0.28 },
-                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.14 })),
-                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: h }], closed: true, style: 'hb', dur: 0.45 },
-                ...cPts.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: h, style: 'proj', dur: 0.12 })),
+                { type: 'point', x: cx1, y: cy1, label: 'o', color: '#0284c7', dx: 4, dy: -6, r: 2.2, dur: 0.16 },
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1 + r, y2: cy1, style: 'locus', label: 'R=22.5', measLabel: 'Stage 1 · Set Compass Radius\nRadius R = D/2 = 45/2 = 22.5 mm from center o', dur: 0.35 },
+                { type: 'arc', cx: cx1, cy: cy1, r, startDeg: 0, endDeg: 360, style: 'hb', compass: true, measLabel: 'Sweep Base Circle (Ø45 mm)\nNeedle at o · Radius R = 22.5 mm (full 360°)', dur: 0.75 },
+                // Perpendicular diameters 1-7 and 4-10
+                { type: 'line', x1: cPts[0].x, y1: cPts[0].y, x2: cPts[6].x, y2: cPts[6].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: cPts[3].x, y1: cPts[3].y, x2: cPts[9].x, y2: cPts[9].y, style: 'proj', dur: 0.2 },
+                ...[0, 3, 6, 9].map((idx) => {
+                  const p = cPts[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.1 };
+                }),
+                // Classic 12-Division Compass Arcs (using the SAME radius R = 22.5 mm from points 1, 4, 7, 10)
+                { type: 'arc', cx: cPts[0].x, cy: cPts[0].y, r, startDeg: -68, endDeg: -52, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 1 → Cut circle at point 3', dur: 0.4 },
+                { type: 'arc', cx: cPts[0].x, cy: cPts[0].y, r, startDeg: 52, endDeg: 68, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 1 → Cut circle at point 11', dur: 0.38 },
+                { type: 'arc', cx: cPts[3].x, cy: cPts[3].y, r, startDeg: 142, endDeg: 158, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 4 → Cut circle at point 2', dur: 0.38 },
+                { type: 'arc', cx: cPts[3].x, cy: cPts[3].y, r, startDeg: 22, endDeg: 38, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 4 → Cut circle at point 6', dur: 0.38 },
+                { type: 'arc', cx: cPts[6].x, cy: cPts[6].y, r, startDeg: -128, endDeg: -112, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 7 → Cut circle at point 5', dur: 0.38 },
+                { type: 'arc', cx: cPts[6].x, cy: cPts[6].y, r, startDeg: 112, endDeg: 128, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 7 → Cut circle at point 9', dur: 0.38 },
+                { type: 'arc', cx: cPts[9].x, cy: cPts[9].y, r, startDeg: -38, endDeg: -22, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 10 → Cut circle at point 8', dur: 0.38 },
+                { type: 'arc', cx: cPts[9].x, cy: cPts[9].y, r, startDeg: -158, endDeg: -142, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 22.5 mm)\nNeedle at 10 → Cut circle at point 12', dur: 0.38 },
+                ...[1, 2, 4, 5, 7, 8, 10, 11].map((idx) => {
+                  const p = cPts[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                ...[1, 2, 4, 5].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: cPts[i + 6].x, y2: cPts[i + 6].y, style: 'proj', dur: 0.12 })),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 8, label: 'Ø45 (R=22.5)', measLabel: 'Given: Base Diameter = 45 mm (R = 22.5 mm)', dur: 0.3 },
+                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.12 })),
+                ...cPts.slice(0, 7).map((p, i) => ({
+                  type: 'point', x: p.x, y: 0, label: fv1StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -10 : i === 6 ? 4 : -10,
+                  dy: i % 2 === 0 ? -10 : -18,
+                  r: 2.0, dur: 0.1
+                })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: h }], closed: true, style: 'hb', dur: 0.4 },
+                ...cPts.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: h, style: 'proj', dur: 0.1 })),
                 { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.2 },
+                { type: 'point', x: cx1, y: h, label: "o'", color: '#0f172a', dx: 4, dy: 5, r: 2.3, dur: 0.15 },
                 { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '50', measLabel: 'Given: Axis = 50 mm', dur: 0.28 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt Axis 30° to HP About Point 7\' & Project Stage 2 TV',
-              just: 'Pivot Stage 1 FV clockwise by 60° around base point 7\' on XY so the axis makes 30° with HP, and project all 12 generators downward to meet horizontal loci from Stage 1 TV.',
+              title: 'Stage 2: Tilt Cone on Point 7₁\' (Axis 30° / Base 60° to HP), Transfer Base Stations via Compass & Trace TV2 Ellipse (1₁–12₁)',
+              just: 'Mark resting base point 7₁\' on XY. Since the axis makes 30° with HP, the base 7₁\'–1₁\' makes 90° − 30° = 60° with HP. Transfer base diameter 7\'→1\' (45.0 mm) via Bow Compass to locate 1₁\', triangulate apex o1\' with slant-length arcs R = 54.8 mm from 7₁\' and 1₁\', and transfer all 5 intermediate base divisions (6\'(8\') through 2\'(12\')) onto 7₁\'–1₁\'. Drop vertical projectors to intersect horizontal loci from Stage 1 circle (1–12) to plot all 12 TV2 ellipse points (1₁–12₁) and chord centers c1–c5.',
               ops: [
-                { type: 'protractor', cx: pivX2, cy: 0, startDeg: 0, endDeg: 30, r: 16, label: '30°', measLabel: 'Given Angle: Axis 30° to HP', dur: 0.35 },
-                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].fy }, { x: base2[6].x, y: base2[6].fy }, { x: apex2.x, y: apex2.fy }], closed: true, style: 'hb', dur: 0.42 },
-                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: apex2.x, y2: apex2.fy, style: i === 3 ? 'axis' : 'proj', dur: 0.14 })),
+                { type: 'point', x: pivX2, y: 0, label: "7₁'", color: '#e11d48', dx: 4, dy: -8, r: 2.4, dur: 0.16 },
+                { type: 'protractor', cx: pivX2, cy: 0, startDeg: 120, endDeg: 180, r: 15, label: '60°', measLabel: 'Stage 2 · Tilt Base 60° to HP\nAxis at 30° to HP ⇒ Base 7₁\'–1₁\' is at 90° − 30° = 60° to XY', dur: 0.42 },
+                { type: 'line', x1: pivX2, y1: 0, x2: base2[0].x - 3, y2: base2[0].fy + 5.2, style: 'proj', dur: 0.22 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: p7_1FV.x, srcY1: 0,
+                  srcX2: p1_1FV.x, srcY2: 0,
+                  dstX1: base2[6].x, dstY1: base2[6].fy,
+                  dstX2: base2[0].x, dstY2: base2[0].fy,
+                  measLabel: 'Transfer Base Diameter → Point 1₁\'\nTake R = 7\'→1\' (45.0 mm) in FV1 → Needle at 7₁\', cut 60° ray at 1₁\'',
+                  dur: 0.58
+                },
+                {
+                  type: 'compassTransfer',
+                  srcX1: p7_1FV.x, srcY1: 0,
+                  srcX2: o1FV.x, srcY2: o1FV.y,
+                  dstX1: base2[6].x, dstY1: base2[6].fy,
+                  dstX2: apex2.x, dstY2: apex2.fy,
+                  measLabel: `Triangulate Apex o1' (Arc 1)\nTake Slant R = 7'→o' (${slant.toFixed(1)} mm) in FV1 → Swing from 7₁'`,
+                  dur: 0.52
+                },
+                {
+                  type: 'compassTransfer',
+                  srcX1: p1_1FV.x, srcY1: 0,
+                  srcX2: o1FV.x, srcY2: o1FV.y,
+                  dstX1: base2[0].x, dstY1: base2[0].fy,
+                  dstX2: apex2.x, dstY2: apex2.fy,
+                  measLabel: `Triangulate Apex o1' (Arc 2)\nTake Slant R = 1'→o' (${slant.toFixed(1)} mm) in FV1 → Cut Arc 1 at o1'`,
+                  dur: 0.52
+                },
+                { type: 'point', x: apex2.x, y: apex2.fy, label: "o1'", color: '#0f172a', dx: 4, dy: 5, r: 2.3, dur: 0.14 },
+                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].fy }, { x: base2[6].x, y: base2[6].fy }, { x: apex2.x, y: apex2.fy }], closed: true, style: 'hb', dur: 0.4 },
+                // Transfer all 5 intermediate base divisions from 7' in FV1 onto tilted base 7₁'–1₁' via Bow Compass
+                ...st2.flatMap((s) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: p7_1FV.x, srcY1: 0,
+                    srcX2: cPts[s.k].x, srcY2: 0,
+                    dstX1: base2[6].x, dstY1: base2[6].fy,
+                    dstX2: base2[s.k].x, dstY2: base2[s.k].fy,
+                    measLabel: `Transfer Base Station ${fv2StationLbls[s.k]}\nTake R = 7'→${fv1StationLbls[s.k]} (${s.distBase1.toFixed(1)} mm) in FV1 → Needle at 7₁', cut base 7₁'–1₁'`,
+                    dur: 0.5
+                  },
+                  {
+                    type: 'line', x1: base2[s.k].x, y1: base2[s.k].fy, x2: apex2.x, y2: apex2.fy, style: s.k === 3 ? 'axis' : 'proj', dur: 0.14
+                  }
+                ]),
+                { type: 'line', x1: base2[3].x, y1: base2[3].fy, x2: base2[3].x + 22, y2: base2[3].fy, style: 'proj', dur: 0.18 },
+                { type: 'protractor', cx: base2[3].x, cy: base2[3].fy, startDeg: 0, endDeg: 30, r: 14, label: '30°', measLabel: 'Verified: Axis Inclined at 30° to HP', dur: 0.35 },
+                ...[0, 1, 2, 3, 4, 5].map((i) => ({
+                  type: 'point', x: base2[i].x, y: base2[i].fy, label: fv2StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -14 : -26, dy: i % 2 === 0 ? 4 : -4, r: 2.0, dur: 0.1
+                })),
+                // Horizontal loci from Stage 1 Circle (1–12)
                 ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: apex2.x + 5, y2: cPts[i].y, style: 'locus', dur: 0.12 })),
-                ...base2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.12 })),
-                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: apex2.x, y2: apex2.ty, style: 'proj', dur: 0.18 },
-                { type: 'polyline', pts: tv2Base, closed: true, smooth: true, style: 'proj', dur: 0.42 },
-                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iA].x, y2: tv2Base[tangTV2.iA].y, style: 'proj', dur: 0.22 },
-                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iB].x, y2: tv2Base[tangTV2.iB].y, style: 'proj', dur: 0.22 }
+                // Animated intersection projectors from Stage 2 FV to Stage 2 TV ellipse (1₁–12₁) & chord centers c1–c5
+                {
+                  type: 'locusStop', x1: base2[6].x, y1: base2[6].fy, x2: tv2Base[6].x, y2: tv2Base[6].y, tx: tv2Base[6].x, ty: tv2Base[6].y,
+                  guideX1: cPts[6].x, guideY1: cPts[6].y, guideX2: tv2Base[6].x + 4, guideY2: tv2Base[6].y,
+                  measLabel: 'Plot TV2 Point 7₁\nDrop vertical from 7₁\' to meet horizontal locus from 7', dur: 0.3
+                },
+                {
+                  type: 'locusStop', x1: base2[0].x, y1: base2[0].fy, x2: tv2Base[0].x, y2: tv2Base[0].y, tx: tv2Base[0].x, ty: tv2Base[0].y,
+                  guideX1: cPts[0].x, guideY1: cPts[0].y, guideX2: tv2Base[0].x + 4, guideY2: tv2Base[0].y,
+                  measLabel: 'Plot TV2 Point 1₁\nDrop vertical from 1₁\' to meet horizontal locus from 1', dur: 0.3
+                },
+                ...st2.flatMap((s) => [
+                  {
+                    type: 'locusStop', x1: base2[s.k].x, y1: base2[s.k].fy, x2: s.lower.x, y2: s.lower.y, tx: s.lower.x, ty: s.lower.y,
+                    guideX1: cPts[s.k].x, guideY1: cPts[s.k].y, guideX2: s.lower.x + 4, guideY2: s.lower.y,
+                    measLabel: `Plot TV2 Chord ${s.lowIdx}₁–${s.cLbl}–${s.upIdx}₁\nDrop vertical from ${fv2StationLbls[s.k]} → meets loci ${s.lowIdx} & ${s.upIdx} (half-chord = ${s.halfW.toFixed(1)} mm)`,
+                    dur: 0.36
+                  },
+                  {
+                    type: 'point', x: s.x, y: s.y, label: s.cLbl, color: '#7c3aed', dx: 2, dy: s.stNum % 2 === 0 ? -9 : 5, r: 2.2, dur: 0.1
+                  }
+                ]),
+                {
+                  type: 'locusStop', x1: apex2.x, y1: apex2.fy, x2: tv2Apex.x, y2: tv2Apex.y, tx: tv2Apex.x, ty: tv2Apex.y,
+                  guideX1: cx1, guideY1: cy1, guideX2: tv2Apex.x + 4, guideY2: tv2Apex.y,
+                  measLabel: 'Plot TV2 Apex o1\nDrop vertical from o1\' to meet horizontal axis locus from o', dur: 0.3
+                },
+                { type: 'line', x1: tv2Base[0].x, y1: tv2Base[0].y, x2: tv2Apex.x, y2: tv2Apex.y, style: 'axis', dur: 0.16 },
+                ...tv2Base.map((p) => {
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}₁`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                { type: 'point', x: tv2Apex.x, y: tv2Apex.y, label: 'o1', color: '#0f172a', dx: 4, dy: 4, r: 2.2, dur: 0.12 },
+                { type: 'polyline', pts: tv2Base, closed: true, smooth: true, style: 'proj', measLabel: 'Stage 2 TV Ellipse Complete\nJoin 1₁–12₁ smoothly (source chords c1–c5 ready for Stage 3)', dur: 0.45 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iA].x, y2: tv2Base[tangTV2.iA].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iB].x, y2: tv2Base[tangTV2.iB].y, style: 'proj', dur: 0.2 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Final Image (Front View FV3): TV Axis at 45° to VP & Base Facing Observer',
-              just: 'Redraw Stage 2 Top View with the top view of the axis inclined at 45° to XY, and project all 12 base points and apex o2 upward to intersect Stage 2 FV height loci: since the base is nearer the front observer than the apex, the entire base ellipse and outer tangents in FV3 are dark continuous HB.',
+              title: 'Stage 3a: Draw 45° Axis Line, Transfer o2, 1₂ & Chord Centers (c1–c5 → d1–d5) & Draw 90° Guide Lines',
+              just: 'How to set up the 45°-tilted ellipse skeleton: (1) Mark 7₂ and draw the axis line inclined at 45° to XY (VP); (2) Use the Bow Compass to transfer 7₁→o1 (32.1 mm up-right to o2) and 7₁→1₁ (22.5 mm down-left to 1₂); (3) Measure each chord station distance from 7₁ to c1, c2, c3, c4, c5 in Stage 2 and cut them along 7₂–1₂ to locate d1, d2, d3, d4, d5; (4) Draw 5 extended 90° perpendicular construction lines through d1–d5.',
               ops: [
-                { type: 'line', x1: piv3.x - 10, y1: piv3.y, x2: piv3.x + 34, y2: piv3.y, style: 'proj', dur: 0.2 },
-                { type: 'protractor', cx: piv3.x, cy: piv3.y, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: TV Axis 45° to VP', dur: 0.35 },
-                { type: 'line', x1: piv3.x, y1: piv3.y, x2: tv3Apex.x, y2: tv3Apex.ty, style: 'axis', dur: 0.22 },
-                { type: 'polyline', pts: tv3Base, closed: true, smooth: true, style: 'proj', dur: 0.4 },
-                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iA].x, y2: tv3Base[tangTV3.iA].y, style: 'proj', dur: 0.2 },
-                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iB].x, y2: tv3Base[tangTV3.iB].y, style: 'proj', dur: 0.2 },
-                ...[0, 2, 4, 6].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: Math.max(...base3.map((p) => p.x), apex3.x) + 8, y2: base2[i].fy, style: 'locus', dur: 0.14 })),
-                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: Math.max(...base3.map((p) => p.x), apex3.x) + 8, y2: apex2.fy, style: 'locus', dur: 0.16 },
-                ...base3.map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: p.fy, style: 'proj', dur: 0.1 })),
-                { type: 'line', x1: apex3.x, y1: apex3.ty, x2: apex3.x, y2: apex3.fy, style: 'proj', dur: 0.16 },
-                { type: 'polyline', pts: fv3Base, closed: true, smooth: true, style: 'hb', dur: 0.5 },
-                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iA].x, y2: fv3Base[tangFV3.iA].y, style: 'hb', dur: 0.24 },
-                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iB].x, y2: fv3Base[tangFV3.iB].y, style: 'hb', dur: 0.24 },
-                { type: 'point', x: fv3Apex.x, y: fv3Apex.y, label: "o2'", color: '#e11d48', dx: 4, dy: 5, r: 2.2, dur: 0.14 }
+                { type: 'line', x1: piv3.x - 10, y1: piv3.y, x2: piv3.x + 34, y2: piv3.y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: piv3.x, y: piv3.y, label: '7₂', color: '#0284c7', dx: 5, dy: -8, r: 2.4, dur: 0.16 },
+                { type: 'protractor', cx: piv3.x, cy: piv3.y, startDeg: 0, endDeg: 45, r: 16, label: '45°', measLabel: 'Given Angle: Top View of Axis at 45° to VP (XY)', dur: 0.4 },
+                { type: 'line', x1: tv3Base[0].x - 4 * c45, y1: tv3Base[0].y - 4 * s45, x2: tv3Apex.x + 4 * c45, y2: tv3Apex.y + 4 * s45, style: 'axis', dur: 0.25 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                  srcX2: tv2Apex.x, srcY2: tv2Apex.y,
+                  dstX1: piv3.x, dstY1: piv3.y,
+                  dstX2: tv3Apex.x, dstY2: tv3Apex.y,
+                  measLabel: `Transfer Axis Segment → Apex o2\nTake R = 7₁→o1 (${axLenTV2.toFixed(1)} mm) in TV2 → Needle at 7₂, cut 45° ray at o2`,
+                  dur: 0.72
+                },
+                { type: 'point', x: tv3Apex.x, y: tv3Apex.y, label: 'o2', color: '#e11d48', dx: 5, dy: 4, r: 2.4, dur: 0.16 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                  srcX2: tv2Base[0].x, srcY2: tv2Base[0].y,
+                  dstX1: piv3.x, dstY1: piv3.y,
+                  dstX2: tv3Base[0].x, dstY2: tv3Base[0].y,
+                  measLabel: `Transfer Minor Axis → Point 1₂\nTake R = 7₁→1₁ (${minorLenTV2.toFixed(1)} mm) in TV2 → Needle at 7₂, cut 45° line at 1₂`,
+                  dur: 0.72
+                },
+                { type: 'point', x: tv3Base[0].x, y: tv3Base[0].y, label: '1₂', color: '#0284c7', dx: -14, dy: -8, r: 2.4, dur: 0.16 },
+                // Transfer each chord station center c1..c5 from 7₁ onto 7₂–1₂ as d1..d5 with detailed pop-up & 90° guide line
+                ...st3.flatMap((s) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                    srcX2: s.srcSt.x, srcY2: s.srcSt.y,
+                    dstX1: piv3.x, dstY1: piv3.y,
+                    dstX2: s.x, dstY2: s.y,
+                    measLabel: `Locate Chord Center ${s.dLbl} (Station ${s.stNum}/5)\nTake R = 7₁→${s.cLbl} (${s.srcSt.distFrom7.toFixed(1)} mm) in TV2 → Needle at 7₂, mark ${s.dLbl}`,
+                    dur: 0.65
+                  },
+                  {
+                    type: 'point', x: s.x, y: s.y, label: s.dLbl, color: '#7c3aed', dx: 3, dy: -7, r: 2.2, dur: 0.14
+                  },
+                  {
+                    type: 'line', x1: s.extLow.x, y1: s.extLow.y, x2: s.extUp.x, y2: s.extUp.y, style: 'proj',
+                    measLabel: `Draw 90° Perpendicular Line at ${s.dLbl}\nLine ⊥ 7₂–1₂ will hold points ${s.srcSt.lowIdx}₂ & ${s.srcSt.upIdx}₂`,
+                    dur: 0.32
+                  }
+                ])
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Trace Out All 12 Ellipse Points (6₂/8₂ → 2₂/12₂) Using Compass Radii & Join Smooth Curve',
+              just: 'Watch how every single ellipse point is generated from Stage 2: For each station d1–d5 on the 45° axis, open the Bow Compass to the exact perpendicular half-chord radius in Stage 2 (c1→6₁ = 11.3 mm, c2→5₁ = 19.5 mm, c3→4₁ = 22.5 mm full circle radius R = D/2, c4→3₁ = 19.5 mm, c5→2₁ = 11.3 mm), carry the locked radius across to d1–d5, and swing arcs on BOTH sides to cut the 90° line and plot each pair of points. Finally join 1₂–12₂ smoothly and draw outer tangents to o2.',
+              ops: [
+                ...st3.flatMap((s) => {
+                  const radStr = s.srcSt.halfW.toFixed(1);
+                  const note = s.stNum === 3 ? ' (Full Circle Radius R = D/2)' : '';
+                  const oLow = outOff(s.lower.deg, 8);
+                  const oUp = outOff(s.upper.deg, 8);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y,
+                      srcX2: s.srcSt.lower.x, srcY2: s.srcSt.lower.y,
+                      dstX1: s.x, dstY1: s.y,
+                      dstX2: s.lower.x, dstY2: s.lower.y,
+                      measLabel: `Plot Point ${s.srcSt.lowIdx}₂ · Station ${s.dLbl}${note}\nMeasure R = ${s.cLbl}→${s.srcSt.lowIdx}₁ (${radStr} mm) in TV2 → Needle at ${s.dLbl}, cut 90° line at ${s.srcSt.lowIdx}₂`,
+                      dur: 0.85
+                    },
+                    {
+                      type: 'point', x: s.lower.x, y: s.lower.y, label: `${s.srcSt.lowIdx}₂`, color: '#0284c7', dx: oLow.dx, dy: oLow.dy, r: 2.4, dur: 0.18
+                    },
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y,
+                      srcX2: s.srcSt.upper.x, srcY2: s.srcSt.upper.y,
+                      dstX1: s.x, dstY1: s.y,
+                      dstX2: s.upper.x, dstY2: s.upper.y,
+                      measLabel: `Plot Opposite Point ${s.srcSt.upIdx}₂ · Same Radius (${radStr} mm)\nKeep R = ${s.cLbl}→${s.srcSt.upIdx}₁ (${radStr} mm) → Needle at ${s.dLbl}, cut other side at ${s.srcSt.upIdx}₂`,
+                      dur: 0.82
+                    },
+                    {
+                      type: 'point', x: s.upper.x, y: s.upper.y, label: `${s.srcSt.upIdx}₂`, color: '#0284c7', dx: oUp.dx, dy: oUp.dy, r: 2.4, dur: 0.18
+                    }
+                  ];
+                }),
+                {
+                  type: 'polyline', pts: tv3Base, closed: true, smooth: true, style: 'hb',
+                  measLabel: 'Smooth Ellipse Generated!\nJoin all 12 plotted points: 1₂→2₂→3₂→…→12₂→1₂ smoothly',
+                  dur: 0.75
+                },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iA].x, y2: tv3Base[tangTV3.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iB].x, y2: tv3Base[tangTV3.iB].y, style: 'hb', dur: 0.25 }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Final Image (FV3): Trace ALL 12 Intersections (1₂\'–12₂\') & Apex o2\' with Pop-Ups',
+              just: 'Project horizontal height loci from all 7 base stations of Stage 2 FV (1₁\'–7₁\') and apex o1\'. Watch each vertical projector rise from Stage 3 TV (1₂–12₂, o2) to stop at its matching height locus and mark 1₂\'–12₂\' and o2\'. Because the circular base is nearer the front observer than apex o2, the ENTIRE base ellipse and both outer tangent generators in Final FV3 are dark continuous HB.',
+              ops: [
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: Math.max(...base3.map((p) => p.x), apex3.x) + 8, y2: base2[i].fy, style: 'locus', dur: 0.13
+                })),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: Math.max(...base3.map((p) => p.x), apex3.x) + 8, y2: apex2.fy, style: 'locus', dur: 0.14 },
+                ...base3.flatMap((p, idx) => {
+                  const stIdx = idx <= 6 ? idx : 12 - idx;
+                  const ang = Math.atan2(p.fy - fv3Cy, p.x - fv3Cx) * RAD;
+                  const o = outOff(ang, 9);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: p.x, y1: p.ty,
+                      x2: p.x, y2: p.fy,
+                      tx: p.x, ty: p.fy,
+                      guideX1: base2[stIdx].x, guideY1: base2[stIdx].fy,
+                      guideX2: p.x + 4, guideY2: p.fy,
+                      measLabel: `Plot Final Point ${p.idx}₂' (${idx + 1}/12)\nVertical ray from ${p.idx}₂ meets height locus from ${fv2StationLbls[stIdx]}`,
+                      dur: 0.28
+                    },
+                    {
+                      type: 'point', x: p.x, y: p.fy, label: `${p.idx}₂'`, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.08
+                    }
+                  ];
+                }),
+                {
+                  type: 'locusStop',
+                  x1: apex3.x, y1: apex3.ty, x2: fv3Apex.x, y2: fv3Apex.fy, tx: fv3Apex.x, ty: fv3Apex.fy,
+                  guideX1: apex2.x, guideY1: apex2.fy, guideX2: fv3Apex.x + 4, guideY2: fv3Apex.fy,
+                  measLabel: 'Plot Final Apex o2\'\nVertical ray from o2 meets height locus from o1\'',
+                  dur: 0.3
+                },
+                { type: 'point', x: fv3Apex.x, y: fv3Apex.fy, label: "o2'", color: '#e11d48', dx: 4, dy: 5, r: 2.3, dur: 0.12 },
+                { type: 'polyline', pts: fv3Base, closed: true, smooth: true, style: 'hb', measLabel: 'Visible Base Ellipse (Dark Continuous HB)\nEntire base faces the front observer since base is nearer than apex o2', dur: 0.6 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iA].x, y2: fv3Base[tangFV3.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iB].x, y2: fv3Base[tangFV3.iB].y, style: 'hb', dur: 0.25 }
               ]
             }
           ]
@@ -3372,22 +3818,39 @@
       // S5-Q12: Cone (Ø50 x 60 mm), freely suspended from mid-point of a generator, TV of generator 45° to XY, apex nearer observer
       function buildS5ConeSuspendedQ12() {
         const dia = 50, r = 25, h = 60;
-        const cgH = h / 4; // 15 mm from base along axis!
+        const cgH = h / 4; // 15 mm from base along axis
         const cx1 = -126, cy1 = -40;
         const cPts = [];
         for (let i = 0; i < 12; i++) {
           const deg = 180 + i * 30;
-          cPts.push({ x: cx1 + r * Math.cos(deg * DEG), y: cy1 + r * Math.sin(deg * DEG), idx: i + 1 });
+          cPts.push({
+            x: cx1 + r * Math.cos(deg * DEG),
+            y: cy1 + r * Math.sin(deg * DEG),
+            deg,
+            idx: i + 1
+          });
         }
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 4,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const fv1StationLbls = ["1'", "2'(12')", "3'(11')", "4'(10')", "5'(9')", "6'(8')", "7'"];
+        const fv2StationLbls = ["1₁'", "2₁'(12₁')", "3₁'(11₁')", "4₁'(10₁')", "5₁'(9₁')", "6₁'(8₁')", "7₁'"];
+
         // Suspension point m' = midpoint of extreme generator o'–7' -> (cx1 + 12.5, 30)
-        // Center of Gravity g' = (cx1, 15)
+        // Center of Gravity g' = (cx1, 15) at h/4 above base
         const m1FV = { x: cx1 + r / 2, y: h / 2 };
         const g1FV = { x: cx1, y: cgH };
-        // Vector g' -> m' is (+12.5, +15); angle from +Y (vertical) is atan2(12.5, 15) = 39.806°
-        // Rotate FV1 CCW by +39.806° so plumb line g1' -> m1' becomes STRICTLY VERTICAL!
+        const o1FV = { x: cx1, y: h };
+        const p7_1FV = { x: cx1 + r, y: 0 };
+        const p1_1FV = { x: cx1 - r, y: 0 };
+
+        // Rotate FV1 CCW by +39.806° so plumb line g1' -> m1' becomes STRICTLY VERTICAL (⊥ XY)
         const rot2 = Math.atan2(r / 2, h / 2 - cgH);
         const cR2 = Math.cos(rot2), sR2 = Math.sin(rot2);
-        const m2FV = { x: -26, y: 52 }; // suspension point at top of vertical plumb line
+        const m2FV = { x: -26, y: 52 };
         const mapStage2 = (xVal, yVal) => {
           const dx = xVal - m1FV.x, dy = yVal - m1FV.y;
           return {
@@ -3398,17 +3861,42 @@
 
         const base2 = cPts.map((p) => {
           const mapped = mapStage2(p.x, 0);
-          return { x: mapped.x, fy: mapped.fy, ty: p.y, idx: p.idx };
+          return { x: mapped.x, fy: mapped.fy, ty: p.y, deg: p.deg, idx: p.idx };
         });
         const apex2 = { ...mapStage2(cx1, h), ty: cy1 };
         const g2FV = mapStage2(g1FV.x, g1FV.y);
-        const tv2Base = base2.map((p) => ({ x: p.x, y: p.ty }));
+        const tv2Base = base2.map((p) => ({ x: p.x, y: p.ty, deg: p.deg, idx: p.idx }));
         const tv2Apex = { x: apex2.x, y: apex2.ty };
-        const tangTV2 = computeConeEllipseTangents(tv2Apex, tv2Base); // apex2 is HIGHER than base center -> inner base arc is hidden dashed in TV2!
+        const tv2M = { x: m2FV.x, y: cy1 };
+        const tangTV2 = computeConeEllipseTangents(tv2Apex, tv2Base);
 
-        // Stage 3: Rotate TV2 so top view of suspended generator (7₂–o2) is inclined at 45° to XY AND apex o2 is NEARER to observer!
-        // In TV2, vector 7₁ -> o1 goes horizontally left (-X). Rotate by +45° so vector 7₂ -> o2 goes DOWN-LEFT (-135°):
-        // then apex o2 has MORE NEGATIVE yTV than base -> apex is NEARER TO OBSERVER!
+        // 5 internal chord stations ordered from 7₁ -> 1₁ (k = 5, 4, 3, 2, 1)
+        // Named c1..c5 on Stage 2 axis (7₁–1₁) and d1..d5 on Stage 3 tilted axis (7₂–1₂)
+        const stationOrder = [5, 4, 3, 2, 1];
+        const st2 = stationOrder.map((k, idx) => {
+          const lowPt = tv2Base[k];      // 6₁, 5₁, 4₁, 3₁, 2₁
+          const upPt = tv2Base[12 - k];  // 8₁, 9₁, 10₁, 11₁, 12₁
+          const halfW = Math.hypot(lowPt.x - base2[k].x, lowPt.y - cy1);
+          const distFrom7 = Math.hypot(base2[k].x - tv2Base[6].x, 0);
+          const distBase1 = Math.abs(p7_1FV.x - cPts[k].x);
+          return {
+            k,
+            stNum: idx + 1,
+            cLbl: `c${idx + 1}`,
+            dLbl: `d${idx + 1}`,
+            x: base2[k].x,
+            y: cy1,
+            lower: lowPt,
+            upper: upPt,
+            lowIdx: k + 1,
+            upIdx: 13 - k,
+            halfW,
+            distFrom7,
+            distBase1
+          };
+        });
+
+        // Stage 3: Rotate TV2 by +45° so top view of suspended generator (7₂–o2) is at 45° to XY & apex o2 is NEARER observer
         const a3 = { x: 96, y: -38 };
         const cR3 = Math.cos(45 * DEG), sR3 = Math.sin(45 * DEG);
         const mapStage3 = (xVal, tyVal) => {
@@ -3420,13 +3908,47 @@
         };
         const base3 = base2.map((p) => ({ ...p, ...mapStage3(p.x, p.ty) }));
         const apex3 = { ...apex2, ...mapStage3(apex2.x, apex2.ty) };
-        const tv3Base = base3.map((p) => ({ x: p.x, y: p.ty }));
+        const m3TV = mapStage3(m2FV.x, cy1);
+        const m3FV = { x: m3TV.x, y: m2FV.y };
+
+        const tv3Base = base3.map((p) => ({ x: p.x, y: p.ty, deg: p.deg + 45, idx: p.idx }));
         const tv3Apex = { x: apex3.x, y: apex3.ty };
         const tangTV3 = computeConeEllipseTangents(tv3Apex, tv3Base);
 
-        const fv3Base = base3.map((p) => ({ x: p.x, y: p.fy }));
+        // Corresponding 5 perpendicular chord stations d1..d5 along Stage 3 tilted minor axis 7₂–1₂
+        // Extend each 90° construction line 6 mm beyond the ellipse so the compass arcs visibly CUT the line!
+        const st3 = st2.map((s) => {
+          const dPos = mapStage3(s.x, s.y);
+          const lowPt = tv3Base[s.k];
+          const upPt = tv3Base[12 - s.k];
+          const dxN = upPt.x - lowPt.x;
+          const dyN = upPt.y - lowPt.y;
+          const nLen = Math.hypot(dxN, dyN) || 1;
+          const pad = 6;
+          return {
+            k: s.k,
+            stNum: s.stNum,
+            cLbl: s.cLbl,
+            dLbl: s.dLbl,
+            x: dPos.x,
+            y: dPos.ty,
+            srcSt: s,
+            lower: lowPt,
+            upper: upPt,
+            extLow: { x: lowPt.x - (dxN / nLen) * pad, y: lowPt.y - (dyN / nLen) * pad },
+            extUp: { x: upPt.x + (dxN / nLen) * pad, y: upPt.y + (dyN / nLen) * pad }
+          };
+        });
+
+        const fv3Base = base3.map((p) => ({ x: p.x, y: p.fy, deg: p.deg, idx: p.idx }));
         const fv3Apex = { x: apex3.x, y: apex3.fy };
-        const tangFV3 = computeConeEllipseTangents(fv3Apex, fv3Base); // apex3 is NEARER to observer -> inner arc of base in FV3 is discontinuous dashed!
+        const tangFV3 = computeConeEllipseTangents(fv3Apex, fv3Base);
+
+        const fv3Cx = fv3Base.reduce((s, p) => s + p.x, 0) / fv3Base.length;
+        const fv3Cy = fv3Base.reduce((s, p) => s + p.y, 0) / fv3Base.length;
+
+        const genLenTV2 = Math.hypot(tv2Apex.x - tv2Base[6].x, tv2Apex.y - tv2Base[6].y);
+        const minorLenTV2 = Math.hypot(tv2Base[0].x - tv2Base[6].x, tv2Base[0].y - tv2Base[6].y);
 
         return {
           code: 'S5-Q12',
@@ -3434,68 +3956,291 @@
           badge: 'FREE SUSPENSION · CG = h/4 = 15 MM',
           title: 'Q12 · Cone (Ø50 × 60 mm, Freely Suspended from Generator Midpoint)',
           question: 'A cone of base diameter 50 mm and axis 60 mm is freely suspended from the mid-point of a generator. Draw its projections when the top view of that generator is inclined at 45° to the reference line and apex is nearer to the observer.',
-          trueShape: 'Vertical Plumb Line m1\'–g1\' (CG at h/4 = 15 mm from base): Because apex o2 is nearer to the observer in Final FV3, the inner base arc behind the cone is discontinuous dashed while the outer base arc and tangent generators are dark solid HB.',
+          trueShape: 'Vertical Plumb Line m1\'–g1\' (CG at h/4 = 15 mm): Complete Bow Compass & intersection pop-up animation across Stage 1 (R = 25 mm 12-part compass division), Stage 2 (suspension + base station transfers + TV2 ellipse), Stage 3 (d1–d5 chord radii → 1₂–12₂), and Final FV3 (1₂\'–12₂\' with hidden inner arc dashed).',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Upright Cone (Ø50 × 60 mm), Locate CG g\' (h/4 = 15 mm) & Midpoint m\'',
-              just: 'Draw the Ø50 mm base circle (12 parts) in Top View and the 60 mm Front View. Mark Center of Gravity g\' on the axis at h/4 = 15 mm above the base, and midpoint m\' of extreme generator o\'–7\'. Join plumb line m\'–g\'.',
+              title: 'Stage 1: Sweep Base Circle (R = 25 mm), Divide into 12 Parts via Compass & Plot FV1, CG g\' & m\'',
+              just: 'Open the Bow Compass to R = D/2 = 25.0 mm, sweep the Ø50 mm base circle from center o, and draw perpendicular diameters 1–7 and 4–10. Keeping the exact same compass radius R = 25.0 mm, cut arcs from cardinal points 1, 4, 7, 10 to divide the circle into 12 equal parts (1–12). Project upward to XY for 1\'–7\' and apex o\' (60 mm), then mark CG g\' at h/4 = 15 mm and midpoint m\' on generator o\'–7\'.',
               ops: [
                 { type: 'line', x1: -162, y1: 0, x2: 145, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
                 { type: 'text', x: -170, y: 2, text: 'X', bold: true, dur: 0.15 },
-                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.45 },
-                ...cPts.map((p) => ({ type: 'line', x1: cx1, y1: cy1, x2: p.x, y2: p.y, style: 'proj', dur: 0.12 })),
-                ...cPts.map((p) => ({ type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: 3, dy: -6, r: 1.9, dur: 0.08 })),
-                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 6, label: 'Ø50', measLabel: 'Given: Diameter = 50 mm', dur: 0.28 },
-                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.13 })),
-                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: h }], closed: true, style: 'hb', dur: 0.42 },
+                { type: 'point', x: cx1, y: cy1, label: 'o', color: '#0284c7', dx: 4, dy: -6, r: 2.2, dur: 0.16 },
+                { type: 'line', x1: cx1, y1: cy1, x2: cx1 + r, y2: cy1, style: 'locus', label: 'R=25', measLabel: 'Stage 1 · Set Compass Radius\nRadius R = D/2 = 50/2 = 25.0 mm from center o', dur: 0.35 },
+                { type: 'arc', cx: cx1, cy: cy1, r, startDeg: 0, endDeg: 360, style: 'hb', compass: true, measLabel: 'Sweep Base Circle (Ø50 mm)\nNeedle at o · Radius R = 25.0 mm (full 360°)', dur: 0.75 },
+                // Perpendicular diameters 1-7 and 4-10
+                { type: 'line', x1: cPts[0].x, y1: cPts[0].y, x2: cPts[6].x, y2: cPts[6].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: cPts[3].x, y1: cPts[3].y, x2: cPts[9].x, y2: cPts[9].y, style: 'proj', dur: 0.2 },
+                ...[0, 3, 6, 9].map((idx) => {
+                  const p = cPts[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.1 };
+                }),
+                // Classic 12-Division Compass Arcs (using the SAME radius R = 25 mm from points 1, 4, 7, 10)
+                { type: 'arc', cx: cPts[0].x, cy: cPts[0].y, r, startDeg: -68, endDeg: -52, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1 → Cut circle at point 3', dur: 0.4 },
+                { type: 'arc', cx: cPts[0].x, cy: cPts[0].y, r, startDeg: 52, endDeg: 68, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 1 → Cut circle at point 11', dur: 0.38 },
+                { type: 'arc', cx: cPts[3].x, cy: cPts[3].y, r, startDeg: 142, endDeg: 158, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4 → Cut circle at point 2', dur: 0.38 },
+                { type: 'arc', cx: cPts[3].x, cy: cPts[3].y, r, startDeg: 22, endDeg: 38, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 4 → Cut circle at point 6', dur: 0.38 },
+                { type: 'arc', cx: cPts[6].x, cy: cPts[6].y, r, startDeg: -128, endDeg: -112, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7 → Cut circle at point 5', dur: 0.38 },
+                { type: 'arc', cx: cPts[6].x, cy: cPts[6].y, r, startDeg: 112, endDeg: 128, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 7 → Cut circle at point 9', dur: 0.38 },
+                { type: 'arc', cx: cPts[9].x, cy: cPts[9].y, r, startDeg: -38, endDeg: -22, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10 → Cut circle at point 8', dur: 0.38 },
+                { type: 'arc', cx: cPts[9].x, cy: cPts[9].y, r, startDeg: -158, endDeg: -142, style: 'check', compass: true, measLabel: 'Divide Circle into 12 Parts (Same R = 25.0 mm)\nNeedle at 10 → Cut circle at point 12', dur: 0.38 },
+                ...[1, 2, 4, 5, 7, 8, 10, 11].map((idx) => {
+                  const p = cPts[idx];
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                ...[1, 2, 4, 5].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: cPts[i + 6].x, y2: cPts[i + 6].y, style: 'proj', dur: 0.12 })),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 8, label: 'Ø50 (R=25)', measLabel: 'Given: Base Diameter = 50 mm (R = 25 mm)', dur: 0.3 },
+                ...cPts.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: 0, style: 'proj', dur: 0.12 })),
+                ...cPts.slice(0, 7).map((p, i) => ({
+                  type: 'point', x: p.x, y: 0, label: fv1StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -10 : i === 6 ? 4 : -10,
+                  dy: i % 2 === 0 ? -10 : -18,
+                  r: 2.0, dur: 0.1
+                })),
+                { type: 'polyline', pts: [{ x: cx1 - r, y: 0 }, { x: cx1 + r, y: 0 }, { x: cx1, y: h }], closed: true, style: 'hb', dur: 0.4 },
+                ...cPts.slice(1, 6).map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: cx1, y2: h, style: 'proj', dur: 0.1 })),
                 { type: 'line', x1: cx1, y1: -3, x2: cx1, y2: h + 4, style: 'axis', dur: 0.2 },
-                { type: 'point', x: g1FV.x, y: g1FV.y, label: "g'", color: '#e11d48', dx: -12, dy: 4, r: 2.4, dur: 0.18 },
+                { type: 'point', x: cx1, y: h, label: "o'", color: '#0f172a', dx: 4, dy: 5, r: 2.3, dur: 0.15 },
+                { type: 'point', x: g1FV.x, y: g1FV.y, label: "g'", color: '#e11d48', dx: -14, dy: 4, r: 2.4, dur: 0.18 },
                 { type: 'point', x: m1FV.x, y: m1FV.y, label: "m'", color: '#e11d48', dx: 4, dy: 4, r: 2.4, dur: 0.18 },
                 { type: 'line', x1: g1FV.x, y1: g1FV.y, x2: m1FV.x, y2: m1FV.y, style: 'cut', label: 'Plumb', dur: 0.3 },
-                { type: 'dim', x1: cx1 - r, y1: 0, x2: cx1 - r, y2: cgH, offset: 7, label: '15 (h/4)', measLabel: 'CG of Cone = h/4 = 15 mm', dur: 0.3 },
+                { type: 'dim', x1: cx1 - r, y1: 0, x2: cx1 - r, y2: cgH, offset: 7, label: '15 (h/4)', measLabel: 'CG of Cone = h/4 = 60/4 = 15 mm', dur: 0.3 },
                 { type: 'dim', x1: cx1 + r, y1: 0, x2: cx1 + r, y2: h, offset: 7, label: '60', measLabel: 'Given: Axis = 60 mm', dur: 0.28 }
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Suspend Cone Vertically (Plumb Line m1\'–g1\' ⊥ XY) & Project Stage 2 TV',
-              just: 'Rotate Stage 1 FV so plumb line m1\'–g1\' hangs strictly vertical (⊥ HP) from suspension point m1\', and project all 12 base points and apex o1\' downward to Stage 2 Top View.',
+              title: 'Stage 2: Suspend Cone (m1\'–g1\' ⊥ HP), Transfer Base Stations via Compass & Trace TV2 Ellipse (1₁–12₁)',
+              just: 'Draw vertical plumb line m1\'–g1\' and triangulate Stage 2 Front View (o1\', 7₁\', 1₁\') via Bow Compass. Transfer all 5 intermediate base divisions (6\'(8\') through 2\'(12\')) from 7\' onto tilted base 7₁\'–1₁\' via Bow Compass. Then intersect each vertical projector from 1₁\'–7₁\' with its matching horizontal locus from Stage 1 circle (1–12) to plot all 12 TV2 ellipse points (1₁–12₁) and chord centers c1–c5.',
               ops: [
-                { type: 'line', x1: m2FV.x, y1: m2FV.y + 8, x2: g2FV.x, y2: g2FV.y - 4, style: 'cut', label: "m1'–g1' (⊥HP)", dur: 0.3 },
-                { type: 'point', x: m2FV.x, y: m2FV.y, label: "m1'", color: '#e11d48', dx: 4, dy: 4, r: 2.3, dur: 0.15 },
-                { type: 'point', x: g2FV.x, y: g2FV.y, label: "g1'", color: '#e11d48', dx: 4, dy: -4, r: 2.3, dur: 0.15 },
-                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].fy }, { x: base2[6].x, y: base2[6].fy }, { x: apex2.x, y: apex2.fy }], closed: true, style: 'hb', dur: 0.42 },
-                ...[1, 2, 3, 4, 5].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: apex2.x, y2: apex2.fy, style: i === 3 ? 'axis' : 'proj', dur: 0.13 })),
+                { type: 'line', x1: m2FV.x, y1: m2FV.y + 8, x2: g2FV.x, y2: g2FV.fy - 6, style: 'cut', label: "m1'–g1' (⊥HP)", dur: 0.28 },
+                { type: 'point', x: m2FV.x, y: m2FV.y, label: "m1'", color: '#e11d48', dx: 4, dy: 4, r: 2.3, dur: 0.14 },
+                { type: 'compassTransfer', srcX1: m1FV.x, srcY1: m1FV.y, srcX2: g1FV.x, srcY2: g1FV.y, dstX1: m2FV.x, dstY1: m2FV.y, dstX2: g2FV.x, dstY2: g2FV.fy, measLabel: 'Stage 2 · Plumb Line Length\nTake R = m\'→g\' (19.5 mm) from FV1 → Cut vertical plumb line for g1\'', dur: 0.55 },
+                { type: 'point', x: g2FV.x, y: g2FV.fy, label: "g1'", color: '#e11d48', dx: 4, dy: -4, r: 2.3, dur: 0.14 },
+                { type: 'compassTransfer', srcX1: m1FV.x, srcY1: m1FV.y, srcX2: o1FV.x, srcY2: o1FV.y, dstX1: m2FV.x, dstY1: m2FV.y, dstX2: apex2.x, dstY2: apex2.fy, measLabel: 'Triangulate Apex o1\' (Arc 1)\nTake R = m\'→o\' (32.5 mm) from FV1 → Swing from m1\'', dur: 0.5 },
+                { type: 'compassTransfer', srcX1: g1FV.x, srcY1: g1FV.y, srcX2: o1FV.x, srcY2: o1FV.y, dstX1: g2FV.x, dstY1: g2FV.fy, dstX2: apex2.x, dstY2: apex2.fy, measLabel: 'Triangulate Apex o1\' (Arc 2)\nTake R = g\'→o\' (45.0 mm) from FV1 → Cut Arc 1 at o1\'', dur: 0.5 },
+                { type: 'point', x: apex2.x, y: apex2.fy, label: "o1'", color: '#0f172a', dx: -14, dy: 5, r: 2.3, dur: 0.14 },
+                { type: 'compassTransfer', srcX1: m1FV.x, srcY1: m1FV.y, srcX2: p7_1FV.x, srcY2: p7_1FV.y, dstX1: m2FV.x, dstY1: m2FV.y, dstX2: base2[6].x, dstY2: base2[6].fy, measLabel: 'Triangulate Base 7₁\' (Arc 1)\nTake R = m\'→7\' (32.5 mm) from FV1 → Swing from m1\'', dur: 0.48 },
+                { type: 'compassTransfer', srcX1: g1FV.x, srcY1: g1FV.y, srcX2: p7_1FV.x, srcY2: p7_1FV.y, dstX1: g2FV.x, dstY1: g2FV.fy, dstX2: base2[6].x, dstY2: base2[6].fy, measLabel: 'Triangulate Base 7₁\' (Arc 2)\nTake R = g\'→7\' (29.2 mm) from FV1 → Cut Arc 1 at 7₁\'', dur: 0.48 },
+                { type: 'compassTransfer', srcX1: o1FV.x, srcY1: o1FV.y, srcX2: p1_1FV.x, srcY2: p1_1FV.y, dstX1: apex2.x, dstY1: apex2.fy, dstX2: base2[0].x, dstY2: base2[0].fy, measLabel: 'Triangulate Base 1₁\' (Arc 1)\nTake Slant R = o\'→1\' (65.0 mm) from FV1 → Swing from o1\'', dur: 0.48 },
+                { type: 'compassTransfer', srcX1: p7_1FV.x, srcY1: p7_1FV.y, srcX2: p1_1FV.x, srcY2: p1_1FV.y, dstX1: base2[6].x, dstY1: base2[6].fy, dstX2: base2[0].x, dstY2: base2[0].fy, measLabel: 'Triangulate Base 1₁\' (Arc 2)\nTake Diameter R = 7\'→1\' (50.0 mm) from FV1 → Cut Arc 1 at 1₁\'', dur: 0.48 },
+                { type: 'polyline', pts: [{ x: base2[0].x, y: base2[0].fy }, { x: base2[6].x, y: base2[6].fy }, { x: apex2.x, y: apex2.fy }], closed: true, style: 'hb', dur: 0.4 },
+                // Transfer all 5 intermediate base divisions from 7' in FV1 onto tilted base 7₁'–1₁' via Bow Compass
+                ...st2.flatMap((s) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: p7_1FV.x, srcY1: 0,
+                    srcX2: cPts[s.k].x, srcY2: 0,
+                    dstX1: base2[6].x, dstY1: base2[6].fy,
+                    dstX2: base2[s.k].x, dstY2: base2[s.k].fy,
+                    measLabel: `Transfer Base Station ${fv2StationLbls[s.k]}\nTake R = 7'→${fv1StationLbls[s.k]} (${s.distBase1.toFixed(1)} mm) in FV1 → Needle at 7₁', cut base 7₁'–1₁'`,
+                    dur: 0.52
+                  },
+                  {
+                    type: 'line', x1: base2[s.k].x, y1: base2[s.k].fy, x2: apex2.x, y2: apex2.fy, style: s.k === 3 ? 'axis' : 'proj', dur: 0.14
+                  }
+                ]),
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'point', x: base2[i].x, y: base2[i].fy, label: fv2StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -14 : 4, dy: i % 2 === 0 ? -6 : -13, r: 2.0, dur: 0.1
+                })),
+                // Horizontal loci from Stage 1 Circle (1–12)
                 ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({ type: 'line', x1: cPts[i].x, y1: cPts[i].y, x2: base2[6].x + 5, y2: cPts[i].y, style: 'locus', dur: 0.12 })),
-                ...base2.slice(0, 7).map((p) => ({ type: 'line', x1: p.x, y1: p.fy, x2: p.x, y2: cy1 - r - 2, style: 'proj', dur: 0.12 })),
-                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: apex2.x, y2: apex2.ty, style: 'proj', dur: 0.16 },
-                { type: 'polyline', pts: tv2Base, closed: true, smooth: true, style: 'proj', dur: 0.42 },
-                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iA].x, y2: tv2Base[tangTV2.iA].y, style: 'proj', dur: 0.22 },
-                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iB].x, y2: tv2Base[tangTV2.iB].y, style: 'proj', dur: 0.22 }
+                // Animated intersection projectors from Stage 2 FV to Stage 2 TV ellipse (1₁–12₁) & chord centers c1–c5
+                {
+                  type: 'locusStop', x1: base2[6].x, y1: base2[6].fy, x2: tv2Base[6].x, y2: tv2Base[6].y, tx: tv2Base[6].x, ty: tv2Base[6].y,
+                  guideX1: cPts[6].x, guideY1: cPts[6].y, guideX2: tv2Base[6].x + 4, guideY2: tv2Base[6].y,
+                  measLabel: 'Plot TV2 Point 7₁\nDrop vertical from 7₁\' to meet horizontal locus from 7', dur: 0.3
+                },
+                {
+                  type: 'locusStop', x1: base2[0].x, y1: base2[0].fy, x2: tv2Base[0].x, y2: tv2Base[0].y, tx: tv2Base[0].x, ty: tv2Base[0].y,
+                  guideX1: cPts[0].x, guideY1: cPts[0].y, guideX2: tv2Base[0].x + 4, guideY2: tv2Base[0].y,
+                  measLabel: 'Plot TV2 Point 1₁\nDrop vertical from 1₁\' to meet horizontal locus from 1', dur: 0.3
+                },
+                ...st2.flatMap((s) => [
+                  {
+                    type: 'locusStop', x1: base2[s.k].x, y1: base2[s.k].fy, x2: s.lower.x, y2: s.lower.y, tx: s.lower.x, ty: s.lower.y,
+                    guideX1: cPts[s.k].x, guideY1: cPts[s.k].y, guideX2: s.lower.x + 4, guideY2: s.lower.y,
+                    measLabel: `Plot TV2 Chord ${s.lowIdx}₁–${s.cLbl}–${s.upIdx}₁\nDrop vertical from ${fv2StationLbls[s.k]} → meets loci ${s.lowIdx} & ${s.upIdx} (half-chord = ${s.halfW.toFixed(1)} mm)`,
+                    dur: 0.36
+                  },
+                  {
+                    type: 'point', x: s.x, y: s.y, label: s.cLbl, color: '#7c3aed', dx: 2, dy: s.stNum % 2 === 0 ? -9 : 5, r: 2.2, dur: 0.1
+                  }
+                ]),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: apex2.x, y2: apex2.ty, style: 'proj', dur: 0.14 },
+                { type: 'line', x1: m2FV.x, y1: m2FV.y, x2: tv2M.x, y2: tv2M.y, style: 'proj', dur: 0.14 },
+                { type: 'line', x1: tv2Base[0].x, y1: tv2Base[0].y, x2: tv2Base[6].x, y2: tv2Base[6].y, style: 'axis', dur: 0.16 },
+                ...tv2Base.map((p) => {
+                  const o = outOff(p.deg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: `${p.idx}₁`, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.1, dur: 0.08 };
+                }),
+                { type: 'point', x: tv2M.x, y: tv2M.y, label: 'm1', color: '#e11d48', dx: 3, dy: 5, r: 2.0, dur: 0.1 },
+                { type: 'point', x: tv2Apex.x, y: tv2Apex.y, label: 'o1', color: '#0f172a', dx: -14, dy: 4, r: 2.2, dur: 0.12 },
+                { type: 'polyline', pts: tv2Base, closed: true, smooth: true, style: 'proj', measLabel: 'Stage 2 TV Ellipse Complete\nJoin 1₁–12₁ smoothly (source chords c1–c5 ready for Stage 3)', dur: 0.45 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iA].x, y2: tv2Base[tangTV2.iA].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv2Apex.x, y1: tv2Apex.y, x2: tv2Base[tangTV2.iB].x, y2: tv2Base[tangTV2.iB].y, style: 'proj', dur: 0.2 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Final Image (Front View FV3): Continuous (Visible) vs Discontinuous (Hidden)',
-              just: 'Redraw Stage 2 Top View so the top view of the suspended generator (7₂–o2) is inclined at 45° to XY with apex o2 nearer to the observer. Project upward to Final FV3: because apex o2 is in front of the base, draw the inner base arc behind the cone discontinuous dashed and the outer base arc & tangent generators dark continuous HB.',
+              title: 'Stage 3a: Draw 45° Generator Axis, Transfer Chord Centers (c1–c5 → d1–d5) & Draw 90° Guide Lines',
+              just: 'How to set up the 45°-tilted ellipse skeleton: (1) Mark 7₂ and draw the generator ray at 45° to XY so apex o2 is nearer to the observer; (2) Use the Bow Compass to transfer 7₁→o1 (for o2), 7₁→1₁ (minor axis for 1₂), and 7₁→m1 (for m2); (3) Measure each chord station distance from 7₁ to c1, c2, c3, c4, c5 in Stage 2 and cut them along 7₂–1₂ to locate d1, d2, d3, d4, d5; (4) Draw 5 extended 90° perpendicular construction lines through d1–d5.',
               ops: [
-                { type: 'line', x1: a3.x - 32, y1: a3.y, x2: a3.x + 12, y2: a3.y, style: 'proj', dur: 0.2 },
-                { type: 'protractor', cx: a3.x, cy: a3.y, startDeg: -180, endDeg: -135, r: 16, label: '45°', measLabel: 'Given Angle: Generator TV 45° to XY', dur: 0.35 },
-                { type: 'line', x1: a3.x, y1: a3.y, x2: tv3Apex.x, y2: tv3Apex.y, style: 'axis', dur: 0.22 },
-                { type: 'polyline', pts: tv3Base, closed: true, smooth: true, style: 'proj', dur: 0.4 },
-                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iA].x, y2: tv3Base[tangTV3.iA].y, style: 'proj', dur: 0.2 },
-                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iB].x, y2: tv3Base[tangTV3.iB].y, style: 'proj', dur: 0.2 },
-                { type: 'point', x: tv3Apex.x, y: tv3Apex.y, label: 'o2 (Nearer)', color: '#e11d48', dx: -24, dy: -8, r: 2.2, dur: 0.14 },
-                ...[0, 2, 4, 6].map((i) => ({ type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: Math.max(...base3.map((p) => p.x)) + 8, y2: base2[i].fy, style: 'locus', dur: 0.14 })),
-                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: Math.max(...base3.map((p) => p.x)) + 8, y2: apex2.fy, style: 'locus', dur: 0.16 },
-                ...base3.map((p) => ({ type: 'line', x1: p.x, y1: p.ty, x2: p.x, y2: p.fy, style: 'proj', dur: 0.1 })),
-                { type: 'line', x1: apex3.x, y1: apex3.ty, x2: apex3.x, y2: apex3.fy, style: 'proj', dur: 0.16 },
-                { type: 'polyline', pts: tangFV3.innerArc, closed: false, smooth: true, style: 'hidden', dur: 0.42 },
-                { type: 'polyline', pts: tangFV3.outerArc, closed: false, smooth: true, style: 'hb', dur: 0.45 },
-                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iA].x, y2: fv3Base[tangFV3.iA].y, style: 'hb', dur: 0.24 },
-                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iB].x, y2: fv3Base[tangFV3.iB].y, style: 'hb', dur: 0.24 },
-                { type: 'point', x: fv3Apex.x, y: fv3Apex.y, label: "o2'", color: '#e11d48', dx: -14, dy: 5, r: 2.2, dur: 0.14 }
+                { type: 'line', x1: a3.x - 32, y1: a3.y, x2: a3.x + 12, y2: a3.y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: a3.x, y: a3.y, label: '7₂', color: '#0284c7', dx: 5, dy: 4, r: 2.4, dur: 0.16 },
+                { type: 'protractor', cx: a3.x, cy: a3.y, startDeg: -180, endDeg: -135, r: 16, label: '45°', measLabel: 'Given Angle: Generator TV at 45° to XY (Apex Nearer)', dur: 0.4 },
+                { type: 'line', x1: a3.x, y1: a3.y, x2: tv3Apex.x - 4 * cR3, y2: tv3Apex.y - 4 * sR3, style: 'axis', dur: 0.25 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                  srcX2: tv2Apex.x, srcY2: tv2Apex.y,
+                  dstX1: a3.x, dstY1: a3.y,
+                  dstX2: tv3Apex.x, dstY2: tv3Apex.y,
+                  measLabel: `Transfer Generator Length → Apex o2\nTake R = 7₁→o1 (${genLenTV2.toFixed(1)} mm) in TV2 → Needle at 7₂, cut 45° ray at o2`,
+                  dur: 0.72
+                },
+                { type: 'point', x: tv3Apex.x, y: tv3Apex.y, label: 'o2 (Nearer)', color: '#e11d48', dx: -26, dy: -8, r: 2.4, dur: 0.16 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                  srcX2: tv2Base[0].x, srcY2: tv2Base[0].y,
+                  dstX1: a3.x, dstY1: a3.y,
+                  dstX2: tv3Base[0].x, dstY2: tv3Base[0].y,
+                  measLabel: `Transfer Minor Axis → Point 1₂\nTake R = 7₁→1₁ (${minorLenTV2.toFixed(1)} mm) in TV2 → Needle at 7₂, cut 45° ray at 1₂`,
+                  dur: 0.72
+                },
+                { type: 'point', x: tv3Base[0].x, y: tv3Base[0].y, label: '1₂', color: '#0284c7', dx: -12, dy: -6, r: 2.4, dur: 0.16 },
+                {
+                  type: 'compassTransfer',
+                  srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                  srcX2: tv2M.x, srcY2: tv2M.y,
+                  dstX1: a3.x, dstY1: a3.y,
+                  dstX2: m3TV.x, dstY2: m3TV.y,
+                  measLabel: 'Transfer Suspension Point → m2\nTake R = 7₁→m1 from TV2 → Needle at 7₂, mark m2 on 45° ray',
+                  dur: 0.55
+                },
+                { type: 'point', x: m3TV.x, y: m3TV.y, label: 'm2', color: '#e11d48', dx: 4, dy: -5, r: 2.1, dur: 0.12 },
+                // Transfer each chord station center c1..c5 from 7₁ onto 7₂–1₂ as d1..d5 with detailed pop-up & 90° guide line
+                ...st3.flatMap((s) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: tv2Base[6].x, srcY1: tv2Base[6].y,
+                    srcX2: s.srcSt.x, srcY2: s.srcSt.y,
+                    dstX1: a3.x, dstY1: a3.y,
+                    dstX2: s.x, dstY2: s.y,
+                    measLabel: `Locate Chord Center ${s.dLbl} (Station ${s.stNum}/5)\nTake R = 7₁→${s.cLbl} (${s.srcSt.distFrom7.toFixed(1)} mm) in TV2 → Needle at 7₂, mark ${s.dLbl}`,
+                    dur: 0.65
+                  },
+                  {
+                    type: 'point', x: s.x, y: s.y, label: s.dLbl, color: '#7c3aed', dx: 3, dy: -7, r: 2.2, dur: 0.14
+                  },
+                  {
+                    type: 'line', x1: s.extLow.x, y1: s.extLow.y, x2: s.extUp.x, y2: s.extUp.y, style: 'proj',
+                    measLabel: `Draw 90° Perpendicular Line at ${s.dLbl}\nLine ⊥ 7₂–1₂ will hold points ${s.srcSt.lowIdx}₂ & ${s.srcSt.upIdx}₂`,
+                    dur: 0.32
+                  }
+                ])
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Trace Out All 12 Ellipse Points (6₂/8₂ → 2₂/12₂) Using Compass Radii & Join Smooth Curve',
+              just: 'Watch how every single ellipse point is generated from Stage 2: For each station d1–d5 on the 45° axis, open the Bow Compass to the exact perpendicular half-chord radius in Stage 2 (c1→6₁ = 12.5 mm, c2→5₁ = 21.7 mm, c3→4₁ = 25.0 mm major radius, c4→3₁ = 21.7 mm, c5→2₁ = 12.5 mm), carry the locked radius across to d1–d5, and swing arcs on BOTH sides to cut the 90° line and plot each pair of points. Finally join 1₂–12₂ smoothly and draw outer tangents to o2.',
+              ops: [
+                ...st3.flatMap((s) => {
+                  const radStr = s.srcSt.halfW.toFixed(1);
+                  const note = s.stNum === 3 ? ' (Full Circle Radius R = D/2)' : '';
+                  const oLow = outOff(s.lower.deg, 8);
+                  const oUp = outOff(s.upper.deg, 8);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y,
+                      srcX2: s.srcSt.lower.x, srcY2: s.srcSt.lower.y,
+                      dstX1: s.x, dstY1: s.y,
+                      dstX2: s.lower.x, dstY2: s.lower.y,
+                      measLabel: `Plot Point ${s.srcSt.lowIdx}₂ · Station ${s.dLbl}${note}\nMeasure R = ${s.cLbl}→${s.srcSt.lowIdx}₁ (${radStr} mm) in TV2 → Needle at ${s.dLbl}, cut 90° line at ${s.srcSt.lowIdx}₂`,
+                      dur: 0.85
+                    },
+                    {
+                      type: 'point', x: s.lower.x, y: s.lower.y, label: `${s.srcSt.lowIdx}₂`, color: '#0284c7', dx: oLow.dx, dy: oLow.dy, r: 2.4, dur: 0.18
+                    },
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y,
+                      srcX2: s.srcSt.upper.x, srcY2: s.srcSt.upper.y,
+                      dstX1: s.x, dstY1: s.y,
+                      dstX2: s.upper.x, dstY2: s.upper.y,
+                      measLabel: `Plot Opposite Point ${s.srcSt.upIdx}₂ · Same Radius (${radStr} mm)\nKeep R = ${s.cLbl}→${s.srcSt.upIdx}₁ (${radStr} mm) → Needle at ${s.dLbl}, cut other side at ${s.srcSt.upIdx}₂`,
+                      dur: 0.82
+                    },
+                    {
+                      type: 'point', x: s.upper.x, y: s.upper.y, label: `${s.srcSt.upIdx}₂`, color: '#0284c7', dx: oUp.dx, dy: oUp.dy, r: 2.4, dur: 0.18
+                    }
+                  ];
+                }),
+                {
+                  type: 'polyline', pts: tv3Base, closed: true, smooth: true, style: 'hb',
+                  measLabel: 'Smooth Ellipse Generated!\nJoin all 12 plotted points: 1₂→2₂→3₂→…→12₂→1₂ smoothly',
+                  dur: 0.75
+                },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iA].x, y2: tv3Base[tangTV3.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: tv3Apex.x, y1: tv3Apex.y, x2: tv3Base[tangTV3.iB].x, y2: tv3Base[tangTV3.iB].y, style: 'hb', dur: 0.25 }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Final Image (FV3): Trace ALL 12 Intersections (1₂\'–12₂\') with Pop-Ups & Continuous vs Discontinuous Lines',
+              just: 'Project horizontal height loci from all 7 base stations of Stage 2 FV (1₁\'–7₁\'), m1\', and apex o1\'. Watch each vertical projector rise from Stage 3 TV (1₂–12₂, m2, o2) to stop at its matching height locus and mark 1₂\'–12₂\', m2\', and o2\'. Because apex o2 is nearer to the observer, the inner base arc behind the cone is discontinuous dashed while the outer base arc & tangent generators are dark continuous HB.',
+              ops: [
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: base2[i].x, y1: base2[i].fy, x2: Math.max(...base3.map((p) => p.x)) + 8, y2: base2[i].fy, style: 'locus', dur: 0.13
+                })),
+                { type: 'line', x1: apex2.x, y1: apex2.fy, x2: Math.max(...base3.map((p) => p.x)) + 8, y2: apex2.fy, style: 'locus', dur: 0.14 },
+                { type: 'line', x1: m2FV.x, y1: m2FV.y, x2: m3FV.x + 4, y2: m2FV.y, style: 'locus', dur: 0.14 },
+                ...base3.flatMap((p, idx) => {
+                  const stIdx = idx <= 6 ? idx : 12 - idx;
+                  const ang = Math.atan2(p.fy - fv3Cy, p.x - fv3Cx) * RAD;
+                  const o = outOff(ang, 9);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: p.x, y1: p.ty,
+                      x2: p.x, y2: p.fy,
+                      tx: p.x, ty: p.fy,
+                      guideX1: base2[stIdx].x, guideY1: base2[stIdx].fy,
+                      guideX2: p.x + 4, guideY2: p.fy,
+                      measLabel: `Plot Final Point ${p.idx}₂' (${idx + 1}/12)\nVertical ray from ${p.idx}₂ meets height locus from ${fv2StationLbls[stIdx]}`,
+                      dur: 0.28
+                    },
+                    {
+                      type: 'point', x: p.x, y: p.fy, label: `${p.idx}₂'`, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.08
+                    }
+                  ];
+                }),
+                {
+                  type: 'locusStop',
+                  x1: m3TV.x, y1: m3TV.y, x2: m3FV.x, y2: m3FV.y, tx: m3FV.x, ty: m3FV.y,
+                  guideX1: m2FV.x, guideY1: m2FV.y, guideX2: m3FV.x + 4, guideY2: m3FV.y,
+                  measLabel: 'Plot Suspension Point m2\'\nVertical ray from m2 meets height locus from m1\'',
+                  dur: 0.28
+                },
+                { type: 'point', x: m3FV.x, y: m3FV.y, label: "m2'", color: '#0284c7', dx: 4, dy: 5, r: 2.2, dur: 0.12 },
+                {
+                  type: 'locusStop',
+                  x1: apex3.x, y1: apex3.ty, x2: fv3Apex.x, y2: fv3Apex.fy, tx: fv3Apex.x, ty: fv3Apex.fy,
+                  guideX1: apex2.x, guideY1: apex2.fy, guideX2: fv3Apex.x + 4, guideY2: fv3Apex.fy,
+                  measLabel: 'Plot Final Apex o2\'\nVertical ray from o2 meets height locus from o1\'',
+                  dur: 0.3
+                },
+                { type: 'point', x: fv3Apex.x, y: fv3Apex.fy, label: "o2'", color: '#e11d48', dx: -16, dy: 5, r: 2.3, dur: 0.12 },
+                { type: 'polyline', pts: tangFV3.innerArc, closed: false, smooth: true, style: 'hidden', measLabel: 'Hidden Inner Base Arc (Discontinuous Dashed)\nOccluded behind the cone since apex o2 is nearer observer', dur: 0.5 },
+                { type: 'polyline', pts: tangFV3.outerArc, closed: false, smooth: true, style: 'hb', measLabel: 'Visible Outer Base Arc (Dark Continuous HB)', dur: 0.5 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iA].x, y2: fv3Base[tangFV3.iA].y, style: 'hb', dur: 0.25 },
+                { type: 'line', x1: fv3Apex.x, y1: fv3Apex.y, x2: fv3Base[tangFV3.iB].x, y2: fv3Base[tangFV3.iB].y, style: 'hb', dur: 0.25 }
               ]
             }
           ]
@@ -6820,6 +7565,803 @@
       }
 
       /* ============================================================================
+         SHEET 3 CUSTOM PARAMETRIC GENERATORS (Covers All S3-Q1 to S3-Q8 Types)
+         ============================================================================ */
+
+      // Shared helper to compute & draw Horizontal Trace (H.T.) and Vertical Trace (V.T.) for any 1st-angle line
+      function buildS3TraceOps(xA, yAp, yA, xB, yBp, yB) {
+        const dx = xB - xA;
+        const dyFV = yBp - yAp;
+        const dyTV = yB - yA;
+        const ops = [];
+        let htText = 'None (|| HP)';
+        let vtText = 'None (|| VP)';
+
+        if (Math.abs(dyFV) > 1e-4) {
+          const tH = -yAp / dyFV;
+          const xH = xA + tH * dx;
+          const yHT = yA + tH * dyTV;
+          htText = yHT < -0.05
+            ? `${Math.abs(yHT).toFixed(1)} mm in front of VP`
+            : (yHT > 0.05 ? `${yHT.toFixed(1)} mm behind VP` : 'on XY');
+
+          if (Math.abs(xH - xA) <= 170 && Math.abs(yHT) <= 150) {
+            const fromFVX = Math.abs(xH - xA) <= Math.abs(xH - xB) ? xA : xB;
+            const fromFVY = fromFVX === xA ? yAp : yBp;
+            const fromTVX = Math.abs(xH - xA) <= Math.abs(xH - xB) ? xA : xB;
+            const fromTVY = fromTVX === xA ? yA : yB;
+            if (Math.hypot(xH - fromFVX, -fromFVY) > 0.5) {
+              ops.push({ type: 'line', x1: fromFVX, y1: fromFVY, x2: xH, y2: 0, style: 'proj', dur: 0.3 });
+            }
+            ops.push({ type: 'point', x: xH, y: 0, label: "h'", color: '#0f172a', dx: -12, dy: 5, dur: 0.18 });
+            if (Math.hypot(xH - fromTVX, yHT - fromTVY) > 0.5) {
+              ops.push({ type: 'line', x1: fromTVX, y1: fromTVY, x2: xH, y2: yHT, style: 'proj', dur: 0.3 });
+            }
+            if (Math.abs(yHT) > 0.5) {
+              ops.push({ type: 'line', x1: xH, y1: 0, x2: xH, y2: yHT, style: 'proj', dur: 0.3 });
+            }
+            ops.push({ type: 'point', x: xH, y: yHT, label: 'H.T.', color: '#e11d48', dx: -24, dy: -4, dur: 0.25 });
+          }
+        }
+
+        if (Math.abs(dyTV) > 1e-4) {
+          const tV = -yA / dyTV;
+          const xV = xA + tV * dx;
+          const yVT = yAp + tV * dyFV;
+          vtText = yVT > 0.05
+            ? `${yVT.toFixed(1)} mm above HP`
+            : (yVT < -0.05 ? `${Math.abs(yVT).toFixed(1)} mm below HP` : 'on XY');
+
+          if (Math.abs(xV - xA) <= 170 && Math.abs(yVT) <= 150) {
+            const fromTVX = Math.abs(xV - xA) <= Math.abs(xV - xB) ? xA : xB;
+            const fromTVY = fromTVX === xA ? yA : yB;
+            const fromFVX = Math.abs(xV - xA) <= Math.abs(xV - xB) ? xA : xB;
+            const fromFVY = fromFVX === xA ? yAp : yBp;
+            if (Math.hypot(xV - fromTVX, -fromTVY) > 0.5) {
+              ops.push({ type: 'line', x1: fromTVX, y1: fromTVY, x2: xV, y2: 0, style: 'proj', dur: 0.3 });
+            }
+            ops.push({ type: 'point', x: xV, y: 0, label: 'v', color: '#0284c7', dx: 4, dy: -7, dur: 0.18 });
+            if (Math.hypot(xV - fromFVX, yVT - fromFVY) > 0.5) {
+              ops.push({ type: 'line', x1: fromFVX, y1: fromFVY, x2: xV, y2: yVT, style: 'proj', dur: 0.3 });
+            }
+            if (Math.abs(yVT) > 0.5) {
+              ops.push({ type: 'line', x1: xV, y1: 0, x2: xV, y2: yVT, style: 'proj', dur: 0.3 });
+            }
+            ops.push({ type: 'point', x: xV, y: yVT, label: 'V.T.', color: '#e11d48', dx: 5, dy: 4, dur: 0.25 });
+          }
+        }
+
+        return { ops, htText, vtText };
+      }
+
+      // Custom S3 Type 1: Two Points P & Q in Any Quadrant + Joining Top & Front Views
+      function buildCustomS3Points(cfg) {
+        const pitch = Math.max(20, Math.min(160, Number(cfg.pitch) || 90));
+        const pHP = Math.max(0, Math.min(90, Number(cfg.pHP) || 0));
+        const pVP = Math.max(0, Math.min(90, Number(cfg.pVP) || 0));
+        const qHP = Math.max(0, Math.min(90, Number(cfg.qHP) || 0));
+        const qVP = Math.max(0, Math.min(90, Number(cfg.qVP) || 0));
+
+        const yPp = cfg.pHPDir === 'on' ? 0 : (cfg.pHPDir === 'above' ? pHP : -pHP);
+        const yP  = cfg.pVPDir === 'on' ? 0 : (cfg.pVPDir === 'front' ? -pVP : pVP);
+        const yQp = cfg.qHPDir === 'on' ? 0 : (cfg.qHPDir === 'above' ? qHP : -qHP);
+        const yQ  = cfg.qVPDir === 'on' ? 0 : (cfg.qVPDir === 'front' ? -qVP : qVP);
+
+        const xP = -pitch / 2, xQ = pitch / 2;
+        const maxTop = Math.max(20, yPp, yP, yQp, yQ) + 12;
+        const minBot = Math.min(-20, yPp, yP, yQp, yQ) - 16;
+
+        const fvLen = Math.hypot(pitch, yQp - yPp);
+        const tvLen = Math.hypot(pitch, yQ - yP);
+        const dist3D = Math.hypot(pitch, yQp - yPp, yQ - yP);
+
+        const descPt = (name, hp, hpDir, vp, vpDir) => {
+          const hpStr = hpDir === 'on' || hp === 0 ? 'in H.P.' : `${hp} mm ${hpDir} H.P.`;
+          const vpStr = vpDir === 'on' || vp === 0 ? 'in V.P.' : `${vp} mm ${vpDir === 'front' ? 'in front of' : 'behind'} V.P.`;
+          return `${name} (${hpStr}, ${vpStr})`;
+        };
+
+        const dimOps = [];
+        if (Math.abs(yPp) > 0.5) dimOps.push({ type: 'dim', x1: xP, y1: 0, x2: xP, y2: yPp, offset: 6, label: `${Math.abs(yPp)}`, dur: 0.2 });
+        if (Math.abs(yP) > 0.5) dimOps.push({ type: 'dim', x1: xP, y1: 0, x2: xP, y2: yP, offset: -6, label: `${Math.abs(yP)}`, dur: 0.2 });
+        if (Math.abs(yQp) > 0.5) dimOps.push({ type: 'dim', x1: xQ, y1: 0, x2: xQ, y2: yQp, offset: -6, label: `${Math.abs(yQp)}`, dur: 0.2 });
+        if (Math.abs(yQ) > 0.5) dimOps.push({ type: 'dim', x1: xQ, y1: 0, x2: xQ, y2: yQ, offset: 6, label: `${Math.abs(yQ)}`, dur: 0.2 });
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: 'CUSTOM · POINTS P & Q',
+          title: `Custom · Points P & Q (${pitch} mm Apart)`,
+          question: `Custom Points: ${descPt('Point P', pHP, cfg.pHPDir, pVP, cfg.pVPDir)} and ${descPt('Point Q', qHP, cfg.qHPDir, qVP, cfg.qVPDir)}. Projectors are ${pitch} mm apart. Draw projections and join top views (p–q) and front views (p'–q').`,
+          trueShape: `FV (p'q') = ${fvLen.toFixed(1)} mm · TV (pq) = ${tvLen.toFixed(1)} mm · True 3D Distance PQ = ${dist3D.toFixed(1)} mm`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Draw Ground Line XY & Projectors (${pitch} mm Apart)`,
+              just: `Draw ground line XY and two vertical projectors spaced ${pitch} mm apart for P and Q.`,
+              ops: [
+                { type: 'line', x1: xP - 26, y1: 0, x2: xQ + 26, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: xP - 34, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: xP, y1: minBot, x2: xP, y2: maxTop, style: 'proj', dur: 0.3 },
+                { type: 'line', x1: xQ, y1: minBot, x2: xQ, y2: maxTop, style: 'proj', dur: 0.3 },
+                { type: 'dim', x1: xP, y1: minBot + 4, x2: xQ, y2: minBot + 4, offset: 0, label: `${pitch}`, measLabel: `Given Pitch: ${pitch} mm`, dur: 0.35 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Plot Projections of P (p\', p) and Q (q\', q)',
+              just: 'Above HP -> Front View above XY; Below HP -> FV below XY; In front of VP -> Top View below XY; Behind VP -> TV above XY.',
+              ops: [
+                { type: 'point', x: xP, y: yPp, label: "p'", color: '#0f172a', dx: -14, dy: 4, dur: 0.25 },
+                { type: 'point', x: xP, y: yP, label: 'p', color: '#0284c7', dx: 5, dy: -6, dur: 0.25 },
+                { type: 'point', x: xQ, y: yQp, label: "q'", color: '#0f172a', dx: 5, dy: 4, dur: 0.25 },
+                { type: 'point', x: xQ, y: yQ, label: 'q', color: '#0284c7', dx: -14, dy: -6, dur: 0.25 },
+                ...dimOps
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Join Top Views (p–q) & Front Views (p\'–q\')',
+              just: `Join top views p–q (TV = ${tvLen.toFixed(1)} mm) and front views p'–q' (FV = ${fvLen.toFixed(1)} mm) in thick HB. True 3D distance PQ = ${dist3D.toFixed(1)} mm.`,
+              ops: [
+                { type: 'line', x1: xP, y1: yP, x2: xQ, y2: yQ, style: 'hb', label: `TV=${tvLen.toFixed(1)}`, dur: 0.45 },
+                { type: 'line', x1: xP, y1: yPp, x2: xQ, y2: yQp, style: 'hb', label: `FV=${fvLen.toFixed(1)}`, dur: 0.45 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S3 Type 2: Line from TL, θ (HP), φ (VP) + End A -> Find FV, TV, α, β, H.T., V.T.
+      function buildCustomS3LineFromAngles(cfg) {
+        const TL = Number(cfg.tl) || 75;
+        const theta = Number(cfg.theta) || 45;
+        const phi = Number(cfg.phi) || 30;
+        const hA = Math.max(0, Number(cfg.hA) || 0);
+        const dA = Math.max(0, Number(cfg.dA) || 0);
+
+        if (TL < 20 || TL > 160) throw new Error('True Length (TL) must be between 20 and 160 mm.');
+        if (theta < 0 || phi < 0 || theta + phi >= 89.5) {
+          throw new Error(`Invalid angles: θ (${theta}°) + φ (${phi}°) must be strictly less than 90°!`);
+        }
+
+        const yAp = hA, yA = -dA;
+        const planLen = TL * Math.cos(theta * DEG);
+        const dyFV = TL * Math.sin(theta * DEG);
+        const elevLen = TL * Math.cos(phi * DEG);
+        const dyTV = TL * Math.sin(phi * DEG);
+        const dx = Math.sqrt(Math.max(0, elevLen * elevLen - dyFV * dyFV));
+
+        const b1p = { x: planLen, y: yAp + dyFV };
+        const b2 = { x: elevLen, y: yA - dyTV };
+        const bp = { x: dx, y: yAp + dyFV };
+        const b = { x: dx, y: yA - dyTV };
+
+        const alphaDeg = Math.atan2(dyFV, dx) * RAD;
+        const betaDeg = Math.atan2(dyTV, dx) * RAD;
+        const traces = buildS3TraceOps(0, yAp, yA, dx, bp.y, b.y);
+        const xMax = Math.max(planLen, elevLen, dx) + 18;
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: 'CUSTOM · TL + θ + φ',
+          title: `Custom · Line AB (TL=${TL} mm, θ=${theta}°, φ=${phi}°)`,
+          question: `A line AB, ${TL} mm long, is inclined at ${theta}° to the H.P. and ${phi}° to the V.P. Its end A is ${hA} mm above the H.P. and ${dA} mm in front of the V.P. Draw its projections and determine FV, TV, apparent angles (α, β) and traces.`,
+          trueShape: `TL = ${TL.toFixed(1)} mm · FV = ${elevLen.toFixed(1)} mm (α = ${alphaDeg.toFixed(1)}°) · TV = ${planLen.toFixed(1)} mm (β = ${betaDeg.toFixed(1)}°) · H.T.: ${traces.htText} · V.T.: ${traces.vtText}`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Plot End A (a' ${hA} mm Above XY, a ${dA} mm Below XY) & Loci`,
+              just: `Draw XY, plot a' at ${hA} mm above XY and a at ${dA} mm below XY, and draw horizontal Loci of a' and a.`,
+              ops: [
+                { type: 'line', x1: -48, y1: 0, x2: xMax + 10, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -56, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: 0, y1: b.y - 12, x2: 0, y2: bp.y + 12, style: 'proj', dur: 0.28 },
+                { type: 'point', x: 0, y: yAp, label: "a'", color: '#0f172a', dx: -14, dy: 5, dur: 0.22 },
+                { type: 'point', x: 0, y: yA, label: 'a', color: '#0284c7', dx: -14, dy: -6, dur: 0.22 },
+                ...(hA > 0 ? [
+                  { type: 'line', x1: -10, y1: yAp, x2: xMax, y2: yAp, style: 'locus', label: "Locus of a'", dur: 0.25 },
+                  { type: 'dim', x1: 0, y1: 0, x2: 0, y2: yAp, offset: 8, label: `${hA}`, dur: 0.22 }
+                ] : []),
+                ...(dA > 0 ? [
+                  { type: 'line', x1: -10, y1: yA, x2: xMax, y2: yA, style: 'locus', label: 'Locus of a', dur: 0.25 },
+                  { type: 'dim', x1: 0, y1: 0, x2: 0, y2: yA, offset: 8, label: `${dA}`, dur: 0.22 }
+                ] : [])
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Draw True Lengths a'b1' (${TL} mm at ${theta}°) & ab2 (${TL} mm at ${phi}°)`,
+              just: `Draw a'b1' = ${TL} mm at θ = ${theta}° to establish Locus of b', and ab2 = ${TL} mm at φ = ${phi}° to establish Locus of b.`,
+              ops: [
+                ...(theta > 0 ? [{ type: 'protractor', cx: 0, cy: yAp, startDeg: 0, endDeg: theta, r: 16, label: `θ=${theta}°`, dur: 0.35 }] : []),
+                { type: 'line', x1: 0, y1: yAp, x2: b1p.x, y2: b1p.y, style: 'proj', measLabel: `Given: TL = ${TL} mm at ${theta}° to HP`, dur: 0.45 },
+                { type: 'point', x: b1p.x, y: b1p.y, label: "b1'", color: '#0f172a', dx: 4, dy: 4, dur: 0.2 },
+                { type: 'line', x1: -10, y1: b1p.y, x2: xMax, y2: b1p.y, style: 'locus', label: "Locus of b'", dur: 0.3 },
+                ...(phi > 0 ? [{ type: 'protractor', cx: 0, cy: yA, startDeg: -phi, endDeg: 0, r: 16, label: `φ=${phi}°`, dur: 0.35 }] : []),
+                { type: 'line', x1: 0, y1: yA, x2: b2.x, y2: b2.y, style: 'proj', measLabel: `Given: TL = ${TL} mm at ${phi}° to VP`, dur: 0.45 },
+                { type: 'point', x: b2.x, y: b2.y, label: 'b2', color: '#0284c7', dx: 4, dy: -6, dur: 0.2 },
+                { type: 'line', x1: -10, y1: b2.y, x2: xMax, y2: b2.y, style: 'locus', label: 'Locus of b', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Swing Bow Compass for Final Views: FV = ${elevLen.toFixed(1)} mm (α=${alphaDeg.toFixed(1)}°), TV = ${planLen.toFixed(1)} mm (β=${betaDeg.toFixed(1)}°)`,
+              just: `Drop b1' to Locus of a (b1) and swing radius TV = ${planLen.toFixed(1)} mm from a to Locus of b (b). Project b2 up to Locus of a' (b2') and swing radius FV = ${elevLen.toFixed(1)} mm from a' to Locus of b' (b'). Verify b' and b lie on one vertical projector.`,
+              ops: [
+                { type: 'line', x1: b1p.x, y1: b1p.y, x2: b1p.x, y2: yA, style: 'proj', dur: 0.3 },
+                { type: 'point', x: b1p.x, y: yA, label: 'b1', color: '#0284c7', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'arc', cx: 0, cy: yA, r: planLen, startDeg: 0, endDeg: -betaDeg, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'point', x: b.x, y: b.y, label: 'b', color: '#0284c7', dx: 4, dy: -8, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yA, x2: b.x, y2: b.y, style: 'hb', label: `ab (${planLen.toFixed(1)})`, dur: 0.4 },
+                { type: 'line', x1: b2.x, y1: b2.y, x2: b2.x, y2: yAp, style: 'proj', dur: 0.3 },
+                { type: 'point', x: b2.x, y: yAp, label: "b2'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'arc', cx: 0, cy: yAp, r: elevLen, startDeg: 0, endDeg: alphaDeg, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'point', x: bp.x, y: bp.y, label: "b'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yAp, x2: bp.x, y2: bp.y, style: 'hb', label: `a'b' (${elevLen.toFixed(1)})`, dur: 0.4 },
+                { type: 'line', x1: bp.x, y1: bp.y, x2: b.x, y2: b.y, style: 'check', label: 'Check', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Locate Horizontal Trace (H.T.) & Vertical Trace (V.T.)',
+              just: `Extend Front View a'b' to meet XY at h' and project to extended Top View ab for H.T. (${traces.htText}). Extend Top View ab to meet XY at v and project to extended Front View a'b' for V.T. (${traces.vtText}).`,
+              ops: traces.ops.length ? traces.ops : [
+                { type: 'text', x: 8, y: bp.y + 8, text: `H.T.: ${traces.htText} | V.T.: ${traces.vtText}`, bold: true, color: '#e11d48', dur: 0.3 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S3 Type 3: Midpoint Line (TL, Midpoint M & End A) -> Find θ, φ, FV, TV, α, β & Traces
+      function buildCustomS3Midpoint(cfg) {
+        const TL = Number(cfg.tl) || 90;
+        const hM = Number(cfg.hM) || 50;
+        const dM = Number(cfg.dM) || 40;
+        const hA = Number(cfg.hA) || 20;
+        const dA = Number(cfg.dA) || 10;
+
+        if (TL < 20 || TL > 180) throw new Error('True Length (TL) must be between 20 and 180 mm.');
+        const halfTL = TL / 2;
+        const dyFV = hM - hA;
+        const dyTV = dM - dA;
+        if (Math.abs(dyFV) >= halfTL - 0.5) throw new Error(`|hM - hA| (${Math.abs(dyFV)} mm) must be strictly less than TL/2 (${halfTL} mm).`);
+        if (Math.abs(dyTV) >= halfTL - 0.5) throw new Error(`|dM - dA| (${Math.abs(dyTV)} mm) must be strictly less than TL/2 (${halfTL} mm).`);
+        if (dyFV * dyFV + dyTV * dyTV >= halfTL * halfTL - 0.5) {
+          throw new Error(`Combined height & depth offsets exceed AM = TL/2 (${halfTL} mm). Increase TL or bring A closer to M.`);
+        }
+
+        const yMp = hM, yAp = hA, yBp = 2 * hM - hA;
+        const yM = -dM, yA = -dA, yB = -(2 * dM - dA);
+        const planHalf = Math.sqrt(halfTL * halfTL - dyFV * dyFV);
+        const elevHalf = Math.sqrt(halfTL * halfTL - dyTV * dyTV);
+        const dx = Math.sqrt(Math.max(0, planHalf * planHalf - dyTV * dyTV));
+
+        const FV = 2 * elevHalf;
+        const TV = 2 * planHalf;
+        const thetaDeg = Math.asin(Math.abs(dyFV) / halfTL) * RAD;
+        const phiDeg = Math.asin(Math.abs(dyTV) / halfTL) * RAD;
+        const alphaDeg = Math.atan2(Math.abs(dyFV), dx) * RAD;
+        const betaDeg = Math.atan2(Math.abs(dyTV), dx) * RAD;
+
+        const ap = { x: -dx, y: yAp }, bp = { x: dx, y: yBp };
+        const a = { x: -dx, y: yA }, b = { x: dx, y: yB };
+        const a1p = { x: -planHalf, y: yAp };
+        const a2 = { x: -elevHalf, y: yA };
+
+        const angA1p = Math.atan2(yAp - yMp, -planHalf) * RAD;
+        const angA2 = Math.atan2(yA - yM, -elevHalf) * RAD;
+        const angA = Math.atan2(yA - yM, -dx) * RAD;
+        const angB = Math.atan2(yB - yM, dx) * RAD;
+        const angAp = Math.atan2(yAp - yMp, -dx) * RAD;
+        const angBp = Math.atan2(yBp - yMp, dx) * RAD;
+
+        const spanX = Math.max(planHalf, elevHalf, dx) + 22;
+        const traces = buildS3TraceOps(ap.x, ap.y, a.y, bp.x, bp.y, b.y);
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: 'CUSTOM · MIDPOINT LINE',
+          title: `Custom · Midpoint Line AB (TL=${TL} mm, M=(${hM},${dM}), A=(${hA},${dA}))`,
+          question: `Draw the projections of a line AB, ${TL} mm long, its mid-point M being ${hM} mm above the H.P. and ${dM} mm in front of the V.P. The end A is ${hA} mm above the H.P. and ${dA} mm in front of the V.P. Determine FV, TV, true inclinations (θ, φ) and traces.`,
+          trueShape: `TL = ${TL.toFixed(1)} mm · FV = ${FV.toFixed(1)} mm (α=${alphaDeg.toFixed(1)}°) · TV = ${TV.toFixed(1)} mm (β=${betaDeg.toFixed(1)}°) · θ = ${thetaDeg.toFixed(1)}° · φ = ${phiDeg.toFixed(1)}° · H.T.: ${traces.htText} · V.T.: ${traces.vtText}`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: 'Plot Midpoint M (m\', m) & Horizontal Loci of End A',
+              just: `Plot m' ${hM} mm above XY and m ${dM} mm below XY. Draw horizontal Loci of a' (${hA} mm above XY) and a (${dA} mm below XY).`,
+              ops: [
+                { type: 'line', x1: -spanX - 10, y1: 0, x2: spanX + 10, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -spanX - 18, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: 0, y1: Math.min(yA, yB, yM) - 12, x2: 0, y2: Math.max(yAp, yBp, yMp) + 12, style: 'proj', dur: 0.3 },
+                { type: 'point', x: 0, y: yMp, label: "m'", color: '#0f172a', dx: 5, dy: 4, measLabel: `Given: M ${hM} mm above HP`, dur: 0.22 },
+                { type: 'point', x: 0, y: yM, label: 'm', color: '#0284c7', dx: 5, dy: -6, measLabel: `Given: M ${dM} mm in front of VP`, dur: 0.22 },
+                { type: 'line', x1: -spanX + 4, y1: yMp, x2: spanX - 4, y2: yMp, style: 'proj', dur: 0.22 },
+                { type: 'line', x1: -spanX + 4, y1: yM, x2: spanX - 4, y2: yM, style: 'proj', dur: 0.22 },
+                { type: 'line', x1: -spanX, y1: yAp, x2: spanX, y2: yAp, style: 'locus', label: "Locus of a'", dur: 0.28 },
+                { type: 'line', x1: -spanX, y1: yA, x2: spanX, y2: yA, style: 'locus', label: 'Locus of a', dur: 0.28 },
+                { type: 'dim', x1: 0, y1: 0, x2: 0, y2: yMp, offset: -spanX + 8, label: `${hM}`, dur: 0.2 },
+                { type: 'dim', x1: 0, y1: 0, x2: 0, y2: yM, offset: spanX - 8, label: `${dM}`, dur: 0.2 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: 'Derive Locus of b\' and Locus of b by Compass Symmetry About Midpoint M',
+              just: `Since AM = MB, swing 180° compass semicircles centered at m' (radius ${Math.abs(dyFV).toFixed(1)} mm) and m (radius ${Math.abs(dyTV).toFixed(1)} mm) to locate Locus of b' (y = ${yBp.toFixed(1)} mm) and Locus of b (y = ${yB.toFixed(1)} mm).`,
+              ops: [
+                ...(Math.abs(dyFV) > 0.5 ? [{ type: 'arc', cx: 0, cy: yMp, r: Math.abs(dyFV), startDeg: -90, endDeg: 90, style: 'check', compass: true, dur: 0.45 }] : []),
+                { type: 'line', x1: -spanX, y1: yBp, x2: spanX, y2: yBp, style: 'locus', label: "Locus of b'", dur: 0.32 },
+                ...(Math.abs(dyTV) > 0.5 ? [{ type: 'arc', cx: 0, cy: yM, r: Math.abs(dyTV), startDeg: 90, endDeg: 270, style: 'check', compass: true, dur: 0.45 }] : []),
+                { type: 'line', x1: -spanX, y1: yB, x2: spanX, y2: yB, style: 'locus', label: 'Locus of b', dur: 0.32 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Find True Angles θ = ${thetaDeg.toFixed(1)}°, φ = ${phiDeg.toFixed(1)}° & Half-View Lengths`,
+              just: `Set Bow Compass to AM = ${halfTL.toFixed(1)} mm (½ of ${TL} mm). Swing from m' to Locus of a' at a1' (gives θ = ${thetaDeg.toFixed(1)}° and plan half-length ${planHalf.toFixed(1)} mm) and from m to Locus of a at a2 (gives φ = ${phiDeg.toFixed(1)}° and elevation half-length ${elevHalf.toFixed(1)} mm).`,
+              ops: [
+                { type: 'arc', cx: 0, cy: yMp, r: halfTL, startDeg: 180, endDeg: angA1p, style: 'proj', compass: true, measLabel: `Given: AM = ${halfTL.toFixed(1)} mm`, dur: 0.45 },
+                { type: 'line', x1: 0, y1: yMp, x2: a1p.x, y2: a1p.y, style: 'proj', label: `θ=${thetaDeg.toFixed(1)}°`, dur: 0.3 },
+                { type: 'point', x: a1p.x, y: a1p.y, label: "a1'", color: '#0f172a', dx: -14, dy: -4, dur: 0.18 },
+                { type: 'line', x1: a1p.x, y1: a1p.y, x2: a1p.x, y2: yM, style: 'proj', dur: 0.3 },
+                { type: 'point', x: a1p.x, y: yM, label: 'a1', color: '#0284c7', dx: -14, dy: -6, dur: 0.18 },
+                { type: 'arc', cx: 0, cy: yM, r: halfTL, startDeg: 180, endDeg: angA2, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'line', x1: 0, y1: yM, x2: a2.x, y2: a2.y, style: 'proj', label: `φ=${phiDeg.toFixed(1)}°`, dur: 0.3 },
+                { type: 'point', x: a2.x, y: a2.y, label: 'a2', color: '#0284c7', dx: -14, dy: 4, dur: 0.18 },
+                { type: 'line', x1: a2.x, y1: a2.y, x2: a2.x, y2: yMp, style: 'proj', dur: 0.3 },
+                { type: 'point', x: a2.x, y: yMp, label: "a2'", color: '#0f172a', dx: -14, dy: 4, dur: 0.18 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: `Swing Final Views: FV = ${FV.toFixed(1)} mm & TV = ${TV.toFixed(1)} mm Independently via Compass`,
+              just: `Swing radius m–a1 (${planHalf.toFixed(1)} mm) from m to locate a and b on their loci (TV = ${TV.toFixed(1)} mm). Swing radius m'–a2' (${elevHalf.toFixed(1)} mm) from m' to locate a' and b' (FV = ${FV.toFixed(1)} mm).`,
+              ops: [
+                { type: 'arc', cx: 0, cy: yM, r: planHalf, startDeg: 180, endDeg: angA, style: 'proj', compass: true, dur: 0.42 },
+                { type: 'point', x: a.x, y: a.y, label: 'a', color: '#0284c7', dx: -10, dy: 4, dur: 0.18 },
+                { type: 'arc', cx: 0, cy: yM, r: planHalf, startDeg: 0, endDeg: angB, style: 'proj', compass: true, dur: 0.42 },
+                { type: 'point', x: b.x, y: b.y, label: 'b', color: '#0284c7', dx: 5, dy: -6, dur: 0.18 },
+                { type: 'line', x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: 'hb', label: `ab (${TV.toFixed(1)})`, dur: 0.4 },
+                { type: 'arc', cx: 0, cy: yMp, r: elevHalf, startDeg: 180, endDeg: angAp, style: 'proj', compass: true, dur: 0.42 },
+                { type: 'point', x: ap.x, y: ap.y, label: "a'", color: '#0f172a', dx: -12, dy: -6, dur: 0.18 },
+                { type: 'arc', cx: 0, cy: yMp, r: elevHalf, startDeg: 0, endDeg: angBp, style: 'proj', compass: true, dur: 0.42 },
+                { type: 'point', x: bp.x, y: bp.y, label: "b'", color: '#0f172a', dx: 5, dy: 4, dur: 0.18 },
+                { type: 'line', x1: ap.x, y1: ap.y, x2: bp.x, y2: bp.y, style: 'hb', label: `a'b' (${FV.toFixed(1)})`, dur: 0.4 },
+                { type: 'line', x1: ap.x, y1: ap.y, x2: a.x, y2: a.y, style: 'check', dur: 0.22 },
+                { type: 'line', x1: bp.x, y1: bp.y, x2: b.x, y2: b.y, style: 'check', dur: 0.22 }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Locate Horizontal Trace (H.T.) & Vertical Trace (V.T.)',
+              just: `Extend a'b' and ab to XY to locate H.T. (${traces.htText}) and V.T. (${traces.vtText}).`,
+              ops: traces.ops.length ? traces.ops : [
+                { type: 'text', x: -spanX + 8, y: yBp + 8, text: `H.T.: ${traces.htText} | V.T.: ${traces.vtText}`, bold: true, color: '#e11d48', dur: 0.3 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S3 Type 4: Line from Known TL, FV & TV Lengths -> Find θ, φ, α, β & Traces
+      function buildCustomS3FromTLFVTV(cfg) {
+        const TL = Number(cfg.tl) || 75;
+        const FV = Number(cfg.fv) || 50;
+        const TV = Number(cfg.tv) || 65;
+        const hA = Math.max(0, Number(cfg.hA) || 0);
+        const dA = Math.max(0, Number(cfg.dA) || 12);
+
+        if (FV >= TL || TV >= TL) throw new Error('Both FV and TV lengths must be strictly less than True Length (TL).');
+        if (FV * FV + TV * TV <= TL * TL + 0.5) {
+          throw new Error(`Geometrically impossible: FV² + TV² (${(FV * FV + TV * TV).toFixed(0)}) must exceed TL² (${(TL * TL).toFixed(0)})!`);
+        }
+
+        const yAp = hA, yA = -dA;
+        const dyFV = Math.sqrt(TL * TL - TV * TV);
+        const dyTV = Math.sqrt(TL * TL - FV * FV);
+        const dx = Math.sqrt(Math.max(0, FV * FV - dyFV * dyFV));
+
+        const bp = { x: dx, y: yAp + dyFV };
+        const b = { x: dx, y: yA - dyTV };
+        const thetaDeg = Math.acos(TV / TL) * RAD;
+        const phiDeg = Math.acos(FV / TL) * RAD;
+        const alphaDeg = Math.atan2(dyFV, dx) * RAD;
+        const betaDeg = Math.atan2(dyTV, dx) * RAD;
+        const traces = buildS3TraceOps(0, yAp, yA, dx, bp.y, b.y);
+        const xMax = Math.max(TV, FV, dx) + 18;
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: 'CUSTOM · TL, FV & TV',
+          title: `Custom · Line AB (TL=${TL}, FV=${FV}, TV=${TV} mm)`,
+          question: `The top view of a ${TL} mm long line AB measures ${TV} mm, while its front view measures ${FV} mm. End A is ${hA} mm above the H.P. and ${dA} mm in front of the V.P. Draw its projections and determine θ, φ, α, β and traces.`,
+          trueShape: `θ = ${thetaDeg.toFixed(1)}° (HP) · φ = ${phiDeg.toFixed(1)}° (VP) · α = ${alphaDeg.toFixed(1)}° · β = ${betaDeg.toFixed(1)}° · H.T.: ${traces.htText} · V.T.: ${traces.vtText}`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Plot End A (a' ${hA} mm Above XY, a ${dA} mm Below XY)`,
+              just: `Draw XY, plot a' (${hA} mm above XY) and a (${dA} mm below XY), and draw horizontal Loci.`,
+              ops: [
+                { type: 'line', x1: -32, y1: 0, x2: xMax + 10, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -40, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: 0, y1: b.y - 12, x2: 0, y2: bp.y + 12, style: 'proj', dur: 0.28 },
+                { type: 'point', x: 0, y: yAp, label: "a'", color: '#0f172a', dx: -14, dy: 5, dur: 0.2 },
+                { type: 'point', x: 0, y: yA, label: 'a', color: '#0284c7', dx: -14, dy: -6, dur: 0.2 },
+                ...(hA > 0 ? [{ type: 'line', x1: -10, y1: yAp, x2: xMax, y2: yAp, style: 'locus', label: "Locus of a'", dur: 0.25 }] : []),
+                ...(dA > 0 ? [{ type: 'line', x1: -10, y1: yA, x2: xMax, y2: yA, style: 'locus', label: 'Locus of a', dur: 0.25 }] : [])
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Place TV (${TV} mm) & Swing TL (${TL} mm) from a' → θ = ${thetaDeg.toFixed(1)}°`,
+              just: `Mark a–b1 = ${TV} mm along Locus of a, project upward, and swing Bow Compass centered at a' with radius TL = ${TL} mm to cut at b1' (gives θ = ${thetaDeg.toFixed(1)}° and Locus of b').`,
+              ops: [
+                { type: 'line', x1: 0, y1: yA, x2: TV, y2: yA, style: 'proj', measLabel: `Given: TV = ${TV} mm`, dur: 0.35 },
+                { type: 'point', x: TV, y: yA, label: 'b1', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'line', x1: TV, y1: yA, x2: TV, y2: bp.y + 6, style: 'proj', dur: 0.3 },
+                { type: 'arc', cx: 0, cy: yAp, r: TL, startDeg: 0, endDeg: thetaDeg + 4, style: 'proj', compass: true, measLabel: `Given: TL = ${TL} mm`, dur: 0.45 },
+                { type: 'point', x: TV, y: bp.y, label: "b1'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yAp, x2: TV, y2: bp.y, style: 'proj', dur: 0.35 },
+                { type: 'protractor', cx: 0, cy: yAp, startDeg: 0, endDeg: thetaDeg, r: 22, label: `θ=${thetaDeg.toFixed(1)}°`, dur: 0.3 },
+                { type: 'line', x1: -10, y1: bp.y, x2: xMax, y2: bp.y, style: 'locus', label: "Locus of b'", dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Place FV (${FV} mm) & Swing TL (${TL} mm) from a → φ = ${phiDeg.toFixed(1)}°`,
+              just: `Mark a'–b2' = ${FV} mm along Locus of a', project downward, and swing Bow Compass centered at a with radius TL = ${TL} mm to cut at b2 (gives φ = ${phiDeg.toFixed(1)}° and Locus of b).`,
+              ops: [
+                { type: 'line', x1: 0, y1: yAp, x2: FV, y2: yAp, style: 'proj', measLabel: `Given: FV = ${FV} mm`, dur: 0.35 },
+                { type: 'point', x: FV, y: yAp, label: "b2'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: FV, y1: yAp, x2: FV, y2: b.y - 6, style: 'proj', dur: 0.3 },
+                { type: 'arc', cx: 0, cy: yA, r: TL, startDeg: 0, endDeg: -(phiDeg + 4), style: 'proj', compass: true, measLabel: `Given: TL = ${TL} mm`, dur: 0.45 },
+                { type: 'point', x: FV, y: b.y, label: 'b2', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yA, x2: FV, y2: b.y, style: 'proj', dur: 0.35 },
+                { type: 'protractor', cx: 0, cy: yA, startDeg: -phiDeg, endDeg: 0, r: 20, label: `φ=${phiDeg.toFixed(1)}°`, dur: 0.3 },
+                { type: 'line', x1: -10, y1: b.y, x2: xMax, y2: b.y, style: 'locus', label: 'Locus of b', dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Swing Final Views a\'b\' & ab via Compass + Locate H.T. & V.T.',
+              just: `Swing radius FV = ${FV} mm from a' to cut Locus of b' at b' (α = ${alphaDeg.toFixed(1)}°) and radius TV = ${TV} mm from a to cut Locus of b at b (β = ${betaDeg.toFixed(1)}°). Locate H.T. (${traces.htText}) and V.T. (${traces.vtText}).`,
+              ops: [
+                { type: 'arc', cx: 0, cy: yAp, r: FV, startDeg: 0, endDeg: alphaDeg, style: 'proj', compass: true, dur: 0.42 },
+                { type: 'point', x: bp.x, y: bp.y, label: "b'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yAp, x2: bp.x, y2: bp.y, style: 'hb', label: "a'b'", dur: 0.4 },
+                { type: 'arc', cx: 0, cy: yA, r: TV, startDeg: 0, endDeg: -betaDeg, style: 'proj', compass: true, dur: 0.42 },
+                { type: 'point', x: b.x, y: b.y, label: 'b', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yA, x2: b.x, y2: b.y, style: 'hb', label: 'ab', dur: 0.4 },
+                { type: 'line', x1: bp.x, y1: bp.y, x2: b.x, y2: b.y, style: 'check', label: 'Check', dur: 0.28 },
+                ...traces.ops
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S3 Type 5: Line from TL + One True Angle + One View Length (TL, θ, FV  OR  TL, φ, TV)
+      function buildCustomS3FromTLAngleView(cfg) {
+        const sub = cfg.subMode || 'theta_fv';
+        const TL = Number(cfg.tl) || 70;
+        const ang = Number(cfg.ang) || 30;
+        const viewLen = Number(cfg.viewLen) || 45;
+        const hA = Math.max(0, Number(cfg.hA) || 25);
+        const dA = Math.max(0, Number(cfg.dA) || 15);
+
+        if (ang <= 0 || ang >= 89) throw new Error('True angle must be between 1° and 88°.');
+        if (viewLen >= TL) throw new Error('View length must be strictly smaller than True Length (TL).');
+
+        let thetaDeg, phiDeg, FV, TV, dyFV, dyTV, dx;
+        if (sub === 'theta_fv') {
+          thetaDeg = ang;
+          FV = viewLen;
+          dyFV = TL * Math.sin(thetaDeg * DEG);
+          TV = TL * Math.cos(thetaDeg * DEG);
+          if (FV <= dyFV + 0.5) {
+            throw new Error(`FV (${FV} mm) must exceed TL·sin(θ) = ${dyFV.toFixed(1)} mm!`);
+          }
+          dx = Math.sqrt(FV * FV - dyFV * dyFV);
+          dyTV = Math.sqrt(Math.max(0, TV * TV - dx * dx));
+          phiDeg = Math.asin(Math.min(1, dyTV / TL)) * RAD;
+        } else {
+          phiDeg = ang;
+          TV = viewLen;
+          dyTV = TL * Math.sin(phiDeg * DEG);
+          FV = TL * Math.cos(phiDeg * DEG);
+          if (TV <= dyTV + 0.5) {
+            throw new Error(`TV (${TV} mm) must exceed TL·sin(φ) = ${dyTV.toFixed(1)} mm!`);
+          }
+          dx = Math.sqrt(TV * TV - dyTV * dyTV);
+          dyFV = Math.sqrt(Math.max(0, FV * FV - dx * dx));
+          thetaDeg = Math.asin(Math.min(1, dyFV / TL)) * RAD;
+        }
+
+        const yAp = hA, yA = -dA;
+        const bp = { x: dx, y: yAp + dyFV };
+        const b = { x: dx, y: yA - dyTV };
+        const alphaDeg = Math.atan2(dyFV, dx) * RAD;
+        const betaDeg = Math.atan2(dyTV, dx) * RAD;
+        const traces = buildS3TraceOps(0, yAp, yA, dx, bp.y, b.y);
+        const xMax = Math.max(TV, FV, dx) + 18;
+
+        const givenText = sub === 'theta_fv'
+          ? `inclined at θ = ${thetaDeg.toFixed(1)}° to the H.P. with Front View = ${FV} mm`
+          : `inclined at φ = ${phiDeg.toFixed(1)}° to the V.P. with Top View = ${TV} mm`;
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: sub === 'theta_fv' ? 'CUSTOM · TL, θ & FV' : 'CUSTOM · TL, φ & TV',
+          title: `Custom · Line PQ (TL=${TL} mm, ${sub === 'theta_fv' ? `θ=${thetaDeg.toFixed(0)}°, FV=${FV}` : `φ=${phiDeg.toFixed(0)}°, TV=${TV}`})`,
+          question: `A ${TL} mm long line PQ is ${givenText}. End P is ${hA} mm above the H.P. and ${dA} mm in front of the V.P. Draw its projections and determine the other true inclination, view length and traces.`,
+          trueShape: `θ = ${thetaDeg.toFixed(1)}° · φ = ${phiDeg.toFixed(1)}° · FV = ${FV.toFixed(1)} mm (α=${alphaDeg.toFixed(1)}°) · TV = ${TV.toFixed(1)} mm (β=${betaDeg.toFixed(1)}°) · H.T.: ${traces.htText} · V.T.: ${traces.vtText}`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Plot End P (p' ${hA} mm Above XY, p ${dA} mm Below XY) & Loci`,
+              just: `Draw XY, plot p' (${hA} mm above XY) and p (${dA} mm below XY), and draw horizontal Loci of p' and p.`,
+              ops: [
+                { type: 'line', x1: -32, y1: 0, x2: xMax + 10, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -40, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: 0, y1: b.y - 12, x2: 0, y2: bp.y + 12, style: 'proj', dur: 0.28 },
+                { type: 'point', x: 0, y: yAp, label: "p'", color: '#0f172a', dx: -14, dy: 5, dur: 0.2 },
+                { type: 'point', x: 0, y: yA, label: 'p', color: '#0284c7', dx: -14, dy: -6, dur: 0.2 },
+                ...(hA > 0 ? [{ type: 'line', x1: -10, y1: yAp, x2: xMax, y2: yAp, style: 'locus', label: "Locus of p'", dur: 0.25 }] : []),
+                ...(dA > 0 ? [{ type: 'line', x1: -10, y1: yA, x2: xMax, y2: yA, style: 'locus', label: 'Locus of p', dur: 0.25 }] : [])
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: sub === 'theta_fv'
+                ? `Draw TL (${TL} mm at θ=${thetaDeg.toFixed(1)}°) & Swing FV (${FV} mm) to q'`
+                : `Draw TL (${TL} mm at φ=${phiDeg.toFixed(1)}°) & Swing TV (${TV} mm) to q`,
+              just: sub === 'theta_fv'
+                ? `Draw p'q1' = ${TL} mm at θ = ${thetaDeg.toFixed(1)}° to establish Locus of q'. Swing Bow Compass radius FV = ${FV} mm from p' to cut Locus of q' at q' (α = ${alphaDeg.toFixed(1)}°).`
+                : `Draw pq2 = ${TL} mm at φ = ${phiDeg.toFixed(1)}° to establish Locus of q. Swing Bow Compass radius TV = ${TV} mm from p to cut Locus of q at q (β = ${betaDeg.toFixed(1)}°).`,
+              ops: sub === 'theta_fv' ? [
+                { type: 'protractor', cx: 0, cy: yAp, startDeg: 0, endDeg: thetaDeg, r: 18, label: `θ=${thetaDeg.toFixed(1)}°`, dur: 0.35 },
+                { type: 'line', x1: 0, y1: yAp, x2: TV, y2: bp.y, style: 'proj', measLabel: `Given: TL = ${TL} mm`, dur: 0.42 },
+                { type: 'point', x: TV, y: bp.y, label: "q1'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: -10, y1: bp.y, x2: xMax, y2: bp.y, style: 'locus', label: "Locus of q'", dur: 0.3 },
+                { type: 'arc', cx: 0, cy: yAp, r: FV, startDeg: 0, endDeg: alphaDeg, style: 'proj', compass: true, measLabel: `Given: FV = ${FV} mm`, dur: 0.45 },
+                { type: 'point', x: bp.x, y: bp.y, label: "q'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yAp, x2: bp.x, y2: bp.y, style: 'hb', label: "p'q'", dur: 0.4 }
+              ] : [
+                { type: 'protractor', cx: 0, cy: yA, startDeg: -phiDeg, endDeg: 0, r: 18, label: `φ=${phiDeg.toFixed(1)}°`, dur: 0.35 },
+                { type: 'line', x1: 0, y1: yA, x2: FV, y2: b.y, style: 'proj', measLabel: `Given: TL = ${TL} mm`, dur: 0.42 },
+                { type: 'point', x: FV, y: b.y, label: 'q2', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'line', x1: -10, y1: b.y, x2: xMax, y2: b.y, style: 'locus', label: 'Locus of q', dur: 0.3 },
+                { type: 'arc', cx: 0, cy: yA, r: TV, startDeg: 0, endDeg: -betaDeg, style: 'proj', compass: true, measLabel: `Given: TV = ${TV} mm`, dur: 0.45 },
+                { type: 'point', x: b.x, y: b.y, label: 'q', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'line', x1: 0, y1: yA, x2: b.x, y2: b.y, style: 'hb', label: 'pq', dur: 0.4 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: sub === 'theta_fv'
+                ? `Find TV (${TV.toFixed(1)} mm), True Angle φ = ${phiDeg.toFixed(1)}° & Traces`
+                : `Find FV (${FV.toFixed(1)} mm), True Angle θ = ${thetaDeg.toFixed(1)}° & Traces`,
+              just: sub === 'theta_fv'
+                ? `Drop q1' to Locus of p (q1) for Plan Length TV = ${TV.toFixed(1)} mm. Drop projector from q' and swing radius TV = ${TV.toFixed(1)} mm from p to locate q (and Locus of q). Swing TL = ${TL} mm from p to Locus of q at q2 to read φ = ${phiDeg.toFixed(1)}°. Locate H.T. and V.T.`
+                : `Project q2 up to Locus of p' (q2') for Elevation Length FV = ${FV.toFixed(1)} mm. Project upward from q and swing radius FV = ${FV.toFixed(1)} mm from p' to locate q' (and Locus of q'). Swing TL = ${TL} mm from p' to Locus of q' at q1' to read θ = ${thetaDeg.toFixed(1)}°. Locate H.T. and V.T.`,
+              ops: [
+                ...(sub === 'theta_fv' ? [
+                  { type: 'line', x1: TV, y1: bp.y, x2: TV, y2: yA, style: 'proj', dur: 0.3 },
+                  { type: 'point', x: TV, y: yA, label: 'q1', color: '#0284c7', dx: 4, dy: 4, dur: 0.18 },
+                  { type: 'line', x1: bp.x, y1: bp.y, x2: bp.x, y2: b.y - 6, style: 'proj', dur: 0.3 },
+                  { type: 'arc', cx: 0, cy: yA, r: TV, startDeg: 0, endDeg: -betaDeg, style: 'proj', compass: true, dur: 0.45 },
+                  { type: 'point', x: b.x, y: b.y, label: 'q', color: '#0284c7', dx: -10, dy: -6, dur: 0.18 },
+                  { type: 'line', x1: 0, y1: yA, x2: b.x, y2: b.y, style: 'hb', label: `pq (${TV.toFixed(1)})`, dur: 0.4 },
+                  { type: 'line', x1: -10, y1: b.y, x2: xMax, y2: b.y, style: 'locus', label: 'Locus of q', dur: 0.25 },
+                  { type: 'line', x1: 0, y1: yA, x2: FV, y2: b.y, style: 'proj', dur: 0.32 },
+                  { type: 'point', x: FV, y: b.y, label: 'q2', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                  { type: 'protractor', cx: 0, cy: yA, startDeg: -phiDeg, endDeg: 0, r: 20, label: `φ=${phiDeg.toFixed(1)}°`, dur: 0.3 }
+                ] : [
+                  { type: 'line', x1: FV, y1: b.y, x2: FV, y2: yAp, style: 'proj', dur: 0.3 },
+                  { type: 'point', x: FV, y: yAp, label: "q2'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                  { type: 'line', x1: b.x, y1: b.y, x2: b.x, y2: bp.y + 6, style: 'proj', dur: 0.3 },
+                  { type: 'arc', cx: 0, cy: yAp, r: FV, startDeg: 0, endDeg: alphaDeg, style: 'proj', compass: true, dur: 0.45 },
+                  { type: 'point', x: bp.x, y: bp.y, label: "q'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                  { type: 'line', x1: 0, y1: yAp, x2: bp.x, y2: bp.y, style: 'hb', label: `p'q' (${FV.toFixed(1)})`, dur: 0.4 },
+                  { type: 'line', x1: -10, y1: bp.y, x2: xMax, y2: bp.y, style: 'locus', label: "Locus of q'", dur: 0.25 },
+                  { type: 'line', x1: 0, y1: yAp, x2: TV, y2: bp.y, style: 'proj', dur: 0.32 },
+                  { type: 'point', x: TV, y: bp.y, label: "q1'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                  { type: 'protractor', cx: 0, cy: yAp, startDeg: 0, endDeg: thetaDeg, r: 20, label: `θ=${thetaDeg.toFixed(1)}°`, dur: 0.3 }
+                ]),
+                ...traces.ops
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S3 Type 6: Line from FV, TV & Apparent Angle (α or β) -> Find TL, θ, φ & Traces
+      function buildCustomS3FromViewsApparent(cfg) {
+        const sub = cfg.subMode || 'alpha';
+        const FV = Number(cfg.fv) || 50;
+        const TV = Number(cfg.tv) || 65;
+        const appAng = Number(cfg.appAng) || 45;
+        const hA = Math.max(0, Number(cfg.hA) || 0);
+        const dA = Math.max(0, Number(cfg.dA) || 20);
+
+        if (appAng <= 0 || appAng >= 89) throw new Error('Apparent angle must be between 1° and 88°.');
+
+        let dx, dyFV, dyTV, alphaDeg, betaDeg;
+        if (sub === 'alpha') {
+          alphaDeg = appAng;
+          dx = FV * Math.cos(alphaDeg * DEG);
+          dyFV = FV * Math.sin(alphaDeg * DEG);
+          if (TV <= dx + 0.5) {
+            throw new Error(`TV (${TV} mm) must exceed FV·cos(α) = ${dx.toFixed(1)} mm!`);
+          }
+          dyTV = Math.sqrt(TV * TV - dx * dx);
+          betaDeg = Math.atan2(dyTV, dx) * RAD;
+        } else {
+          betaDeg = appAng;
+          dx = TV * Math.cos(betaDeg * DEG);
+          dyTV = TV * Math.sin(betaDeg * DEG);
+          if (FV <= dx + 0.5) {
+            throw new Error(`FV (${FV} mm) must exceed TV·cos(β) = ${dx.toFixed(1)} mm!`);
+          }
+          dyFV = Math.sqrt(FV * FV - dx * dx);
+          alphaDeg = Math.atan2(dyFV, dx) * RAD;
+        }
+
+        const TL = Math.hypot(TV, dyFV);
+        const thetaDeg = Math.asin(dyFV / TL) * RAD;
+        const phiDeg = Math.asin(dyTV / TL) * RAD;
+
+        const yAp = hA, yA = -dA;
+        const qp = { x: dx, y: yAp + dyFV };
+        const q = { x: dx, y: yA - dyTV };
+        const traces = buildS3TraceOps(0, yAp, yA, dx, qp.y, q.y);
+        const xMax = Math.max(TV, FV, dx) + 18;
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: 'CUSTOM · FIND TL, θ & φ',
+          title: `Custom · Line PQ (FV=${FV}, TV=${TV}, ${sub === 'alpha' ? `α=${alphaDeg.toFixed(0)}°` : `β=${betaDeg.toFixed(0)}°`})`,
+          question: `The front and top views of a straight line PQ measure ${FV} mm and ${TV} mm respectively. End P is ${hA} mm above the H.P. and ${dA} mm in front of the V.P. The ${sub === 'alpha' ? `front view is inclined at α = ${alphaDeg.toFixed(1)}°` : `top view is inclined at β = ${betaDeg.toFixed(1)}°`} to XY. Determine True Length (TL), θ, φ and traces.`,
+          trueShape: `TL = ${TL.toFixed(1)} mm · θ = ${thetaDeg.toFixed(1)}° (HP) · φ = ${phiDeg.toFixed(1)}° (VP) · α = ${alphaDeg.toFixed(1)}° · β = ${betaDeg.toFixed(1)}° · H.T.: ${traces.htText} · V.T.: ${traces.vtText}`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Plot End P & Draw Known ${sub === 'alpha' ? `Front View p'q' (${FV} mm at α=${alphaDeg.toFixed(1)}°)` : `Top View pq (${TV} mm at β=${betaDeg.toFixed(1)}°)`}`,
+              just: `Plot p' (${hA} mm above XY) and p (${dA} mm below XY), and draw the given view with its apparent angle to establish the vertical projector of Q.`,
+              ops: [
+                { type: 'line', x1: -36, y1: 0, x2: xMax + 10, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -44, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: 0, y1: q.y - 12, x2: 0, y2: qp.y + 12, style: 'proj', dur: 0.28 },
+                { type: 'point', x: 0, y: yAp, label: "p'", color: '#0f172a', dx: -14, dy: 5, dur: 0.2 },
+                { type: 'point', x: 0, y: yA, label: 'p', color: '#0284c7', dx: -14, dy: -6, dur: 0.2 },
+                ...(hA > 0 ? [{ type: 'line', x1: -10, y1: yAp, x2: xMax, y2: yAp, style: 'locus', label: "Locus of p'", dur: 0.22 }] : []),
+                ...(dA > 0 ? [{ type: 'line', x1: -10, y1: yA, x2: xMax, y2: yA, style: 'locus', label: 'Locus of p', dur: 0.22 }] : []),
+                ...(sub === 'alpha' ? [
+                  { type: 'protractor', cx: 0, cy: yAp, startDeg: 0, endDeg: alphaDeg, r: 16, label: `α=${alphaDeg.toFixed(1)}°`, dur: 0.32 },
+                  { type: 'line', x1: 0, y1: yAp, x2: qp.x, y2: qp.y, style: 'hb', label: "p'q'", measLabel: `Given: FV = ${FV} mm`, dur: 0.45 },
+                  { type: 'point', x: qp.x, y: qp.y, label: "q'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                  { type: 'line', x1: -10, y1: qp.y, x2: xMax, y2: qp.y, style: 'locus', label: "Locus of q'", dur: 0.28 }
+                ] : [
+                  { type: 'protractor', cx: 0, cy: yA, startDeg: -betaDeg, endDeg: 0, r: 16, label: `β=${betaDeg.toFixed(1)}°`, dur: 0.32 },
+                  { type: 'line', x1: 0, y1: yA, x2: q.x, y2: q.y, style: 'hb', label: 'pq', measLabel: `Given: TV = ${TV} mm`, dur: 0.45 },
+                  { type: 'point', x: q.x, y: q.y, label: 'q', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                  { type: 'line', x1: -10, y1: q.y, x2: xMax, y2: q.y, style: 'locus', label: 'Locus of q', dur: 0.28 }
+                ])
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Swing Other View via Compass & Rotate to Find TL = ${TL.toFixed(1)} mm & θ = ${thetaDeg.toFixed(1)}°`,
+              just: `Draw the vertical projector from the known endpoint and swing the second view length (${sub === 'alpha' ? `TV = ${TV}` : `FV = ${FV}`} mm) to locate the second projection. Rotate pq horizontal to Locus of p (q1) and project up to Locus of q' (q1') for True Length TL = ${TL.toFixed(1)} mm and θ = ${thetaDeg.toFixed(1)}°.`,
+              ops: [
+                { type: 'line', x1: dx, y1: qp.y + 4, x2: dx, y2: q.y - 6, style: 'proj', dur: 0.3 },
+                ...(sub === 'alpha' ? [
+                  { type: 'arc', cx: 0, cy: yA, r: TV, startDeg: 0, endDeg: -betaDeg, style: 'proj', compass: true, measLabel: `Given: TV = ${TV} mm`, dur: 0.45 },
+                  { type: 'point', x: q.x, y: q.y, label: 'q', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                  { type: 'line', x1: 0, y1: yA, x2: q.x, y2: q.y, style: 'hb', label: 'pq', dur: 0.4 },
+                  { type: 'line', x1: -10, y1: q.y, x2: xMax, y2: q.y, style: 'locus', label: 'Locus of q', dur: 0.28 }
+                ] : [
+                  { type: 'arc', cx: 0, cy: yAp, r: FV, startDeg: 0, endDeg: alphaDeg, style: 'proj', compass: true, measLabel: `Given: FV = ${FV} mm`, dur: 0.45 },
+                  { type: 'point', x: qp.x, y: qp.y, label: "q'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                  { type: 'line', x1: 0, y1: yAp, x2: qp.x, y2: qp.y, style: 'hb', label: "p'q'", dur: 0.4 },
+                  { type: 'line', x1: -10, y1: qp.y, x2: xMax, y2: qp.y, style: 'locus', label: "Locus of q'", dur: 0.28 }
+                ]),
+                { type: 'arc', cx: 0, cy: yA, r: TV, startDeg: -betaDeg, endDeg: 0, style: 'proj', compass: true, dur: 0.38 },
+                { type: 'point', x: TV, y: yA, label: 'q1', color: '#0284c7', dx: 4, dy: 4, dur: 0.16 },
+                { type: 'line', x1: TV, y1: yA, x2: TV, y2: qp.y, style: 'proj', dur: 0.32 },
+                { type: 'point', x: TV, y: qp.y, label: "q1'", color: '#0f172a', dx: 4, dy: 4, dur: 0.16 },
+                { type: 'line', x1: 0, y1: yAp, x2: TV, y2: qp.y, style: 'cut', label: `TL=${TL.toFixed(1)}`, dur: 0.4 },
+                { type: 'protractor', cx: 0, cy: yAp, startDeg: 0, endDeg: thetaDeg, r: 22, label: `θ=${thetaDeg.toFixed(1)}°`, dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Rotate p'q' to Find φ = ${phiDeg.toFixed(1)}° & Locate Traces H.T. and V.T.`,
+              just: `Rotate p'q' horizontal to Locus of p' (q2') and project down to Locus of q (q2) to confirm TL = ${TL.toFixed(1)} mm and φ = ${phiDeg.toFixed(1)}°. Locate H.T. (${traces.htText}) and V.T. (${traces.vtText}).`,
+              ops: [
+                { type: 'arc', cx: 0, cy: yAp, r: FV, startDeg: alphaDeg, endDeg: 0, style: 'proj', compass: true, dur: 0.38 },
+                { type: 'point', x: FV, y: yAp, label: "q2'", color: '#0f172a', dx: 4, dy: 4, dur: 0.16 },
+                { type: 'line', x1: FV, y1: yAp, x2: FV, y2: q.y, style: 'proj', dur: 0.32 },
+                { type: 'point', x: FV, y: q.y, label: 'q2', color: '#0284c7', dx: 4, dy: -6, dur: 0.16 },
+                { type: 'line', x1: 0, y1: yA, x2: FV, y2: q.y, style: 'cut', label: `TL=${TL.toFixed(1)}`, dur: 0.38 },
+                { type: 'protractor', cx: 0, cy: yA, startDeg: -phiDeg, endDeg: 0, r: 20, label: `φ=${phiDeg.toFixed(1)}°`, dur: 0.28 },
+                ...traces.ops
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S3 Type 7: 3D Room / Box Space Diagonal (L × W × H)
+      function buildCustomS3RoomDiagonal(cfg) {
+        const Lm = Math.max(0.5, Number(cfg.roomL) || 4.8);
+        const Wm = Math.max(0.5, Number(cfg.roomW) || 4.2);
+        const Hm = Math.max(0.5, Number(cfg.roomH) || 3.6);
+        const scaleMmPerM = 72 / Math.max(Lm, Wm, Hm);
+        const L = Lm * scaleMmPerM;
+        const W = Wm * scaleMmPerM;
+        const H = Hm * scaleMmPerM;
+        const x0 = -L / 2;
+
+        const planDiag = Math.hypot(L, W);
+        const planDiagM = Math.hypot(Lm, Wm);
+        const roomDiagM = Math.hypot(planDiagM, Hm);
+        const thetaDeg = Math.atan2(Hm, planDiagM) * RAD;
+        const planAngDeg = Math.atan2(-W, L) * RAD;
+
+        return {
+          code: 'S3-CUSTOM',
+          sheet: 3,
+          badge: `CUSTOM · ROOM (1 m = ${scaleMmPerM.toFixed(1)} mm)`,
+          title: `Custom · Room ${Lm} m × ${Wm} m × ${Hm} m — Space Diagonal`,
+          question: `A room is ${Lm} m × ${Wm} m × ${Hm} m high. Determine graphically the true distance between a top corner and the bottom corner diagonally opposite to it.`,
+          trueShape: `Graphical Space Diagonal = ${roomDiagM.toFixed(2)} m · Floor Diagonal = ${planDiagM.toFixed(2)} m · Inclination with Floor θ = ${thetaDeg.toFixed(1)}°`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Draw Room Plan (${Lm} × ${Wm} m) & Front Elevation (${Lm} × ${Hm} m)`,
+              just: `Using scale 1 m = ${scaleMmPerM.toFixed(1)} mm, draw Top View floor rectangle (${L.toFixed(1)} × ${W.toFixed(1)} mm) below XY and Front Elevation wall (${L.toFixed(1)} × ${H.toFixed(1)} mm) above XY.`,
+              ops: [
+                { type: 'line', x1: x0 - 18, y1: 0, x2: x0 + planDiag + 18, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: x0 - 26, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'polyline', pts: [{ x: x0, y: 0 }, { x: x0 + L, y: 0 }, { x: x0 + L, y: H }, { x: x0, y: H }], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'point', x: x0, y: 0, label: "a', d'", color: '#0f172a', dx: -18, dy: 4, dur: 0.18 },
+                { type: 'point', x: x0 + L, y: H, label: "f', g'", color: '#0f172a', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'polyline', pts: [{ x: x0, y: -8 }, { x: x0 + L, y: -8 }, { x: x0 + L, y: -8 - W }, { x: x0, y: -8 - W }], closed: true, style: 'hb', dur: 0.45 },
+                { type: 'point', x: x0, y: -8, label: 'a, e', color: '#0284c7', dx: -16, dy: -6, dur: 0.18 },
+                { type: 'point', x: x0 + L, y: -8 - W, label: 'c, g', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'dim', x1: x0, y1: H, x2: x0 + L, y2: H, offset: 6, label: `${Lm} m`, measLabel: `Given: Length = ${Lm} m`, dur: 0.28 },
+                { type: 'dim', x1: x0, y1: 0, x2: x0, y2: H, offset: 6, label: `${Hm} m`, measLabel: `Given: Height = ${Hm} m`, dur: 0.28 },
+                { type: 'dim', x1: x0, y1: -8, x2: x0, y2: -8 - W, offset: 6, label: `${Wm} m`, measLabel: `Given: Width = ${Wm} m`, dur: 0.28 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Rotate Plan Diagonal via Bow Compass → Space Diagonal = ${roomDiagM.toFixed(2)} m`,
+              just: `Join opposite corners a–c in plan and a'–g' in elevation. Swing Bow Compass center a radius a–c (${planDiagM.toFixed(2)} m) horizontal to c1, project c1 up to ceiling height (c1'), and join a'–c1' = ${roomDiagM.toFixed(2)} m (θ = ${thetaDeg.toFixed(1)}°).`,
+              ops: [
+                { type: 'line', x1: x0, y1: -8, x2: x0 + L, y2: -8 - W, style: 'proj', label: 'ac', dur: 0.35 },
+                { type: 'line', x1: x0, y1: 0, x2: x0 + L, y2: H, style: 'proj', label: "a'g'", dur: 0.35 },
+                { type: 'arc', cx: x0, cy: -8, r: planDiag, startDeg: planAngDeg, endDeg: 0, style: 'proj', compass: true, dur: 0.48 },
+                { type: 'point', x: x0 + planDiag, y: -8, label: 'c1', color: '#0284c7', dx: 4, dy: -6, dur: 0.18 },
+                { type: 'line', x1: x0 + planDiag, y1: -8, x2: x0 + planDiag, y2: H, style: 'proj', dur: 0.35 },
+                { type: 'line', x1: x0 + L, y1: H, x2: x0 + planDiag + 4, y2: H, style: 'locus', dur: 0.28 },
+                { type: 'point', x: x0 + planDiag, y: H, label: "c1'", color: '#e11d48', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: x0, y1: 0, x2: x0 + planDiag, y2: H, style: 'cut', label: `TL = ${roomDiagM.toFixed(2)} m`, dur: 0.5 },
+                { type: 'protractor', cx: x0, cy: 0, startDeg: 0, endDeg: thetaDeg, r: 18, label: `θ=${thetaDeg.toFixed(1)}°`, dur: 0.3 }
+              ]
+            }
+          ]
+        };
+      }
+
+      /* ============================================================================
          SHEET 4 BUILDERS (Projection of Planes — Full Generator & Intersection Method)
          ============================================================================ */
       function buildS4SquareQ1() {
@@ -8761,10 +10303,172 @@
           }
         });
 
-        customBtn.addEventListener('click', () => customModal.classList.add('open'));
+        const custModeEl = document.getElementById('custMode');
+        const s3CustomFields = document.getElementById('s3CustomFields');
+        const solidCustomFields = document.getElementById('solidCustomFields');
+        const custS3TypeEl = document.getElementById('custS3Type');
+        const s3TypeHintEl = document.getElementById('s3TypeHint');
+        const s3DynamicInputs = document.getElementById('s3DynamicInputs');
+
+        const S3_CUSTOM_SPECS = {
+          points: {
+            hint: 'Plots Points P & Q in any quadrant, joins Top Views (p–q) & Front Views (p\'–q\'), and computes FV, TV & true 3D distance.',
+            fields: [
+              { id: 'pHP', label: 'P Dist. from HP (mm)', type: 'number', val: 15, min: 0, max: 90 },
+              { id: 'pHPDir', label: 'P w.r.t. HP', type: 'select', val: 'above', opts: [['above', 'Above HP'], ['below', 'Below HP'], ['on', 'In HP']] },
+              { id: 'pVP', label: 'P Dist. from VP (mm)', type: 'number', val: 20, min: 0, max: 90 },
+              { id: 'pVPDir', label: 'P w.r.t. VP', type: 'select', val: 'front', opts: [['front', 'In Front of VP'], ['behind', 'Behind VP'], ['on', 'In VP']] },
+              { id: 'qHP', label: 'Q Dist. from HP (mm)', type: 'number', val: 40, min: 0, max: 90 },
+              { id: 'qHPDir', label: 'Q w.r.t. HP', type: 'select', val: 'below', opts: [['above', 'Above HP'], ['below', 'Below HP'], ['on', 'In HP']] },
+              { id: 'qVP', label: 'Q Dist. from VP (mm)', type: 'number', val: 25, min: 0, max: 90 },
+              { id: 'qVPDir', label: 'Q w.r.t. VP', type: 'select', val: 'behind', opts: [['front', 'In Front of VP'], ['behind', 'Behind VP'], ['on', 'In VP']] },
+              { id: 'pitch', label: 'Projector Spacing (mm)', type: 'number', val: 90, min: 20, max: 160 }
+            ]
+          },
+          tl_angles: {
+            hint: 'Given True Length (TL) and both true angles θ (HP) & φ (VP) with θ + φ < 90°. Calculates FV, TV, apparent angles (α, β) and traces H.T. & V.T.',
+            fields: [
+              { id: 'tl', label: 'True Length TL (mm)', type: 'number', val: 75, min: 20, max: 160 },
+              { id: 'theta', label: 'True Angle with HP θ (°)', type: 'number', val: 45, min: 0, max: 85 },
+              { id: 'phi', label: 'True Angle with VP φ (°)', type: 'number', val: 30, min: 0, max: 85 },
+              { id: 'hA', label: 'End A Above HP (mm)', type: 'number', val: 0, min: 0, max: 80 },
+              { id: 'dA', label: 'End A In Front of VP (mm)', type: 'number', val: 40, min: 0, max: 80 }
+            ]
+          },
+          midpoint: {
+            hint: 'Midpoint Line (S3-Q4 style): Given TL, Midpoint M & End A. Uses pure Compass symmetry to find End B, FV, TV, θ, φ, α, β and traces H.T. & V.T.',
+            fields: [
+              { id: 'tl', label: 'True Length TL (mm)', type: 'number', val: 90, min: 20, max: 180 },
+              { id: 'hM', label: 'Midpoint M Above HP (mm)', type: 'number', val: 50, min: 5, max: 95 },
+              { id: 'dM', label: 'Midpoint M In Front of VP (mm)', type: 'number', val: 40, min: 5, max: 95 },
+              { id: 'hA', label: 'End A Above HP (mm)', type: 'number', val: 20, min: 0, max: 95 },
+              { id: 'dA', label: 'End A In Front of VP (mm)', type: 'number', val: 10, min: 0, max: 95 }
+            ]
+          },
+          tl_fv_tv: {
+            hint: 'Given TL, FV & TV Lengths (requires FV < TL, TV < TL and FV² + TV² > TL²). Calculates true angles (θ, φ), apparent angles (α, β) & traces.',
+            fields: [
+              { id: 'tl', label: 'True Length TL (mm)', type: 'number', val: 75, min: 20, max: 160 },
+              { id: 'fv', label: 'Front View Length FV (mm)', type: 'number', val: 50, min: 10, max: 155 },
+              { id: 'tv', label: 'Top View Length TV (mm)', type: 'number', val: 65, min: 10, max: 155 },
+              { id: 'hA', label: 'End A Above HP (mm)', type: 'number', val: 0, min: 0, max: 80 },
+              { id: 'dA', label: 'End A In Front of VP (mm)', type: 'number', val: 12, min: 0, max: 80 }
+            ]
+          },
+          tl_ang_view: {
+            hint: 'Given TL, one true angle (θ or φ) and one view length (FV or TV). Computes the missing true angle, missing view length, apparent angles & traces.',
+            fields: [
+              { id: 'subMode', label: 'Known Combination', type: 'select', val: 'theta_fv', opts: [['theta_fv', 'Given TL, θ (HP) & FV'], ['phi_tv', 'Given TL, φ (VP) & TV']] },
+              { id: 'tl', label: 'True Length TL (mm)', type: 'number', val: 70, min: 20, max: 160 },
+              { id: 'ang', label: 'Known True Angle θ or φ (°)', type: 'number', val: 30, min: 1, max: 88 },
+              { id: 'viewLen', label: 'Known View FV or TV (mm)', type: 'number', val: 45, min: 10, max: 155 },
+              { id: 'hA', label: 'End P Above HP (mm)', type: 'number', val: 25, min: 0, max: 80 },
+              { id: 'dA', label: 'End P In Front of VP (mm)', type: 'number', val: 15, min: 0, max: 80 }
+            ]
+          },
+          views_app: {
+            hint: 'Given FV, TV & one apparent angle (α or β). Determines True Length (TL), true inclinations (θ, φ), other apparent angle & traces H.T. & V.T.',
+            fields: [
+              { id: 'subMode', label: 'Given Apparent Angle', type: 'select', val: 'alpha', opts: [['alpha', 'Front View Angle α (°)'], ['beta', 'Top View Angle β (°)']] },
+              { id: 'fv', label: 'Front View Length FV (mm)', type: 'number', val: 50, min: 10, max: 155 },
+              { id: 'tv', label: 'Top View Length TV (mm)', type: 'number', val: 65, min: 10, max: 155 },
+              { id: 'appAng', label: 'Apparent Angle α or β (°)', type: 'number', val: 45, min: 1, max: 88 },
+              { id: 'hA', label: 'End P Above HP (mm)', type: 'number', val: 0, min: 0, max: 80 },
+              { id: 'dA', label: 'End P In Front of VP (mm)', type: 'number', val: 20, min: 0, max: 80 }
+            ]
+          },
+          room: {
+            hint: 'Draws Room Plan & Front Elevation to auto-scale and finds the graphical 3D Space Diagonal (opposite floor-to-ceiling corner distance).',
+            fields: [
+              { id: 'roomL', label: 'Room Length L (m)', type: 'number', val: 4.8, min: 0.5, max: 50, step: 0.1 },
+              { id: 'roomW', label: 'Room Width W (m)', type: 'number', val: 4.2, min: 0.5, max: 50, step: 0.1 },
+              { id: 'roomH', label: 'Room Height H (m)', type: 'number', val: 3.6, min: 0.5, max: 50, step: 0.1 }
+            ]
+          }
+        };
+
+        function renderS3CustomInputs() {
+          const spec = S3_CUSTOM_SPECS[custS3TypeEl.value] || S3_CUSTOM_SPECS.tl_angles;
+          s3TypeHintEl.textContent = spec.hint;
+          s3DynamicInputs.innerHTML = '';
+          spec.fields.forEach((f) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'form-field';
+            const lbl = document.createElement('label');
+            lbl.textContent = f.label;
+            wrap.appendChild(lbl);
+            if (f.type === 'select') {
+              const sel = document.createElement('select');
+              sel.id = `s3f_${f.id}`;
+              f.opts.forEach(([v, txt]) => {
+                const o = document.createElement('option');
+                o.value = v;
+                o.textContent = txt;
+                if (v === f.val) o.selected = true;
+                sel.appendChild(o);
+              });
+              wrap.appendChild(sel);
+            } else {
+              const inp = document.createElement('input');
+              inp.type = 'number';
+              inp.id = `s3f_${f.id}`;
+              inp.value = String(f.val);
+              if (f.min !== undefined) inp.min = String(f.min);
+              if (f.max !== undefined) inp.max = String(f.max);
+              if (f.step !== undefined) inp.step = String(f.step);
+              wrap.appendChild(inp);
+            }
+            s3DynamicInputs.appendChild(wrap);
+          });
+        }
+
+        function syncCustomModalMode() {
+          const isS3 = custModeEl.value === 's3';
+          s3CustomFields.style.display = isS3 ? 'flex' : 'none';
+          solidCustomFields.style.display = isS3 ? 'none' : 'grid';
+          if (isS3) renderS3CustomInputs();
+        }
+
+        custModeEl.addEventListener('change', syncCustomModalMode);
+        custS3TypeEl.addEventListener('change', renderS3CustomInputs);
+
+        customBtn.addEventListener('click', () => {
+          custModeEl.value = activeSheet === 3 ? 's3' : (activeSheet === 7 ? 'dev' : 'sec');
+          syncCustomModalMode();
+          customModal.classList.add('open');
+        });
         customCancelBtn.addEventListener('click', () => customModal.classList.remove('open'));
         customApplyBtn.addEventListener('click', () => {
-          const mode = document.getElementById('custMode').value;
+          const mode = custModeEl.value;
+
+          if (mode === 's3') {
+            try {
+              const s3Type = custS3TypeEl.value;
+              const spec = S3_CUSTOM_SPECS[s3Type];
+              const cfg = {};
+              spec.fields.forEach((f) => {
+                const el = document.getElementById(`s3f_${f.id}`);
+                cfg[f.id] = el ? el.value : f.val;
+              });
+
+              let customS3Q = null;
+              if (s3Type === 'points') customS3Q = buildCustomS3Points(cfg);
+              else if (s3Type === 'tl_angles') customS3Q = buildCustomS3LineFromAngles(cfg);
+              else if (s3Type === 'midpoint') customS3Q = buildCustomS3Midpoint(cfg);
+              else if (s3Type === 'tl_fv_tv') customS3Q = buildCustomS3FromTLFVTV(cfg);
+              else if (s3Type === 'tl_ang_view') customS3Q = buildCustomS3FromTLAngleView(cfg);
+              else if (s3Type === 'views_app') customS3Q = buildCustomS3FromViewsApparent(cfg);
+              else customS3Q = buildCustomS3RoomDiagonal(cfg);
+
+              customModal.classList.remove('open');
+              loadQuestion(customS3Q);
+              showToast('Generated Custom Sheet 3 drawing!');
+            } catch (err) {
+              showToast(err.message || 'Invalid Sheet 3 parameters', 'err');
+            }
+            return;
+          }
+
           const solid = document.getElementById('custSolid').value;
           const base = Math.max(15, Math.min(80, Number(document.getElementById('custBase').value) || 35));
           const height = Math.max(30, Math.min(110, Number(document.getElementById('custHeight').value) || 65));
