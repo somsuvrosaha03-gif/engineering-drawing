@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
-  <title>GCETTS Engineering Drawing Studio — Sheet 3, Sheet 4, Sheet 5, Sheet 6 & Sheet 7</title>
+  <title>GCETTS Engineering Drawing Studio — By Somsuvro</title>
   <style>
     :root {
       --bg-app: #2b0d12;
@@ -65,37 +65,105 @@
       display: none;
     }
 
+    /* Refined Two-Tier Institutional Header */
     .topbar {
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #3f131a 0%, #320f15 100%);
+      border-bottom: 1px solid var(--border-panel);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .masthead-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 14px;
+      border-bottom: 1px solid rgba(122, 41, 51, 0.55);
+      flex-wrap: wrap;
+    }
+
+    .toolbar-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 7px 12px;
-      background: linear-gradient(90deg, #3b1218, #4d1820);
-      border-bottom: 1px solid var(--border-panel);
-      flex-shrink: 0;
+      padding: 6px 14px;
+      background: rgba(29, 8, 11, 0.42);
       flex-wrap: wrap;
-      z-index: 20;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: 0.2px;
-      color: var(--gold-highlight);
+      gap: 10px;
+      min-width: 0;
     }
 
-    .brand-badge {
-      background: linear-gradient(135deg, #e35252, #fc9e42);
-      color: #2b0d12;
-      font-size: 11px;
+    .brand-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #fcf9f2;
+      border: 1.5px solid var(--gold-highlight);
+      box-shadow: 0 2px 10px rgba(252, 158, 66, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 2px;
+    }
+
+    .brand-crest svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .brand-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
       font-weight: 800;
-      padding: 3px 7px;
-      border-radius: 5px;
-      letter-spacing: 0.5px;
+      font-size: 14px;
+      letter-spacing: 0.25px;
+      color: var(--text-main);
+    }
+
+    .brand-author {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--gold-highlight);
+      background: rgba(252, 158, 66, 0.14);
+      border: 1px solid rgba(255, 211, 139, 0.35);
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .brand-subtitle {
+      font-size: 10.8px;
+      font-weight: 500;
+      color: rgba(255, 211, 139, 0.82);
+      letter-spacing: 0.15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .nav-controls {
@@ -120,14 +188,27 @@
       padding: 5px 10px;
       border-radius: 5px;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11.8px;
       cursor: pointer;
       transition: all 0.15s ease;
+    }
+
+    .sheet-tab:hover {
+      color: #fff;
     }
 
     .sheet-tab.active {
       background: linear-gradient(135deg, #e35252, #fb7b52);
       color: #fff;
+      box-shadow: 0 2px 8px rgba(227, 82, 82, 0.35);
+    }
+
+    .q-select-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      min-width: 200px;
     }
 
     .q-select {
@@ -136,9 +217,10 @@
       border: 1px solid var(--border-panel);
       border-radius: 7px;
       padding: 5px 10px;
-      font-size: 12.5px;
+      font-size: 12.2px;
       font-weight: 600;
-      max-width: 340px;
+      width: 100%;
+      max-width: 390px;
       cursor: pointer;
       outline: none;
     }
@@ -189,6 +271,161 @@
 
     .btn-primary:hover {
       background: linear-gradient(135deg, #ec5f4a, #fb7b52);
+    }
+
+    .btn-accent-soft {
+      background: linear-gradient(135deg, rgba(252, 158, 66, 0.2), rgba(227, 82, 82, 0.22));
+      border-color: var(--accent);
+      color: var(--gold-highlight);
+    }
+
+    .btn-accent-soft:hover {
+      background: linear-gradient(135deg, rgba(252, 158, 66, 0.32), rgba(227, 82, 82, 0.34));
+      color: #fff;
+    }
+
+    /* Sheet Picker Launcher Modal */
+    .picker-card {
+      background: linear-gradient(165deg, #3e131a 0%, #2a0c11 100%);
+      border: 1px solid var(--border-panel);
+      border-radius: 14px;
+      width: 580px;
+      max-width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.72);
+    }
+
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(122, 41, 51, 0.75);
+    }
+
+    .picker-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .picker-crest {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #fcf9f2;
+      border: 2px solid var(--gold-highlight);
+      padding: 3px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(252, 158, 66, 0.25);
+    }
+
+    .picker-crest svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .picker-head h2 {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .picker-head p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .picker-sheet-btn {
+      text-align: left;
+      background: rgba(29, 8, 11, 0.65);
+      border: 1px solid var(--border-panel);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .picker-sheet-btn:hover {
+      border-color: var(--accent);
+      background: rgba(74, 23, 31, 0.85);
+      transform: translateY(-1px);
+    }
+
+    .picker-sheet-btn.current {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(227, 82, 82, 0.25), rgba(252, 158, 66, 0.18));
+    }
+
+    .picker-sheet-btn.span-full {
+      grid-column: 1 / -1;
+    }
+
+    .picker-sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .picker-sheet-num {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #2b0d12;
+      background: linear-gradient(135deg, #ffd38b, #fc9e42);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .picker-sheet-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .picker-sheet-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .picker-sheet-desc {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.72);
+      line-height: 1.35;
+    }
+
+    .picker-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(122, 41, 51, 0.55);
+      font-size: 11px;
+      color: rgba(255, 211, 139, 0.78);
     }
 
     .workspace {
@@ -588,12 +825,26 @@
     }
 
     @media (max-width: 900px) {
-      .topbar {
+      .masthead-row {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+
+      .toolbar-row {
         padding: 5px 8px;
         gap: 5px;
       }
 
-      .brand {
+      .brand-crest {
+        width: 30px;
+        height: 30px;
+      }
+
+      .brand-title {
+        font-size: 12.5px;
+      }
+
+      .brand-subtitle {
         display: none;
       }
 
@@ -610,12 +861,15 @@
       .sheet-tab {
         flex: 1;
         text-align: center;
-        padding: 4px 6px;
-        font-size: 11.5px;
+        padding: 4px 5px;
+        font-size: 11px;
+      }
+
+      .q-select-group {
+        width: 100%;
       }
 
       .q-select {
-        width: 100%;
         max-width: 100%;
         font-size: 12px;
         padding: 4px 8px;
@@ -631,6 +885,14 @@
       .btn {
         padding: 4px 8px;
         font-size: 11.5px;
+      }
+
+      .picker-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .picker-sheet-btn.span-full {
+        grid-column: auto;
       }
 
       .drawer {
@@ -663,37 +925,21 @@
     }
 
     @media (max-height: 520px) and (orientation: landscape) {
-      .topbar {
+      .masthead-row {
+        display: none;
+      }
+
+      .toolbar-row {
         padding: 4px 8px;
         gap: 6px;
         flex-wrap: nowrap;
       }
 
-      .brand {
-        display: none;
-      }
-
-      .nav-controls {
-        width: auto;
-        flex: 1;
-        min-width: 0;
-        flex-wrap: nowrap;
-      }
-
-      .sheet-tabs {
-        width: auto;
-        flex-shrink: 0;
-      }
-
-      .sheet-tab {
-        padding: 4px 7px;
-        font-size: 11px;
+      .q-select-group {
+        min-width: 140px;
       }
 
       .q-select {
-        flex: 1;
-        min-width: 120px;
-        max-width: none;
         padding: 4px 7px;
         font-size: 11.5px;
       }
@@ -720,34 +966,114 @@
   </style>
 </head>
 <body>
+  <!-- Reusable Official GCETTS Serampore (Est. 1908) Crest Emblem -->
+  <svg width="0" height="0" style="position:absolute; width:0; height:0; overflow:hidden;" aria-hidden="true">
+    <defs>
+      <symbol id="gcettsCrest" viewBox="0 0 120 120">
+        <!-- Outer Shield Contour -->
+        <path d="M27,36 C25,65 36,84 60,94 C84,84 95,65 93,36" fill="#fcf9f2" stroke="#1e1b18" stroke-width="2.4" stroke-linejoin="round" />
+        <!-- Inner Shield -->
+        <path d="M33,40 C32,63 41,79 60,88 C79,79 88,63 87,40 L60,46 Z" fill="#ffffff" stroke="#1e1b18" stroke-width="1.6" stroke-linejoin="round" />
+        <!-- Top Scroll Banner -->
+        <path d="M16,28 C12,22 20,14 27,20 L31,24 C47,16 73,16 89,24 L93,20 C100,14 108,22 104,28 L93,40 L87,35 C71,27 49,27 33,35 L27,40 Z" fill="#fcf9f2" stroke="#1e1b18" stroke-width="2" stroke-linejoin="round" />
+        <circle cx="22" cy="26" r="3.4" fill="none" stroke="#1e1b18" stroke-width="1.5" />
+        <circle cx="98" cy="26" r="3.4" fill="none" stroke="#1e1b18" stroke-width="1.5" />
+        <path id="gcettsTopArc" d="M30,27 Q60,18 90,27" fill="none" />
+        <text font-size="4.9" font-weight="800" fill="#1e1b18" letter-spacing="0.2">
+          <textPath href="#gcettsTopArc" startOffset="50%" text-anchor="middle">GOVT. COLLEGE OF ENGINEERING</textPath>
+        </text>
+        <path id="gcettsSubArc" d="M33,33 Q60,25 87,33" fill="none" />
+        <text font-size="4.6" font-weight="800" fill="#1e1b18" letter-spacing="0.25">
+          <textPath href="#gcettsSubArc" startOffset="50%" text-anchor="middle">TEXTILE TECHNOLOGY</textPath>
+        </text>
+        <!-- 1908 Ribbon -->
+        <ellipse cx="60" cy="39" rx="18" ry="4.5" fill="#fcf9f2" stroke="#1e1b18" stroke-width="1.3" />
+        <rect x="52" y="34.5" width="16" height="9" fill="#fcf9f2" />
+        <text x="60" y="41.2" text-anchor="middle" font-size="6.4" font-weight="800" fill="#1e1b18">1908</text>
+        <!-- Rising Sun & Rays -->
+        <line x1="34" y1="58" x2="86" y2="58" stroke="#1e1b18" stroke-width="1.5" />
+        <path d="M46,58 A14,10 0 0,1 74,58 Z" fill="#1e1b18" />
+        <g stroke="#1e1b18" stroke-width="1.2" stroke-linecap="round">
+          <line x1="60" y1="45" x2="60" y2="49" />
+          <line x1="51" y1="46" x2="54" y2="50" />
+          <line x1="69" y1="46" x2="66" y2="50" />
+          <line x1="42" y1="48" x2="48" y2="53" />
+          <line x1="78" y1="48" x2="72" y2="53" />
+          <line x1="36" y1="53" x2="45" y2="56" />
+          <line x1="84" y1="53" x2="75" y2="56" />
+        </g>
+        <!-- Three Stars -->
+        <g fill="#1e1b18">
+          <polygon points="46,60 47.4,63 50.6,63 48,65 49,68 46,66.2 43,68 44,65 41.4,63 44.6,63" />
+          <polygon points="60,60 61.4,63 64.6,63 62,65 63,68 60,66.2 57,68 58,65 55.4,63 58.6,63" />
+          <polygon points="74,60 75.4,63 78.6,63 76,65 77,68 74,66.2 71,68 72,65 69.4,63 72.6,63" />
+        </g>
+        <!-- Textile Loom Cross & Corner Diamonds -->
+        <g fill="#1e1b18">
+          <rect x="57.6" y="70" width="4.8" height="14" rx="0.5" />
+          <rect x="52" y="75" width="16" height="4" rx="0.5" />
+          <polygon points="54.8,71 57,73.2 54.8,75.4 52.6,73.2" />
+          <polygon points="65.2,71 67.4,73.2 65.2,75.4 63,73.2" />
+          <polygon points="54.8,78.6 57,80.8 54.8,83 52.6,80.8" />
+          <polygon points="65.2,78.6 67.4,80.8 65.2,83 63,80.8" />
+        </g>
+        <!-- Bottom Scroll Banner -->
+        <path d="M33,89 C27,91 27,104 33,106 C48,113 72,113 87,106 C93,104 93,91 87,89 L83,95 C69,102 51,102 37,95 Z" fill="#fcf9f2" stroke="#1e1b18" stroke-width="2" stroke-linejoin="round" />
+        <path d="M44,94 Q60,99 76,94 L76,100 Q60,104 44,100 Z" fill="#fcf9f2" stroke="#1e1b18" stroke-width="1.4" />
+        <text x="60" y="99.3" text-anchor="middle" font-size="5.1" font-weight="800" fill="#1e1b18" letter-spacing="0.25">SERAMPORE</text>
+        <path id="gcettsBotArc" d="M35,103 Q60,111 85,103" fill="none" />
+        <text font-size="4.9" font-weight="800" fill="#1e1b18" letter-spacing="0.2">
+          <textPath href="#gcettsBotArc" startOffset="50%" text-anchor="middle">GOVT. OF WEST BENGAL</textPath>
+        </text>
+      </symbol>
+    </defs>
+  </svg>
+
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-badge">GCETTS ED</span>
-        <span>Engineering Drawing Studio</span>
-      </div>
-
-      <div class="nav-controls">
-        <div class="sheet-tabs" id="sheetTabs">
-          <button class="sheet-tab" data-sheet="3">Sheet 3 · Points & Lines</button>
-          <button class="sheet-tab" data-sheet="4">Sheet 4 · Planes</button>
-          <button class="sheet-tab" data-sheet="5">Sheet 5 · Solids</button>
-          <button class="sheet-tab active" data-sheet="6">Sheet 6 · Sections</button>
-          <button class="sheet-tab" data-sheet="7">Sheet 7 · Developments</button>
+      <!-- Tier 1: Institutional Masthead & Sheet Switcher -->
+      <div class="masthead-row">
+        <div class="brand">
+          <div class="brand-crest" title="Govt. College of Engineering &amp; Textile Technology, Serampore">
+            <svg viewBox="0 0 120 120" aria-label="GCETTS Serampore Crest"><use href="#gcettsCrest" /></svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-line">
+              <span class="brand-title">Engineering Drawing Studio</span>
+              <span class="brand-author">By Somsuvro</span>
+            </div>
+            <span class="brand-subtitle">Govt. College of Engineering &amp; Textile Technology, Serampore · Est. 1908</span>
+          </div>
         </div>
 
-        <select id="questionSelect" class="q-select" aria-label="Select Question"></select>
+        <div class="nav-controls">
+          <div class="sheet-tabs" id="sheetTabs">
+            <button class="sheet-tab active" data-sheet="3">Sheet 3 · Points &amp; Lines</button>
+            <button class="sheet-tab" data-sheet="4">Sheet 4 · Planes</button>
+            <button class="sheet-tab" data-sheet="5">Sheet 5 · Solids</button>
+            <button class="sheet-tab" data-sheet="6">Sheet 6 · Sections</button>
+            <button class="sheet-tab" data-sheet="7">Sheet 7 · Developments</button>
+          </div>
+        </div>
       </div>
 
-      <div class="tool-group">
-        <button id="centerViewBtn" class="btn" title="Center & fit active drawing on screen">🎯 Center View</button>
-        <button id="rotateSheetBtn" class="btn" title="Rotate drawing sheet 90° for portrait/landscape mobile screens">🔄 Rotate 90°</button>
-        <button id="fullscreenBtn" class="btn" title="Toggle full screen view">⛶ Full Screen</button>
-        <button id="toggleDimsBtn" class="btn active" title="Show or hide dimension lines">📐 Hide Dims</button>
-        <button id="measureBtn" class="btn" title="Measure distance & angles on sheet">📏 Measure</button>
-        <button id="customBtn" class="btn" title="Create custom section problem">+ Custom</button>
-        <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ PNG</button>
-        <button id="drawerToggleBtn" class="btn active" title="Toggle step explanation & timeline">📋 Details</button>
+      <!-- Tier 2: Sheet Picker Button, Question Selector & Drafting Tools -->
+      <div class="toolbar-row">
+        <div class="q-select-group">
+          <button id="chooseSheetBtn" class="btn btn-accent-soft" title="Open sheet selector to choose which sheet to solve">📚 Choose Sheet</button>
+          <select id="questionSelect" class="q-select" aria-label="Select Question"></select>
+        </div>
+
+        <div class="tool-group">
+          <button id="centerViewBtn" class="btn" title="Center &amp; fit active drawing on screen">🎯 Center View</button>
+          <button id="rotateSheetBtn" class="btn" title="Rotate drawing sheet 90° for portrait/landscape mobile screens">🔄 Rotate 90°</button>
+          <button id="fullscreenBtn" class="btn" title="Toggle full screen view">⛶ Full Screen</button>
+          <button id="toggleDimsBtn" class="btn active" title="Show or hide dimension lines">📐 Hide Dims</button>
+          <button id="measureBtn" class="btn" title="Measure distance &amp; angles on sheet">📏 Measure</button>
+          <button id="customBtn" class="btn" title="Create custom drawing problem">+ Custom</button>
+          <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ PNG</button>
+          <button id="drawerToggleBtn" class="btn active" title="Toggle step explanation &amp; timeline">📋 Details</button>
+        </div>
       </div>
     </header>
 
@@ -828,6 +1154,76 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- Sheet Selector / Launcher Modal -->
+  <div class="modal-backdrop" id="sheetPickerModal" role="dialog" aria-modal="true" aria-labelledby="sheetPickerHeading">
+    <div class="picker-card">
+      <div class="picker-head">
+        <div class="picker-brand">
+          <div class="picker-crest">
+            <svg viewBox="0 0 120 120" aria-label="GCETTS Serampore Crest"><use href="#gcettsCrest" /></svg>
+          </div>
+          <div>
+            <h2 id="sheetPickerHeading">Choose the Sheet to Solve</h2>
+            <p>Govt. College of Engineering &amp; Textile Technology, Serampore · Studio by Somsuvro</p>
+          </div>
+        </div>
+        <button class="btn" id="sheetPickerCloseBtn" title="Close">✕</button>
+      </div>
+
+      <div class="picker-grid" id="sheetPickerGrid">
+        <button class="picker-sheet-btn" data-pick-sheet="3">
+          <div class="picker-sheet-top">
+            <span class="picker-sheet-num">Sheet 3</span>
+            <span class="picker-sheet-count">8 Questions + Custom</span>
+          </div>
+          <div class="picker-sheet-title">Projection of Points &amp; Straight Lines</div>
+          <div class="picker-sheet-desc">Quadrants, true lengths, inclinations (θ, φ), traces &amp; 3D room diagonals.</div>
+        </button>
+
+        <button class="picker-sheet-btn" data-pick-sheet="4">
+          <div class="picker-sheet-top">
+            <span class="picker-sheet-num">Sheet 4</span>
+            <span class="picker-sheet-count">11 Questions</span>
+          </div>
+          <div class="picker-sheet-title">Projection of Planes</div>
+          <div class="picker-sheet-desc">Polygons, set-squares, circles &amp; semi-circles via Bow Compass transfers.</div>
+        </button>
+
+        <button class="picker-sheet-btn" data-pick-sheet="5">
+          <div class="picker-sheet-top">
+            <span class="picker-sheet-num">Sheet 5</span>
+            <span class="picker-sheet-count">12 Questions</span>
+          </div>
+          <div class="picker-sheet-title">Projection of Solids</div>
+          <div class="picker-sheet-desc">Prisms, pyramids, cylinders &amp; cones with visible HB vs. discontinuous lines.</div>
+        </button>
+
+        <button class="picker-sheet-btn" data-pick-sheet="6">
+          <div class="picker-sheet-top">
+            <span class="picker-sheet-num">Sheet 6</span>
+            <span class="picker-sheet-count">8 Questions + Custom</span>
+          </div>
+          <div class="picker-sheet-title">Section of Solids &amp; True Shape</div>
+          <div class="picker-sheet-desc">Sectional views, 45° Mitre transfers, auxiliary X1Y1 &amp; true shapes.</div>
+        </button>
+
+        <button class="picker-sheet-btn span-full" data-pick-sheet="7">
+          <div class="picker-sheet-top">
+            <span class="picker-sheet-num">Sheet 7</span>
+            <span class="picker-sheet-count">10 Questions + Custom</span>
+          </div>
+          <div class="picker-sheet-title">Development of Lateral Surfaces</div>
+          <div class="picker-sheet-desc">Parallel-line stretch-outs, radial-line pyramid &amp; cone sectors, and pierced cutouts.</div>
+        </button>
+      </div>
+
+      <div class="picker-foot">
+        <span>All constructions in 1st Angle Projection (dimensions in mm)</span>
+        <span style="font-weight:700; color:var(--gold-highlight);">Curated by Somsuvro</span>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="customModal">
     <div class="modal-card">
@@ -2190,8 +2586,8 @@
           }
 
           if (w > 460 && !isLandscapeShort) {
-            const tbW = 240;
-            const tbH = 38;
+            const tbW = 248;
+            const tbH = 42;
             const tbx = w - tbW - 12;
             const tby = h - tbH - 12;
             ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
@@ -2201,10 +2597,10 @@
             ctx.strokeRect(tbx, tby, tbW, tbH);
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
-            ctx.fillText(`GCETTS · ${this.questionMeta.code} (${this.questionMeta.badge || '1ST ANGLE'})`, tbx + 8, tby + 15);
+            ctx.fillText(`GCETTS SERAMPORE · ${this.questionMeta.code}`, tbx + 8, tby + 16);
             ctx.fillStyle = '#475569';
             ctx.font = '600 9.5px "Segoe UI", sans-serif';
-            ctx.fillText('ALL DIMENSIONS IN MM · 1ST ANGLE PROJECTION', tbx + 8, tby + 30);
+            ctx.fillText('DRAWN BY: SOMSUVRO · 1ST ANGLE (MM)', tbx + 8, tby + 32);
 
             // On-sheet Line Visibility Legend for Sheet 5 Final Image (Dark Solid vs Discontinuous Dashed)
             if (String(this.questionMeta.code || '').startsWith('S5-') && this.stepIdx === this.steps.length - 1) {
@@ -10396,10 +10792,14 @@
         const customModal = document.getElementById('customModal');
         const customCancelBtn = document.getElementById('customCancelBtn');
         const customApplyBtn = document.getElementById('customApplyBtn');
+        const chooseSheetBtn = document.getElementById('chooseSheetBtn');
+        const sheetPickerModal = document.getElementById('sheetPickerModal');
+        const sheetPickerCloseBtn = document.getElementById('sheetPickerCloseBtn');
+        const sheetPickerGrid = document.getElementById('sheetPickerGrid');
 
         const engine = new DraftingEngine(canvas);
-        let activeSheet = 6;
-        let activeQuestion = CATALOG.find((q) => q.sheet === 6) || CATALOG[0];
+        let activeSheet = 3;
+        let activeQuestion = CATALOG.find((q) => q.sheet === 3) || CATALOG[0];
         let measureMode = false;
 
         // Auto-collapse drawer on mobile screens so drawing canvas gets full space
@@ -11001,6 +11401,10 @@
         });
 
         window.addEventListener('keydown', (e) => {
+          if (e.code === 'Escape' && sheetPickerModal.classList.contains('open')) {
+            sheetPickerModal.classList.remove('open');
+            return;
+          }
           if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
           if (e.code === 'Space') {
             e.preventDefault();
@@ -11016,6 +11420,33 @@
             engine.setGlobalProgress(Math.max(0, engine.getGlobalProgress() - 0.025));
             syncUI();
           }
+        });
+
+        function openSheetPicker() {
+          sheetPickerGrid.querySelectorAll('.picker-sheet-btn').forEach((btn) => {
+            btn.classList.toggle('current', Number(btn.dataset.pickSheet) === activeSheet);
+          });
+          sheetPickerModal.classList.add('open');
+        }
+
+        function closeSheetPicker() {
+          sheetPickerModal.classList.remove('open');
+        }
+
+        chooseSheetBtn.addEventListener('click', openSheetPicker);
+        sheetPickerCloseBtn.addEventListener('click', closeSheetPicker);
+        sheetPickerModal.addEventListener('click', (e) => {
+          if (e.target === sheetPickerModal) closeSheetPicker();
+        });
+
+        sheetPickerGrid.querySelectorAll('.picker-sheet-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sh = Number(btn.dataset.pickSheet);
+            const firstQ = CATALOG.find((q) => q.sheet === sh) || CATALOG[0];
+            closeSheetPicker();
+            loadQuestion(firstQ);
+            showToast(`Opened Sheet ${sh} · ${firstQ.code}`);
+          });
         });
 
         const refit = () => engine.fitToScreen();
