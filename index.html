@@ -5347,16 +5347,10 @@
         const a1FV = { x: cx - R, y: 0 };  // Projected a1' on XY
         const apexFV = { x: cx, y: h };    // Apex o'
 
-        // Cut plane intersections at y = cutH (20 mm)
-        const cutTL = { x: cx - tCut * R, y: cutH }; // 1₁' on true-length edge o'a1'
-        const cutLeftFV = { x: cx - tCut * half, y: cutH }; // 1'(4')
-        const cutRightFV = { x: cx + tCut * half, y: cutH }; // 2'(3')
-        const tvCut = [
-          { lbl: '1', x: cx - tCut * half, y: cy - tCut * half },
-          { lbl: '2', x: cx + tCut * half, y: cy - tCut * half },
-          { lbl: '3', x: cx + tCut * half, y: cy + tCut * half },
-          { lbl: '4', x: cx - tCut * half, y: cy + tCut * half }
-        ];
+        // Cut plane intersections at y = cutH (20 mm) on FV triangle slant edges & purple true-length edge o'a1'
+        const cutLeftFV = { x: cx - tCut * half, y: cutH };  // 1'(4') on o'-a'(d')
+        const cutRightFV = { x: cx + tCut * half, y: cutH }; // 2'(3') on o'-b'(c')
+        const cutTL = { x: cx - tCut * R, y: cutH };         // 1₁'(2₁'–4₁') projected horizontally onto true-length edge o'a1'
 
         // Radial Sector Development O-A-B-C-D-A on the right (cleanly above XY)
         const oxDev = 36, oyDev = 52;
@@ -5426,19 +5420,34 @@
           },
           {
             phase: 'Step 3',
-            title: 'Draw Horizontal Cutting Plane V.T. (20 mm High) & Mark True Cut Point 1₁\'',
-            just: 'Draw the horizontal cutting plane V.T. parallel to XY at 20 mm height. It cuts slant edges at 1\'(4\'), 2\'(3\') and intersects the true-length slant edge o\'-a1\' directly at 1₁\' (giving the exact true cut distance o\'-1₁\'). Darken the retained frustum in FV and project 1-2-3-4 to TV.',
+            title: 'Draw Cutting Plane V.T. (20 mm) & Trace Triangle Cut Points to Purple TL Line',
+            just: 'Draw horizontal cutting plane V.T. at 20 mm height to locate cut points 1\'(4\') on o\'–a\'(d\') and 2\'(3\') on o\'–b\'(c\'). Trace both triangle cut points horizontally left onto the purple true-length slant edge o\'–a1\' to locate the true cut point 1₁\' (distance o\'–1₁\').',
             ops: [
               { type: 'dim', x1: cx + half, y1: 0, x2: cx + half, y2: cutH, offset: 17, label: '20', measLabel: 'Given: Cut Height = 20 mm', dur: 0.35 },
-              { type: 'line', x1: a1FV.x - 6, y1: cutH, x2: cx + half + 10, y2: cutH, style: 'cut', label: 'V.T.', dur: 0.5 },
-              { type: 'point', x: cutTL.x, y: cutTL.y, label: "1₁'", color: '#dc2626', dx: -16, dy: 4, dur: 0.2 },
-              { type: 'point', x: cutLeftFV.x, y: cutLeftFV.y, label: "1'(4')", color: '#dc2626', dx: -18, dy: 8, dur: 0.2 },
-              { type: 'point', x: cutRightFV.x, y: cutRightFV.y, label: "2'(3')", color: '#dc2626', dx: 4, dy: 5, dur: 0.2 },
-              { type: 'polyline', pts: [{ x: cx - half, y: 0 }, { x: cx + half, y: 0 }, cutRightFV, cutLeftFV], closed: true, style: 'hb', dur: 0.45 },
-              { type: 'line', x1: cutLeftFV.x, y1: cutH, x2: cutLeftFV.x, y2: tvCut[0].y, style: 'proj', dur: 0.25 },
-              { type: 'line', x1: cutRightFV.x, y1: cutH, x2: cutRightFV.x, y2: tvCut[1].y, style: 'proj', dur: 0.25 },
-              { type: 'polyline', pts: tvCut, closed: true, style: 'hb', dur: 0.4 },
-              ...tvCut.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: i === 0 || i === 3 ? -9 : 4, dy: i < 2 ? -8 : 4, r: 2.1, dur: 0.14 }))
+              { type: 'line', x1: a1FV.x - 6, y1: cutH, x2: cx + half + 10, y2: cutH, style: 'cut', label: 'V.T.', dur: 0.45 },
+              { type: 'point', x: cutRightFV.x, y: cutRightFV.y, label: "2'(3')", color: '#dc2626', dx: 4, dy: 5, dur: 0.22 },
+              { type: 'point', x: cutLeftFV.x, y: cutLeftFV.y, label: "1'(4')", color: '#dc2626', dx: -10, dy: 8, dur: 0.22 },
+              {
+                type: 'locusStop',
+                transientStop: true,
+                x1: cutRightFV.x, y1: cutRightFV.y,
+                x2: cutTL.x, y2: cutTL.y,
+                tx: cutTL.x, ty: cutTL.y,
+                guideX1: apexFV.x, guideY1: apexFV.y,
+                guideX2: a1FV.x, guideY2: a1FV.y,
+                dur: 0.5
+              },
+              {
+                type: 'locusStop',
+                transientStop: true,
+                x1: cutLeftFV.x, y1: cutLeftFV.y,
+                x2: cutTL.x, y2: cutTL.y,
+                tx: cutTL.x, ty: cutTL.y,
+                guideX1: apexFV.x, guideY1: apexFV.y,
+                guideX2: a1FV.x, guideY2: a1FV.y,
+                dur: 0.45
+              },
+              { type: 'point', x: cutTL.x, y: cutTL.y, label: "1₁'(2₁'–4₁')", color: '#dc2626', dx: -36, dy: 5, dur: 0.24 }
             ]
           },
           {
@@ -5470,13 +5479,23 @@
           },
           {
             phase: 'Step 5',
-            title: 'Transfer True Cut Length (o\'–1₁\') via Bow Compass onto O–A, O–B, O–C, O–D, O–A',
-            just: 'Open the Bow Compass to the true cut length o\'-1₁\' on the true-length slant edge, plant the needle at O, and swing an arc across all five radial edges to locate cut points 1, 2, 3, 4, 1.',
+            title: 'Measure True Distance o\'–1₁\' from o\' & Mark 1, 2, 3, 4, 1 on O–A, O–B, O–C, O–D, O–A',
+            just: 'Take the true cut distance from o\' to 1₁\' on the purple true-length slant edge with the Bow Compass, plant the needle at apex O, and mark cut points 1, 2, 3, 4, 1 along radial edges O–A, O–B, O–C, O–D, O–A.',
             ops: [
-              { type: 'compassTransfer', srcX1: apexFV.x, srcY1: apexFV.y, srcX2: cutTL.x, srcY2: cutTL.y, dstX1: oxDev, dstY1: oyDev, dstX2: sector[0].cutX, dstY2: sector[0].cutY, dur: 0.55 },
-              { type: 'arc', cx: oxDev, cy: oyDev, r: Lcut, startDeg, endDeg, style: 'locus', compass: true, dur: 0.55 },
               ...sector.map((s) => ({
-                type: 'point', x: s.cutX, y: s.cutY, label: s.cutLbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.18
+                type: 'locusStop',
+                transientStop: true,
+                x1: oxDev, y1: oyDev,
+                x2: s.cutX, y2: s.cutY,
+                tx: s.cutX, ty: s.cutY,
+                guideX1: oxDev, guideY1: oyDev,
+                guideX2: s.rimX, guideY2: s.rimY,
+                compass: { sx1: apexFV.x, sy1: apexFV.y, sx2: cutTL.x, sy2: cutTL.y, bx: oxDev, by: oyDev },
+                dur: 0.55
+              })),
+              { type: 'arc', cx: oxDev, cy: oyDev, r: Lcut, startDeg, endDeg, style: 'locus', dur: 0.4 },
+              ...sector.map((s) => ({
+                type: 'point', x: s.cutX, y: s.cutY, label: s.cutLbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.16
               }))
             ]
           },
