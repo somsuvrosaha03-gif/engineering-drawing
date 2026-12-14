@@ -6567,86 +6567,198 @@
          SHEET 7 BUILDERS (S7-Q1 through S7-Q10 — 6-Step Standard + 8 Equal Parts)
          ============================================================================ */
 
-      function buildS7PrismDev({ n, side, h, rotDeg, cutAng, cutH, labels }) {
+      function buildS7PrismDev({ n, side, h, rotDeg, cutAng, cutH, labels, botLabels }) {
         const cx = -72, cy = -36;
-        const base = regularPolygon(cx, cy, side, n, rotDeg);
-        const minX = Math.min(...base.map(p => p.x));
-        const maxX = Math.max(...base.map(p => p.x));
+        const rawBase = regularPolygon(cx, cy, side, n, rotDeg);
+        const R = side / (2 * Math.sin(Math.PI / n));
+        const defaultTop = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n);
+        const defaultBot = ['p', 'q', 'r', 's', 't', 'u'].slice(0, n);
+        const topLbls = Array.isArray(labels) && labels.length >= n ? labels : defaultTop;
+        const botLbls = Array.isArray(botLabels) && botLabels.length >= n ? botLabels : defaultBot;
+
+        // Reorder polygon vertices starting from the leftmost seam corner (ties broken by upper-left first)
+        // so both Top View and Development unfold strictly alphabetically: a(p) -> b(q) -> c(r) -> ...
+        let startIdx = 0;
+        rawBase.forEach((p, i) => {
+          if (
+            p.x < rawBase[startIdx].x - 1e-4 ||
+            (Math.abs(p.x - rawBase[startIdx].x) <= 1e-4 && p.y > rawBase[startIdx].y)
+          ) {
+            startIdx = i;
+          }
+        });
+
+        const base = [];
+        for (let k = 0; k < n; k++) {
+          const pt = rawBase[(startIdx + k) % n];
+          base.push({
+            x: pt.x,
+            y: pt.y,
+            topLbl: topLbls[k],
+            botLbl: botLbls[k]
+          });
+        }
+
+        const minX = Math.min(...base.map((p) => p.x));
+        const maxX = Math.max(...base.map((p) => p.x));
         const xDev0 = -15;
         const stepW = side;
         const tanA = Math.tan(cutAng * DEG);
 
-        let startIdx = 0;
-        base.forEach((p, i) => { if (p.x < base[startIdx].x) startIdx = i; });
+        // Strictly alphabetical seam-to-seam development sequence: A–B–C–D–E–[F–]A and P–Q–R–S–T–[U–]P
         const ordered = [];
         for (let k = 0; k <= n; k++) {
-          const idx = (startIdx + k) % n;
+          const idx = k % n;
+          const v = base[idx];
           ordered.push({
-            ...base[idx],
-            lbl: labels[idx],
+            ...v,
+            lbl: v.topLbl,
+            bLbl: v.botLbl,
+            cutNum: idx + 1,
             devX: xDev0 + k * stepW,
-            cutY: cutH + (base[idx].x - cx) * tanA
+            cutY: cutH + (v.x - cx) * tanA
           });
         }
+
+        // Group coincident vertical edges in Front View (front-facing vertex first, rear vertex in parentheses)
+        const fvCols = [];
+        base.forEach((v, idx) => {
+          let col = fvCols.find((c) => Math.abs(c.x - v.x) < 0.5);
+          if (!col) {
+            col = { x: v.x, cutY: cutH + (v.x - cx) * tanA, items: [] };
+            fvCols.push(col);
+          }
+          col.items.push({ ...v, cutNum: idx + 1 });
+        });
+        fvCols.sort((a, b) => a.x - b.x);
+        fvCols.forEach((col) => {
+          // Lower y in Top View is nearer the observer in 1st-angle projection
+          col.items.sort((a, b) => a.y - b.y);
+          const f = col.items[0];
+          const r = col.items[1];
+          col.topText = r ? `${f.topLbl}'(${r.topLbl}')` : `${f.topLbl}'`;
+          col.botText = r ? `${f.botLbl}'(${r.botLbl}')` : `${f.botLbl}'`;
+          col.cutText = r ? `${f.cutNum}'(${r.cutNum}')` : `${f.cutNum}'`;
+        });
 
         const devPoly = [
           { x: xDev0, y: 0 },
           { x: xDev0 + n * stepW, y: 0 },
-          ...ordered.slice().reverse().map(o => ({ x: o.devX, y: o.cutY }))
+          ...ordered.slice().reverse().map((o) => ({ x: o.devX, y: o.cutY }))
         ];
+
+        const topSeqCap = ordered.map((o) => o.lbl.toUpperCase()).join('–');
+        const botSeqCap = ordered.map((o) => o.bLbl.toUpperCase()).join('–');
+        const tvPairList = base.map((v) => `${v.topLbl}(${v.botLbl})`).join(', ');
+
+        const tvOutOff = (p) => {
+          const ux = (p.x - cx) / (R || 1);
+          const uy = (p.y - cy) / (R || 1);
+          return {
+            dx: Math.round(ux * 9) + (ux < -0.25 ? -18 : 3),
+            dy: Math.round(uy * 9)
+          };
+        };
 
         return [
           {
             phase: 'Step 1',
-            title: 'Draw XY & True-Shape Base View',
-            just: `Draw reference line XY and construct the ${n}-sided regular polygon base (${side} mm side) below XY.`,
+            title: `Draw XY & Dual-Named Top View Base (${tvPairList})`,
+            just: `Draw reference line XY and construct the ${n}-sided regular polygon (${side} mm side) below XY. Because the Top View represents BOTH the top face (${topLbls.join('–')}) and the bottom resting face (${botLbls.join('–')}), label each corner alphabetically with both faces: ${tvPairList}.`,
             ops: [
               { type: 'line', x1: -115, y1: 0, x2: 145, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
-              { type: 'text', x: -118, y: 2, text: 'X', bold: true, align: 'right', dur: 0.15 },
+              { type: 'text', x: -122, y: 2, text: 'X', bold: true, dur: 0.15 },
               { type: 'polyline', pts: base, closed: true, style: 'hb', dur: 0.55 },
-              ...base.map((p, i) => ({ type: 'point', x: p.x, y: p.y, label: labels[i], dx: 3, dy: 7, dur: 0.18 })),
-              { type: 'dim', x1: base[0].x, y1: base[0].y, x2: base[1].x, y2: base[1].y, offset: -7, text: `${side}`, measLabel: `Given: Base Side = ${side} mm`, dur: 0.35 }
+              ...base.map((p) => {
+                const o = tvOutOff(p);
+                return {
+                  type: 'point',
+                  x: p.x, y: p.y,
+                  label: `${p.topLbl}(${p.botLbl})`,
+                  color: '#0284c7',
+                  dx: o.dx, dy: o.dy,
+                  dur: 0.18
+                };
+              }),
+              { type: 'dim', x1: base[0].x, y1: base[0].y, x2: base[1].x, y2: base[1].y, offset: 8, text: `${side}`, measLabel: `Given: Base Side = ${side} mm`, dur: 0.35 }
             ]
           },
           {
             phase: 'Step 2',
-            title: 'Project Uncut Elevation View (Front View)',
-            just: `Project vertical edges upward from the base corners to XY and extend to height ${h} mm to generate the Elevation View.`,
+            title: 'Project Uncut Elevation View with Top & Bottom Face Labels',
+            just: `Project vertical edges upward from the base corners to XY (bottom face ${botLbls.map((l) => `${l}'`).join('–')}) and extend to height ${h} mm (top face ${topLbls.map((l) => `${l}'`).join('–')}) to complete the Front View.`,
             ops: [
               ...base.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: h, style: 'proj', dur: 0.28 })),
               { type: 'polyline', pts: [
                 { x: minX, y: 0 }, { x: maxX, y: 0 }, { x: maxX, y: h }, { x: minX, y: h }
               ], closed: true, style: 'proj', dur: 0.45 },
               ...base.map((p) => ({ type: 'line', x1: p.x, y1: 0, x2: p.x, y2: h, style: 'proj', dur: 0.25 })),
-              { type: 'dim', x1: maxX, y1: 0, x2: maxX, y2: h, offset: 6, text: `${h}`, measLabel: `Given: Axis Height = ${h} mm`, dur: 0.35 }
+              ...fvCols.map((col, idx) => ({
+                type: 'point',
+                x: col.x, y: h,
+                label: col.topText,
+                color: '#0f172a',
+                dx: idx === 0 ? -16 : -8,
+                dy: idx % 2 === 0 ? 6 : 14,
+                r: 2.0,
+                dur: 0.14
+              })),
+              ...fvCols.map((col, idx) => ({
+                type: 'point',
+                x: col.x, y: 0,
+                label: col.botText,
+                color: '#0f172a',
+                dx: idx === 0 ? -16 : -8,
+                dy: idx % 2 === 0 ? -10 : -18,
+                r: 2.0,
+                dur: 0.14
+              })),
+              { type: 'dim', x1: maxX, y1: 0, x2: maxX, y2: h, offset: 8, text: `${h}`, measLabel: `Given: Axis Height = ${h} mm`, dur: 0.35 }
             ]
           },
           {
             phase: 'Step 3',
-            title: `Lay Out Uncut Development Area (${n} × ${side} = ${n * side} mm)`,
-            just: `Draw the stretch-out rectangle of width ${n * side} mm and height ${h} mm beside the Front View, divided into ${n} equal vertical strips with fold lines.`,
+            title: `Lay Out Stretch-Out (${n} × ${side} = ${n * side} mm): Top ${topSeqCap} & Bottom ${botSeqCap}`,
+            just: `Draw the stretch-out rectangle of width ${n * side} mm and height ${h} mm divided into ${n} equal panels. Label the vertical fold lines in strict alphabetical order using CAPITAL letters on BOTH faces: top face ${topSeqCap} and bottom face ${botSeqCap}.`,
             ops: [
               { type: 'polyline', pts: [
                 { x: xDev0, y: 0 }, { x: xDev0 + n * stepW, y: 0 },
                 { x: xDev0 + n * stepW, y: h }, { x: xDev0, y: h }
               ], closed: true, style: 'proj', dur: 0.5 },
               ...ordered.map((o) => ({ type: 'line', x1: o.devX, y1: 0, x2: o.devX, y2: h, style: 'proj', dur: 0.22 })),
-              ...ordered.map((o) => ({ type: 'text', x: o.devX - 2, y: -9, text: o.lbl.toUpperCase(), bold: true, size: 10.5, dur: 0.15 }))
+              ...ordered.map((o) => ({
+                type: 'point',
+                x: o.devX, y: h,
+                label: o.lbl.toUpperCase(),
+                color: '#0f172a',
+                dx: -3, dy: 6,
+                r: 2.0,
+                dur: 0.14
+              })),
+              ...ordered.map((o) => ({
+                type: 'point',
+                x: o.devX, y: 0,
+                label: o.bLbl.toUpperCase(),
+                color: '#0284c7',
+                dx: -3, dy: -10,
+                r: 2.0,
+                dur: 0.14
+              }))
             ]
           },
           {
             phase: 'Step 4',
             title: `Cut Solid with V.T. at ${cutAng}° & Darken Retained Prism`,
-            just: `Draw cutting plane V.T. inclined at ${cutAng}° to HP across the Front View, mark section points on vertical edges, and darken the retained lower solid.`,
+            just: `Draw cutting plane V.T. inclined at ${cutAng}° to HP across the Front View, mark section points (${fvCols.map((c) => c.cutText).join(', ')}) on vertical edges, and darken the retained lower solid.`,
             ops: [
               { type: 'protractor', cx, cy: cutH, r: 14, baseDeg: 0, targetDeg: cutAng, label: `${cutAng}°`, measLabel: `Given Angle: ${cutAng}° to HP`, dur: 0.45 },
               { type: 'line', x1: minX - 6, y1: cutH + (minX - 6 - cx) * tanA, x2: maxX + 6, y2: cutH + (maxX + 6 - cx) * tanA, style: 'cut', label: 'V.T.', dur: 0.5 },
-              ...ordered.slice(0, n).map((o, idx) => ({
+              ...fvCols.map((col) => ({
                 type: 'point',
-                x: o.x, y: o.cutY,
-                label: `${idx + 1}'`,
+                x: col.x, y: col.cutY,
+                label: col.cutText,
                 color: '#dc2626',
-                dx: 2, dy: -4,
+                dx: 3, dy: 5,
                 dur: 0.2
               })),
               { type: 'polyline', pts: [
@@ -6658,8 +6770,8 @@
           },
           {
             phase: 'Step 5',
-            title: 'Project Cut Lines Horizontally',
-            just: 'Project horizontal cut lines from each Front View section point across to its matching vertical fold line in the development.',
+            title: 'Project Cut Lines Horizontally onto Corresponding Fold Lines',
+            just: `Project horizontal cut lines from each Front View section point across to its matching vertical fold line (${ordered.map((o) => `${o.lbl.toUpperCase()}–${o.bLbl.toUpperCase()}`).join(', ')}) in the development.`,
             ops: [
               ...ordered.map((o) => ({
                 type: 'locusStop',
@@ -6676,14 +6788,14 @@
           {
             phase: 'Step 6',
             title: 'Plot Cut Points & Darken Final Lateral Development',
-            just: 'Connect all plotted section points sequentially with straight lines and darken the complete lateral surface development in thick HB.',
+            just: `Connect all plotted section points (${ordered.map((o) => o.cutNum).join('–')}) sequentially with straight lines and darken the complete lateral surface development (${botSeqCap} base) in thick HB.`,
             ops: [
-              ...ordered.map((o, idx) => ({
+              ...ordered.map((o) => ({
                 type: 'point',
                 x: o.devX, y: o.cutY,
-                label: `${(idx % n) + 1}`,
-                color: '#0f172a',
-                dx: 2, dy: -5,
+                label: `${o.cutNum}`,
+                color: '#e11d48',
+                dx: 3, dy: 6,
                 dur: 0.16
               })),
               { type: 'polyline', pts: devPoly, closed: true, style: 'hb', dur: 0.65 },
@@ -7771,8 +7883,17 @@
           badge: '5-PANEL STRETCH-OUT',
           title: 'Q1 · Development of Pentagonal Prism (25 × 60 mm, Cut at 45°)',
           question: 'A pentagonal prism, base 25 mm side and axis 60 mm long, is resting on its base on the HP with a vertical edge perpendicular to the VP. It is cut by a section plane perpendicular to the VP, inclined at 45° to the HP and bisecting the axis. Draw the development of the lateral surface of the lower portion.',
-          trueShape: '5-Panel Stretch-Out (125 mm)',
-          steps: buildS7PrismDev({ n: 5, side: 25, h: 60, rotDeg: 144, cutAng: 45, cutH: 30, labels: ['a', 'b', 'c', 'd', 'e'] })
+          trueShape: '5-Panel Stretch-Out (125 mm) · Top: A–B–C–D–E–A, Bottom: P–Q–R–S–T–P',
+          steps: buildS7PrismDev({ n: 5, side: 25, h: 60, rotDeg: 144, cutAng: 45, cutH: 30, labels: ['a', 'b', 'c', 'd', 'e'], botLabels: ['p', 'q', 'r', 's', 't'] })
+        },
+        {
+          code: 'S7-Q2',
+          sheet: 7,
+          badge: '6-PANEL STRETCH-OUT',
+          title: 'Q2 · Development of Hexagonal Prism (25 × 60 mm, Cut at 30°)',
+          question: 'A hexagonal prism, base 25 mm side and axis 60 mm long, is resting on its base on the HP with two vertical faces parallel to the VP. It is cut by a section plane perpendicular to the VP, inclined at 30° to the HP and passing through a point on the axis 40 mm above the base. Draw the development of its lateral surface.',
+          trueShape: '6-Panel Stretch-Out (150 mm) · Top: A–B–C–D–E–F–A, Bottom: P–Q–R–S–T–U–P',
+          steps: buildS7PrismDev({ n: 6, side: 25, h: 60, rotDeg: 180, cutAng: 30, cutH: 40, labels: ['a', 'b', 'c', 'd', 'e', 'f'], botLabels: ['p', 'q', 'r', 's', 't', 'u'] })
         },
         {
           code: 'S7-Q2',
