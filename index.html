@@ -494,6 +494,66 @@
       transform: scale(0.95);
     }
 
+    /* Always-Visible Mobile Question Bar (Normal Mode & Full Screen, Portrait & Landscape) */
+    .mobile-q-bar {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #fcf9f2;
+      color: #0f172a;
+      border-bottom: 1.5px solid #cbd5e1;
+      flex-shrink: 0;
+      z-index: 19;
+      cursor: pointer;
+    }
+
+    .mobile-q-content {
+      flex: 1;
+      min-width: 0;
+      font-size: 11.5px;
+      line-height: 1.38;
+      font-weight: 600;
+      color: #0f172a;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .mobile-q-bar.expanded .mobile-q-content {
+      display: block;
+      -webkit-line-clamp: unset;
+      max-height: 30vh;
+      overflow-y: auto;
+    }
+
+    .mobile-q-code {
+      display: inline-block;
+      background: #3b1218;
+      color: #ffd38b;
+      font-weight: 800;
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: baseline;
+    }
+
+    .mobile-q-toggle {
+      background: #3b1218;
+      color: #ffd38b;
+      border: 1px solid #7a2933;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
     .measure-hud {
       position: absolute;
       top: 74px;
@@ -922,11 +982,34 @@
         padding: 5px 9px;
         font-size: 11px;
       }
+
+      .mobile-q-bar {
+        display: flex;
+      }
+
+      .measure-hud {
+        top: 10px;
+      }
+    }
+
+    @media (max-height: 560px) {
+      .mobile-q-bar {
+        display: flex;
+      }
     }
 
     @media (max-height: 520px) and (orientation: landscape) {
       .masthead-row {
         display: none;
+      }
+
+      .mobile-q-bar {
+        padding: 4px 10px;
+      }
+
+      .mobile-q-content {
+        font-size: 11px;
+        -webkit-line-clamp: 2;
       }
 
       .toolbar-row {
@@ -1076,6 +1159,13 @@
         </div>
       </div>
     </header>
+
+    <div class="mobile-q-bar" id="mobileQuestionBar" title="Tap to expand or collapse full question">
+      <div class="mobile-q-content">
+        <span class="mobile-q-code" id="mobileQuestionCode">S3-Q1</span><span id="mobileQuestionText"></span>
+      </div>
+      <button type="button" class="mobile-q-toggle" id="mobileQToggleBtn" aria-label="Expand or collapse question">More ▾</button>
+    </div>
 
     <main class="workspace">
       <div class="canvas-wrap" id="canvasWrap">
@@ -1620,11 +1710,17 @@
           return { w, h };
         }
 
+        _isMobileQBarVisible() {
+          const el = document.getElementById('mobileQuestionBar');
+          if (!el) return false;
+          return window.getComputedStyle(el).display !== 'none' && el.offsetHeight > 0;
+        }
+
         fitToScreen() {
           const { w, h } = this._getCanvasSize();
-          const isLandscapeShort = h <= 520 && w > h;
+          const htmlQBar = this._isMobileQBarVisible();
           const isMobile = w <= 900;
-          const topHeaderReserve = isLandscapeShort ? 36 : (this._headerHeight || (isMobile ? 64 : 76));
+          const topHeaderReserve = htmlQBar ? 6 : (this._headerHeight || (isMobile ? 64 : 76));
           const rotated = (this.sheetQuarterTurns % 2) === 1;
           const rawW = Math.max(40, this.bounds.maxX - this.bounds.minX);
           const rawH = Math.max(40, this.bounds.maxY - this.bounds.minY);
@@ -2557,8 +2653,9 @@
 
           const isLandscapeShort = h <= 520 && w > h;
           const isMobile = w <= 900;
+          const htmlQBar = this._isMobileQBarVisible();
           let curHeaderH = 0;
-          if (!isLandscapeShort) {
+          if (!htmlQBar) {
             const fontSize = isMobile ? 11 : 12.5;
             const lineH = isMobile ? 14 : 16;
             ctx.font = `bold ${fontSize}px "Segoe UI", sans-serif`;
@@ -2582,7 +2679,10 @@
               ctx.fillText(ln, 18, 12 + lineH + idx * lineH);
             });
           } else {
-            this._headerHeight = 0;
+            if (this._headerHeight !== 0) {
+              this._headerHeight = 0;
+              this.fitToScreen();
+            }
           }
 
           if (w > 460 && !isLandscapeShort) {
@@ -10917,6 +11017,10 @@
         const sheetPickerModal = document.getElementById('sheetPickerModal');
         const sheetPickerCloseBtn = document.getElementById('sheetPickerCloseBtn');
         const sheetPickerGrid = document.getElementById('sheetPickerGrid');
+        const mobileQuestionBar = document.getElementById('mobileQuestionBar');
+        const mobileQuestionCode = document.getElementById('mobileQuestionCode');
+        const mobileQuestionText = document.getElementById('mobileQuestionText');
+        const mobileQToggleBtn = document.getElementById('mobileQToggleBtn');
 
         const engine = new DraftingEngine(canvas);
         let activeSheet = 3;
@@ -10966,6 +11070,8 @@
           document.getElementById('drawerStepTitle').textContent = `${cur.phase}: ${cur.title}`;
           document.getElementById('drawerStepJust').textContent = cur.just;
           document.getElementById('drawerTrueShape').textContent = activeQuestion.trueShape;
+          if (mobileQuestionCode) mobileQuestionCode.textContent = activeQuestion.code;
+          if (mobileQuestionText) mobileQuestionText.textContent = activeQuestion.question || activeQuestion.title;
 
           const tl = document.getElementById('timelineList');
           tl.innerHTML = '';
@@ -11559,6 +11665,17 @@
         sheetPickerModal.addEventListener('click', (e) => {
           if (e.target === sheetPickerModal) closeSheetPicker();
         });
+
+        function toggleMobileQuestionExpand(e) {
+          if (e) e.stopPropagation();
+          if (!mobileQuestionBar) return;
+          const expanded = mobileQuestionBar.classList.toggle('expanded');
+          if (mobileQToggleBtn) mobileQToggleBtn.textContent = expanded ? 'Less ▴' : 'More ▾';
+          setTimeout(() => engine.fitToScreen(), 40);
+        }
+
+        if (mobileQuestionBar) mobileQuestionBar.addEventListener('click', toggleMobileQuestionExpand);
+        if (mobileQToggleBtn) mobileQToggleBtn.addEventListener('click', toggleMobileQuestionExpand);
 
         sheetPickerGrid.querySelectorAll('.picker-sheet-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
