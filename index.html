@@ -772,22 +772,64 @@
       top: 74px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(43, 13, 18, 0.95);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 6px 12px;
+      background: rgba(43, 13, 18, 0.96);
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 6px 10px;
       display: none;
       align-items: center;
       gap: 8px;
       z-index: 17;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
       font-size: 11.5px;
-      max-width: 94vw;
+      max-width: 95vw;
       flex-wrap: wrap;
+      justify-content: center;
     }
 
     .measure-hud.visible {
       display: flex;
+    }
+
+    .measure-mode-switch {
+      display: inline-flex;
+      background: #22090d;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border-panel);
+      gap: 2px;
+    }
+
+    .measure-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 11.2px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .measure-tab:hover {
+      color: #fff;
+    }
+
+    .measure-tab.active {
+      background: linear-gradient(135deg, #e35252, #fc9e42);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(227, 82, 82, 0.4);
+    }
+
+    .measure-tab.active .ui-ico path,
+    .measure-tab.active .ui-ico rect,
+    .measure-tab.active .ui-ico circle {
+      stroke: #fff8f0;
     }
 
     .measure-readout {
@@ -796,15 +838,22 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .measure-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .drawer {
-      width: 350px;
-      max-width: 92vw;
-      height: 100%;
+      width: 318px;
+      max-width: 38vw;
       background: var(--bg-panel);
       border-left: 1px solid var(--border-panel);
       display: flex;
       flex-direction: column;
-      z-index: 22;
+      flex-shrink: 0;
+      overflow: hidden;
+      z-index: 18;
     }
 
     .drawer.collapsed {
@@ -812,49 +861,47 @@
     }
 
     .drawer-header {
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border-panel);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
       background: var(--bg-panel-alt);
+      border-bottom: 1px solid var(--border-panel);
     }
 
     .drawer-header h3 {
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 800;
       color: var(--gold-highlight);
     }
 
     .drawer-body {
       flex: 1;
       overflow-y: auto;
-      padding: 12px 14px;
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
     .info-card {
-      background: var(--bg-app);
+      background: rgba(29, 8, 11, 0.55);
       border: 1px solid var(--border-panel);
       border-radius: 8px;
-      padding: 9px 11px;
+      padding: 9px 10px;
+      line-height: 1.45;
+      font-size: 12px;
+      color: var(--text-main);
     }
 
     .info-card-label {
       font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.55px;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--accent);
-      font-weight: 700;
+      color: var(--text-muted);
       margin-bottom: 4px;
-    }
-
-    .info-card p {
-      color: #fff8f0;
-      line-height: 1.46;
-      font-size: 12.2px;
     }
 
     .timeline-list {
@@ -1426,6 +1473,12 @@
         <path d="M7 8v4M11 8v2.5M15 8v4M19 8v2.5" stroke="#e35252" stroke-width="1.7" stroke-linecap="round" />
       </symbol>
 
+      <symbol id="ico-angle" viewBox="0 0 24 24">
+        <path d="M5 19L19 19M5 19L16.5 6.5" fill="none" stroke="#ffd38b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M12.5 19A7.5 7.5 0 0 0 10.2 13.4" fill="none" stroke="#e35252" stroke-width="1.9" stroke-linecap="round" />
+        <circle cx="5" cy="19" r="1.8" fill="#fc9e42" />
+      </symbol>
+
       <symbol id="ico-plus" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="8.5" fill="rgba(227,82,82,0.26)" stroke="#ffd38b" stroke-width="1.8" />
         <path d="M12 8v8M8 12h8" stroke="#e35252" stroke-width="2.1" stroke-linecap="round" />
@@ -1557,9 +1610,16 @@
         </div>
 
         <div class="measure-hud" id="measureHud">
-          <span class="measure-readout" id="measureReadout">Tap/click points on sheet to measure (mm / °)</span>
-          <button class="btn" id="measureUndoBtn">Undo</button>
-          <button class="btn" id="measureClearBtn">Clear</button>
+          <div class="measure-mode-switch" id="measureModeSwitch" role="tablist" aria-label="Measure mode">
+            <button type="button" class="measure-tab active" data-measure-mode="distance" role="tab" aria-selected="true"><svg class="ui-ico" aria-hidden="true"><use href="#ico-measure" /></svg><span>Distance</span></button>
+            <button type="button" class="measure-tab" data-measure-mode="angle" role="tab" aria-selected="false"><svg class="ui-ico" aria-hidden="true"><use href="#ico-angle" /></svg><span>Angle</span></button>
+          </div>
+          <span class="measure-readout" id="measureReadout">Distance: Tap/click points on sheet to measure (mm)</span>
+          <div class="measure-actions">
+            <button type="button" class="btn" id="measureFlipBtn" style="display:none;" title="Switch between interior angle θ and supplementary angle 180° − θ">180°−θ</button>
+            <button type="button" class="btn" id="measureUndoBtn">Undo</button>
+            <button type="button" class="btn" id="measureClearBtn">Clear</button>
+          </div>
         </div>
       </div>
 
@@ -1964,9 +2024,22 @@
           this.panY = 0;
           this.bounds = { minX: -110, maxX: 110, minY: -95, maxY: 95 };
           this.questionMeta = { code: '', title: '', question: '', trueShape: '', badge: '' };
+          this.measureTool = 'distance';
+          this.measureActive = false;
           this.measurePts = [];
+          this.measureCursorScreen = null;
+          this.measureCursorWorld = null;
           this.snapPoints = [];
+          this.snapSegments = [];
           this.hoverSnap = null;
+          this.hoverSeg = null;
+          this.angleSeg1 = null;
+          this.angleSeg2 = null;
+          this.angleClick1 = null;
+          this.angleClick2 = null;
+          this.angleFlip = false;
+          this.angleData = null;
+          this.angleAnimStart = 0;
           this._placedLabels = [];
           this._headerHeight = 0;
           this._raf = null;
@@ -2165,9 +2238,294 @@
           return Math.max(0.58, Math.min(1.15, this.scale / 2.75));
         }
 
+        start() {
+          if (this._raf) cancelAnimationFrame(this._raf);
+          this._lastTs = performance.now();
+          const tick = (now) => {
+            const dt = Math.min(0.08, Math.max(0, (now - this._lastTs) / 1000));
+            this._lastTs = now;
+            if (this.playing && !this.isScrubbing && this.steps.length) {
+              const curDur = this.stepDurs[this.stepIdx] || 1.2;
+              this.stepProgress += (dt * this.speed) / curDur;
+              if (this.stepProgress >= 1) {
+                if (this.stepIdx < this.steps.length - 1) {
+                  this.stepIdx++;
+                  this.stepProgress = 0;
+                  this._collectSnapPoints();
+                  if (this.onStepChange) this.onStepChange();
+                } else {
+                  this.stepProgress = 1;
+                  this.playing = false;
+                  this._collectSnapPoints();
+                  if (this.onStepChange) this.onStepChange();
+                }
+              }
+              if (this.onProgress) this.onProgress(this.getGlobalProgress());
+            }
+            this.render();
+            this._raf = requestAnimationFrame(tick);
+          };
+          this._raf = requestAnimationFrame(tick);
+        }
+
+        _applyStrokeStyle(ctx, style) {
+          const u = this._uiScale();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (style === 'hb') {
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = Math.max(1.5, 2.15 * u);
+            ctx.setLineDash([]);
+          } else if (style === 'hidden') {
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = Math.max(1.15, 1.55 * u);
+            ctx.setLineDash([5.2 * u, 3.2 * u]);
+          } else if (style === 'axis') {
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = Math.max(0.95, 1.2 * u);
+            ctx.setLineDash([10 * u, 3 * u, 2 * u, 3 * u]);
+          } else if (style === 'cut') {
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = Math.max(1.6, 2.2 * u);
+            ctx.setLineDash([11 * u, 3.5 * u, 2.5 * u, 3.5 * u]);
+          } else if (style === 'locus') {
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = Math.max(0.9, 1.15 * u);
+            ctx.setLineDash([]);
+          } else if (style === 'check') {
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = Math.max(0.95, 1.25 * u);
+            ctx.setLineDash([]);
+          } else if (style === 'fold') {
+            ctx.strokeStyle = '#7c3aed';
+            ctx.lineWidth = Math.max(1.3, 1.75 * u);
+            ctx.setLineDash([]);
+          } else {
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = Math.max(0.75, 0.95 * u);
+            ctx.setLineDash([]);
+          }
+        }
+
+        _drawArrowhead(x, y, ang, size = 6.5, color = '#0369a1') {
+          const ctx = this.ctx;
+          const back = size;
+          const halfW = size * 0.36;
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - back * Math.cos(ang) + halfW * Math.sin(ang), y - back * Math.sin(ang) - halfW * Math.cos(ang));
+          ctx.lineTo(x - back * Math.cos(ang) - halfW * Math.sin(ang), y - back * Math.sin(ang) + halfW * Math.cos(ang));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        _placeLabel(text, sx, sy, color = '#0f172a', bold = false) {
+          if (!text) return;
+          const ctx = this.ctx;
+          const u = this._uiScale();
+          const fontSize = Math.max(9.5, Math.min(12.5, (bold ? 11.2 : 10.4) * u));
+          ctx.save();
+          ctx.font = `${bold ? '700' : '600'} ${fontSize}px "Segoe UI", sans-serif`;
+          const tw = ctx.measureText(text).width;
+          const th = fontSize + 2;
+          let x = sx;
+          let y = sy;
+
+          // Nudge away from previously placed labels to avoid overlap
+          for (let tries = 0; tries < 5; tries++) {
+            const hit = this._placedLabels.find(
+              (b) => x < b.x + b.w + 2 && x + tw + 2 > b.x && y - th < b.y + 2 && y + 2 > b.y - b.h
+            );
+            if (!hit) break;
+            y += tries % 2 === 0 ? -(th + 2) : (th + 3);
+          }
+
+          this._placedLabels.push({ x, y, w: tw, h: th });
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(252, 249, 242, 0.88)';
+          ctx.lineJoin = 'round';
+          ctx.strokeText(text, x, y);
+          ctx.fillStyle = color;
+          ctx.fillText(text, x, y);
+          ctx.restore();
+        }
+
+        _drawPulseRing(sx, sy, color = '#dc2626', phase = 0.5, baseR = 3.0) {
+          const ctx = this.ctx;
+          const u = this._uiScale();
+          const p = Math.max(0, Math.min(1, phase));
+          const ringR = (baseR + p * 8.5) * u;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.08, 1 - p * 0.85);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(1.2, 1.8 * u);
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 0.95;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(2.0, 2.6 * u), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        _drawCompassVisual(px, py, qx, qy, opts = {}) {
+          const ctx = this.ctx;
+          const u = this._uiScale();
+          const liftPx = (Number(opts.lift) || 0) * 14 * u;
+          const nx = px, ny = py - liftPx;
+          const ex = qx, ey = qy - liftPx;
+          const span = Math.hypot(ex - nx, ey - ny);
+          const legLen = Math.max(44 * u, span * 0.72 + 24 * u);
+          const midX = 0.5 * (nx + ex);
+          const midY = 0.5 * (ny + ey);
+          const halfSpan = span * 0.5;
+          const apexH = Math.sqrt(Math.max(140 * u * u, legLen * legLen - halfSpan * halfSpan));
+          let ux = -(ey - ny) / (span || 1);
+          let uy = (ex - nx) / (span || 1);
+          if (uy > 0) { ux = -ux; uy = -uy; }
+          const hx = midX + ux * apexH;
+          const hy = midY + uy * apexH;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.setLineDash([]);
+
+          // Soft contact shadows under steel nib and pencil tip
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+          ctx.beginPath();
+          ctx.ellipse(px, py + 1.5, 3.6 * u, 1.8 * u, 0, 0, Math.PI * 2);
+          ctx.ellipse(qx, qy + 1.5, 3.4 * u, 1.7 * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Left Leg: Steel Needle Nib Leg
+          const nibJointX = nx + (hx - nx) * 0.2;
+          const nibJointY = ny + (hy - ny) * 0.2;
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = Math.max(2.6, 3.6 * u);
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(nibJointX, nibJointY);
+          ctx.stroke();
+
+          // Tapered steel needle nib
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = Math.max(1.3, 1.7 * u);
+          ctx.beginPath();
+          ctx.moveTo(nibJointX, nibJointY);
+          ctx.lineTo(nx, ny);
+          ctx.stroke();
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(nx, ny, Math.max(1.8, 2.2 * u), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Right Leg: Clamped Drafting Leg + Sharpened Golden-Amber Compass Pencil
+          const clampX = ex + (hx - ex) * 0.34;
+          const clampY = ey + (hy - ey) * 0.34;
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = Math.max(2.6, 3.6 * u);
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(clampX, clampY);
+          ctx.stroke();
+
+          // Compass pencil body extending slightly above clamp
+          const pDirX = (clampX - ex) / (Math.hypot(clampX - ex, clampY - ey) || 1);
+          const pDirY = (clampY - ey) / (Math.hypot(clampX - ex, clampY - ey) || 1);
+          const pencilTopX = clampX + pDirX * 14 * u;
+          const pencilTopY = clampY + pDirY * 14 * u;
+          const woodBaseX = ex + pDirX * 8 * u;
+          const woodBaseY = ey + pDirY * 8 * u;
+
+          // Golden-amber pencil shaft
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = Math.max(3.2, 4.4 * u);
+          ctx.beginPath();
+          ctx.moveTo(pencilTopX, pencilTopY);
+          ctx.lineTo(woodBaseX, woodBaseY);
+          ctx.stroke();
+
+          // Crimson pencil cap
+          ctx.strokeStyle = '#e35252';
+          ctx.lineWidth = Math.max(3.4, 4.6 * u);
+          ctx.beginPath();
+          ctx.moveTo(pencilTopX, pencilTopY);
+          ctx.lineTo(pencilTopX - pDirX * 4 * u, pencilTopY - pDirY * 4 * u);
+          ctx.stroke();
+
+          // Sharpened wood cone & graphite tip
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = Math.max(2.0, 2.8 * u);
+          ctx.beginPath();
+          ctx.moveTo(woodBaseX, woodBaseY);
+          ctx.lineTo(ex + pDirX * 2.5 * u, ey + pDirY * 2.5 * u);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = Math.max(1.4, 1.8 * u);
+          ctx.beginPath();
+          ctx.moveTo(ex + pDirX * 3.2 * u, ey + pDirY * 3.2 * u);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+
+          // Clamp collar
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(clampX, clampY, Math.max(2.8, 3.6 * u), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Center threaded bar & adjustment wheel
+          const bar1X = hx + (nx - hx) * 0.45;
+          const bar1Y = hy + (ny - hy) * 0.45;
+          const bar2X = hx + (ex - hx) * 0.45;
+          const bar2Y = hy + (ey - hy) * 0.45;
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = Math.max(1.3, 1.8 * u);
+          ctx.beginPath();
+          ctx.moveTo(bar1X, bar1Y);
+          ctx.lineTo(bar2X, bar2Y);
+          ctx.stroke();
+          ctx.fillStyle = '#fc9e42';
+          ctx.strokeStyle = '#475569';
+          ctx.beginPath();
+          ctx.arc(0.5 * (bar1X + bar2X), 0.5 * (bar1Y + bar2Y), Math.max(2.4, 3.2 * u), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Knurled top handle & bow head hinge
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = Math.max(3.0, 4.2 * u);
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx + ux * 11 * u, hy + uy * 11 * u);
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(hx, hy, Math.max(4.0, 5.2 * u), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
         _collectSnapPoints() {
           const pts = [];
           const seen = new Set();
+          const segs = [];
+          const seenSegs = new Set();
           const pushPt = (x, y, label = '') => {
             if (!Number.isFinite(x) || !Number.isFinite(y)) return;
             const key = `${x.toFixed(2)},${y.toFixed(2)}`;
@@ -2176,19 +2534,40 @@
               pts.push({ x, y, label });
             }
           };
+          const pushSeg = (x1, y1, x2, y2, style = 'proj') => {
+            if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) return;
+            if (Math.hypot(x2 - x1, y2 - y1) < 1.2) return;
+            const k1 = `${x1.toFixed(1)},${y1.toFixed(1)}|${x2.toFixed(1)},${y2.toFixed(1)}`;
+            const k2 = `${x2.toFixed(1)},${y2.toFixed(1)}|${x1.toFixed(1)},${y1.toFixed(1)}`;
+            if (!seenSegs.has(k1) && !seenSegs.has(k2)) {
+              seenSegs.add(k1);
+              segs.push({ x1, y1, x2, y2, style });
+            }
+          };
           for (let i = 0; i <= this.stepIdx && i < this.steps.length; i++) {
             for (const op of this.steps[i].ops) {
               if (op.type === 'line' || op.type === 'locusStop') {
                 pushPt(op.x1, op.y1);
                 pushPt(op.x2, op.y2);
+                pushSeg(op.x1, op.y1, op.x2, op.y2, op.type === 'locusStop' ? 'locus' : (op.style || 'proj'));
               } else if (op.type === 'polyline') {
-                (op.pts || []).forEach((p) => pushPt(p.x, p.y));
+                const arr = op.pts || [];
+                arr.forEach((p) => pushPt(p.x, p.y));
+                if (!op.smooth && arr.length >= 2) {
+                  for (let k = 0; k < arr.length - 1; k++) {
+                    pushSeg(arr[k].x, arr[k].y, arr[k + 1].x, arr[k + 1].y, op.style || 'hb');
+                  }
+                  if (op.closed && arr.length >= 3) {
+                    pushSeg(arr[arr.length - 1].x, arr[arr.length - 1].y, arr[0].x, arr[0].y, op.style || 'hb');
+                  }
+                }
               } else if (op.type === 'point') {
                 pushPt(op.x, op.y, op.label || '');
               }
             }
           }
           this.snapPoints = pts;
+          this.snapSegments = segs;
         }
 
         findNearestSnap(sx, sy, maxPx = 18) {
@@ -2205,305 +2584,369 @@
           return best;
         }
 
-        start() {
-          this._lastTs = performance.now();
-          const tick = (now) => {
-            try {
-              const dt = Math.min(0.08, Math.max(0.001, (now - this._lastTs) / 1000));
-              this._lastTs = now;
-              if (this.playing && !this.isScrubbing && this.steps.length > 0) {
-                const dur = this.stepDurs[this.stepIdx] || 2;
-                this.stepProgress += (dt * this.speed * 0.5) / dur;
-                if (this.stepProgress >= 1) {
-                  if (this.stepIdx < this.steps.length - 1) {
-                    this.stepIdx++;
-                    this.stepProgress = 0;
-                    this._collectSnapPoints();
-                    if (this.onStepChange) this.onStepChange();
-                  } else {
-                    this.stepProgress = 1;
-                    this.playing = false;
-                    if (this.onStepChange) this.onStepChange();
-                  }
-                }
-                if (this.onProgress) this.onProgress(this.getGlobalProgress());
-              }
-              this.render();
-            } catch (err) {
-              console.error('Render loop recovery:', err);
+        findNearestSegment(sx, sy, maxPx = 18) {
+          let best = null;
+          let bestScore = maxPx;
+          for (const seg of this.snapSegments) {
+            const a = this.toScreen(seg.x1, seg.y1);
+            const b = this.toScreen(seg.x2, seg.y2);
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const len2 = dx * dx + dy * dy;
+            if (len2 < 9) continue;
+            const t = Math.max(0, Math.min(1, ((sx - a.x) * dx + (sy - a.y) * dy) / len2));
+            const px = a.x + t * dx;
+            const py = a.y + t * dy;
+            const dist = Math.hypot(sx - px, sy - py);
+            if (dist > maxPx) continue;
+            // Slightly prefer primary drafting edges (HB, cut, axis, hidden) when overlapping construction lines
+            const isPrimary = seg.style === 'hb' || seg.style === 'cut' || seg.style === 'axis' || seg.style === 'hidden';
+            const score = dist - (isPrimary ? 2.8 : 0);
+            if (score < bestScore) {
+              bestScore = score;
+              best = seg;
             }
-            this._raf = requestAnimationFrame(tick);
+          }
+          return best;
+        }
+
+        computeAngleBetweenSegments(seg1, seg2, click1, click2, flip = false) {
+          if (!seg1 || !seg2) return null;
+          const d1x = seg1.x2 - seg1.x1, d1y = seg1.y2 - seg1.y1;
+          const d2x = seg2.x2 - seg2.x1, d2y = seg2.y2 - seg2.y1;
+          const len1 = Math.hypot(d1x, d1y);
+          const len2 = Math.hypot(d2x, d2y);
+          if (len1 < 1e-4 || len2 < 1e-4) return null;
+          const u1x = d1x / len1, u1y = d1y / len1;
+          const u2x = d2x / len2, u2y = d2y / len2;
+          const det = d1x * d2y - d1y * d2x;
+          const sinBetween = Math.abs(det) / (len1 * len2);
+
+          if (sinBetween < 1e-4) {
+            const perpDist = Math.abs((seg2.x1 - seg1.x1) * (-u1y) + (seg2.y1 - seg1.y1) * u1x);
+            return { parallel: true, deg: 0, suppDeg: 180, perpDist, seg1, seg2 };
+          }
+
+          const t = ((seg2.x1 - seg1.x1) * d2y - (seg2.y1 - seg1.y1) * d2x) / det;
+          const vx = seg1.x1 + t * d1x;
+          const vy = seg1.y1 + t * d1y;
+          const vertex = { x: vx, y: vy };
+
+          const mid1 = { x: 0.5 * (seg1.x1 + seg1.x2), y: 0.5 * (seg1.y1 + seg1.y2) };
+          const mid2 = { x: 0.5 * (seg2.x1 + seg2.x2), y: 0.5 * (seg2.y1 + seg2.y2) };
+          const ref1 = click1 || mid1;
+          const ref2 = click2 || mid2;
+
+          let p1 = (ref1.x - vx) * u1x + (ref1.y - vy) * u1y;
+          if (Math.abs(p1) < 0.25) p1 = (mid1.x - vx) * u1x + (mid1.y - vy) * u1y;
+          const s1 = p1 >= 0 ? 1 : -1;
+
+          let p2 = (ref2.x - vx) * u2x + (ref2.y - vy) * u2y;
+          if (Math.abs(p2) < 0.25) p2 = (mid2.x - vx) * u2x + (mid2.y - vy) * u2y;
+          const s2 = (p2 >= 0 ? 1 : -1) * (flip ? -1 : 1);
+
+          const r1 = { x: s1 * u1x, y: s1 * u1y };
+          const r2 = { x: s2 * u2x, y: s2 * u2y };
+          const dot = Math.max(-1, Math.min(1, r1.x * r2.x + r1.y * r2.y));
+          const deg = Math.acos(dot) * RAD;
+          const suppDeg = Math.max(0, 180 - deg);
+
+          return {
+            parallel: false,
+            vertex,
+            r1,
+            r2,
+            deg,
+            suppDeg,
+            seg1,
+            seg2,
+            ref1,
+            ref2
           };
-          this._raf = requestAnimationFrame(tick);
         }
 
-        _applyStrokeStyle(ctx, style) {
-          const u = this._uiScale();
+        clearAngleMeasure() {
+          this.angleSeg1 = null;
+          this.angleSeg2 = null;
+          this.angleClick1 = null;
+          this.angleClick2 = null;
+          this.angleFlip = false;
+          this.angleData = null;
+          this.angleAnimStart = 0;
+        }
+
+        _drawHighlightedSegment(ctx, seg, color, widthPx = 3.2, glowColor = null) {
+          if (!seg) return;
+          const a = this.toScreen(seg.x1, seg.y1);
+          const b = this.toScreen(seg.x2, seg.y2);
+          ctx.save();
+          ctx.lineCap = 'round';
           ctx.setLineDash([]);
-          if (style === 'hb') {
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = Math.max(1.4, 2.35 * u);
-          } else if (style === 'axis') {
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = Math.max(0.9, 1.2 * u);
-          } else if (style === 'hidden') {
-            ctx.strokeStyle = '#1e293b';
-            ctx.lineWidth = Math.max(1.2, 1.65 * u);
-            ctx.setLineDash([Math.max(4, 6 * u), Math.max(3, 4 * u)]);
-          } else if (style === 'cut') {
-            ctx.strokeStyle = '#e11d48';
-            ctx.lineWidth = Math.max(1.5, 2.4 * u);
-          } else if (style === 'locus') {
-            ctx.strokeStyle = '#0284c7';
-            ctx.lineWidth = Math.max(0.85, 1.15 * u);
-          } else if (style === 'fold') {
-            ctx.strokeStyle = '#7c3aed';
-            ctx.lineWidth = Math.max(1.0, 1.35 * u);
-          } else if (style === 'check') {
-            ctx.strokeStyle = '#16a34a';
-            ctx.lineWidth = Math.max(0.85, 1.15 * u);
-          } else {
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = Math.max(0.75, 1.0 * u);
+          if (glowColor) {
+            ctx.strokeStyle = glowColor;
+            ctx.lineWidth = widthPx + 5;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
           }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = widthPx;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.restore();
         }
 
-        _placeLabel(text, sx, sy, color = '#0f172a', bold = false) {
-          if (!text) return;
-          const ctx = this.ctx;
-          const u = this._uiScale();
-          const fontPx = Math.round(Math.max(8.5, Math.min(13.5, 12 * u)));
-          ctx.font = `${bold ? '700 ' : '600 '}${fontPx}px "Segoe UI", sans-serif`;
+        _drawAutoCadPill(ctx, text, sx, sy, accentColor = '#fc9e42') {
+          ctx.save();
+          ctx.font = '700 12px "Segoe UI", sans-serif';
           const tw = ctx.measureText(text).width;
-          const th = fontPx + 2;
+          const pw = tw + 16;
+          const ph = 22;
+          const bx = sx - pw * 0.5;
+          const by = sy - ph * 0.5;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+          ctx.fillStyle = 'rgba(43, 13, 18, 0.96)';
+          ctx.strokeStyle = accentColor;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(bx, by, pw, ph, 6);
+          } else {
+            ctx.rect(bx, by, pw, ph);
+          }
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.stroke();
+          ctx.fillStyle = '#ffd38b';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, sx, sy + 0.5);
+          ctx.restore();
+        }
 
-          let fx = sx;
-          let fy = sy;
-          const candidates = [
-            [0, 0],
-            [0, -th],
-            [0, th],
-            [tw * 0.55, 0],
-            [-tw * 0.55, 0],
-            [tw * 0.45, -th],
-            [-tw * 0.45, th]
-          ];
-          for (const [ox, oy] of candidates) {
-            const box = { x: sx + ox - 2, y: sy + oy - th + 2, w: tw + 4, h: th };
-            const hit = this._placedLabels.some(
-              (b) => !(box.x + box.w < b.x || box.x > b.x + b.w || box.y + box.h < b.y || box.y > b.y + b.h)
-            );
-            if (!hit) {
-              fx = sx + ox;
-              fy = sy + oy;
-              this._placedLabels.push(box);
-              break;
+        _drawDistanceMeasurement(ctx) {
+          const pts = this.measurePts;
+          if (!pts.length) return;
+          ctx.save();
+          ctx.setLineDash([]);
+          for (let i = 1; i < pts.length; i++) {
+            const p1 = this.toScreen(pts[i - 1].x, pts[i - 1].y);
+            const p2 = this.toScreen(pts[i].x, pts[i].y);
+            const segMm = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+            const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+            ctx.strokeStyle = 'rgba(252, 158, 66, 0.32)';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#e35252';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 20) {
+              this._drawArrowhead(p1.x, p1.y, ang + Math.PI, 7.5, '#e35252');
+              this._drawArrowhead(p2.x, p2.y, ang, 7.5, '#e35252');
+            }
+            const mx = 0.5 * (p1.x + p2.x);
+            const my = 0.5 * (p1.y + p2.y);
+            const nx = -Math.sin(ang), ny = Math.cos(ang);
+            this._drawAutoCadPill(ctx, `${segMm.toFixed(1)} mm`, mx + nx * 16, my + ny * 16, '#fc9e42');
+          }
+
+          // Live AutoCAD rubber-band preview from last point to cursor/snap
+          if (this.measureActive && this.measureTool === 'distance' && (this.hoverSnap || this.measureCursorWorld)) {
+            const target = this.hoverSnap || this.measureCursorWorld;
+            const last = pts[pts.length - 1];
+            const p1 = this.toScreen(last.x, last.y);
+            const p2 = this.toScreen(target.x, target.y);
+            const dPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            if (dPx > 6) {
+              const segMm = Math.hypot(target.x - last.x, target.y - last.y);
+              ctx.strokeStyle = 'rgba(252, 158, 66, 0.85)';
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([6, 4]);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              if (dPx > 26) {
+                this._drawAutoCadPill(ctx, `${segMm.toFixed(1)} mm`, 0.5 * (p1.x + p2.x), 0.5 * (p1.y + p2.y) - 16, '#ffd38b');
+              }
             }
           }
 
-          ctx.save();
-          ctx.setLineDash([]);
-          ctx.lineWidth = 2.6;
-          ctx.strokeStyle = 'rgba(252, 249, 242, 0.92)';
-          ctx.strokeText(text, fx, fy);
-          ctx.fillStyle = color;
-          ctx.fillText(text, fx, fy);
-          ctx.restore();
-        }
-
-        _drawArrowhead(x, y, angRad, size = 7, color = '#1e293b') {
-          const ctx = this.ctx;
-          ctx.save();
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x - size * Math.cos(angRad - 0.36), y - size * Math.sin(angRad - 0.36));
-          ctx.lineTo(x - size * Math.cos(angRad + 0.36), y - size * Math.sin(angRad + 0.36));
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-
-        _drawPulseRing(sx, sy, color, phase = 0.5, baseR = 3.5) {
-          const ctx = this.ctx;
-          const u = this._uiScale();
-          const p = ((phase % 1) + 1) % 1;
-          const rOuter = (baseR + p * 8.5) * u;
-          const alpha = Math.max(0.08, (1 - p) * 0.72);
-          ctx.save();
-          ctx.setLineDash([]);
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = alpha;
-          ctx.lineWidth = Math.max(1.2, 1.8 * u);
-          ctx.beginPath();
-          ctx.arc(sx, sy, rOuter, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.globalAlpha = 0.92;
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(2.0, 2.7 * u), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        _drawCompassVisual(px, py, qx, qy, opts = {}) {
-          const ctx = this.ctx;
-          const u = this._uiScale();
-          const lift = Math.max(0, Math.min(1, typeof opts === 'object' ? (opts.lift || 0) : 0));
-          const liftY = lift * 11 * u;
-
-          const pTipX = px;
-          const pTipY = py - liftY;
-          const qTipX = qx;
-          const qTipY = qy - liftY;
-
-          const dist = Math.hypot(qTipX - pTipX, qTipY - pTipY);
-          const mx = 0.5 * (pTipX + qTipX);
-          const smoothTopY = 0.5 * (pTipY + qTipY - Math.hypot(pTipY - qTipY, 14 * u));
-          const apexH = Math.max(38 * u, Math.min(76 * u, 30 * u + dist * 0.34));
-          const ax = mx + 5 * u;
-          const ay = smoothTopY - apexH;
-
-          const drawTapered = (x1, y1, x2, y2, w1, w2, fill, stroke = null) => {
-            const dx = x2 - x1, dy = y2 - y1;
-            const len = Math.hypot(dx, dy);
-            if (len < 0.5) return;
-            const nx = -dy / len, ny = dx / len;
+          pts.forEach((mp, idx) => {
+            const sp = this.toScreen(mp.x, mp.y);
+            ctx.fillStyle = '#e35252';
+            ctx.strokeStyle = '#ffd38b';
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(x1 + nx * w1, y1 + ny * w1);
-            ctx.lineTo(x2 + nx * w2, y2 + ny * w2);
-            ctx.lineTo(x2 - nx * w2, y2 - ny * w2);
-            ctx.lineTo(x1 - nx * w1, y1 - ny * w1);
-            ctx.closePath();
-            ctx.fillStyle = fill;
+            ctx.arc(sp.x, sp.y, 4.2, 0, Math.PI * 2);
             ctx.fill();
-            if (stroke) {
-              ctx.strokeStyle = stroke;
-              ctx.lineWidth = Math.max(0.65, 0.9 * u);
+            ctx.stroke();
+            this._placeLabel(`P${idx + 1}`, sp.x + 7, sp.y - 6, '#b91c1c', true);
+          });
+          ctx.restore();
+        }
+
+        _drawAutoCadAngleVisual(ctx, data, animT, isPreview = false) {
+          if (!data) return;
+          if (data.parallel) {
+            const m1 = this.toScreen(0.5 * (data.seg1.x1 + data.seg1.x2), 0.5 * (data.seg1.y1 + data.seg1.y2));
+            const m2 = this.toScreen(0.5 * (data.seg2.x1 + data.seg2.x2), 0.5 * (data.seg2.y1 + data.seg2.y2));
+            ctx.save();
+            ctx.strokeStyle = '#fc9e42';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(m1.x, m1.y);
+            ctx.lineTo(m2.x, m2.y);
+            ctx.stroke();
+            ctx.restore();
+            this._drawAutoCadPill(ctx, `Parallel · 0.0° (Gap ${data.perpDist.toFixed(1)} mm)`, 0.5 * (m1.x + m2.x), 0.5 * (m1.y + m2.y) - 16, '#fc9e42');
+            return;
+          }
+
+          const { w, h } = this._getCanvasSize();
+          const vS = this.toScreen(data.vertex.x, data.vertex.y);
+          const p1S = this.toScreen(data.vertex.x + data.r1.x * 10, data.vertex.y + data.r1.y * 10);
+          const p2S = this.toScreen(data.vertex.x + data.r2.x * 10, data.vertex.y + data.r2.y * 10);
+          const ang1S = Math.atan2(p1S.y - vS.y, p1S.x - vS.x);
+          const ang2S = Math.atan2(p2S.y - vS.y, p2S.x - vS.x);
+
+          let deltaS = ang2S - ang1S;
+          while (deltaS > Math.PI) deltaS -= Math.PI * 2;
+          while (deltaS <= -Math.PI) deltaS += Math.PI * 2;
+
+          // Choose clean AutoCAD arc radius based on where the lines were clicked
+          const c1S = this.toScreen(data.ref1.x, data.ref1.y);
+          const c2S = this.toScreen(data.ref2.x, data.ref2.y);
+          const avgClickR = 0.5 * (Math.hypot(c1S.x - vS.x, c1S.y - vS.y) + Math.hypot(c2S.x - vS.x, c2S.y - vS.y));
+          const maxR = Math.max(46, Math.min(108, Math.min(w, h) * 0.27));
+          const arcR = Math.max(34, Math.min(maxR, avgClickR * 0.68));
+
+          const easeOutCubic = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+          const extT = isPreview ? 1 : easeOutCubic(Math.min(1, animT / 0.35));
+          const sweepT = isPreview ? 1 : easeOutCubic(Math.max(0, Math.min(1, (animT - 0.12) / 0.88)));
+          const curEndS = ang1S + deltaS * sweepT;
+          const ccw = deltaS < 0;
+
+          ctx.save();
+
+          // 1) Dashed virtual extension lines if intersection vertex lies outside a clicked segment
+          const drawSegVirtualExt = (seg) => {
+            const sA = this.toScreen(seg.x1, seg.y1);
+            const sB = this.toScreen(seg.x2, seg.y2);
+            const dA = Math.hypot(sA.x - vS.x, sA.y - vS.y);
+            const dB = Math.hypot(sB.x - vS.x, sB.y - vS.y);
+            const segLen = Math.hypot(sB.x - sA.x, sB.y - sA.y);
+            const nearEnd = dA <= dB ? sA : sB;
+            if (dA + dB > segLen + 2) {
+              const ex = nearEnd.x + (vS.x - nearEnd.x) * extT;
+              const ey = nearEnd.y + (vS.y - nearEnd.y) * extT;
+              ctx.strokeStyle = isPreview ? 'rgba(252, 158, 66, 0.55)' : 'rgba(227, 82, 82, 0.65)';
+              ctx.lineWidth = 1.25;
+              ctx.setLineDash([5, 4]);
+              ctx.beginPath();
+              ctx.moveTo(nearEnd.x, nearEnd.y);
+              ctx.lineTo(ex, ey);
               ctx.stroke();
             }
           };
+          drawSegVirtualExt(data.seg1);
+          drawSegVirtualExt(data.seg2);
 
-          ctx.save();
+          // 2) AutoCAD Dimension Extension Rays from Vertex out to arcR + 10px
+          const extLen = (arcR + 11) * extT;
+          ctx.strokeStyle = isPreview ? 'rgba(252, 158, 66, 0.6)' : 'rgba(227, 82, 82, 0.72)';
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(vS.x, vS.y);
+          ctx.lineTo(vS.x + Math.cos(ang1S) * extLen, vS.y + Math.sin(ang1S) * extLen);
+          ctx.moveTo(vS.x, vS.y);
+          ctx.lineTo(vS.x + Math.cos(ang2S) * extLen, vS.y + Math.sin(ang2S) * extLen);
+          ctx.stroke();
           ctx.setLineDash([]);
-          ctx.lineJoin = 'round';
-          ctx.lineCap = 'round';
 
-          // Subtle paper contact shadows under needle nib and pencil tip
-          ctx.fillStyle = `rgba(15, 23, 42, ${0.22 - lift * 0.1})`;
-          ctx.beginPath();
-          ctx.ellipse(px, py + 1.2 * u, (3.2 + lift * 2.2) * u, (1.6 + lift * 1.1) * u, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(qx, qy + 1.2 * u, (3.2 + lift * 2.2) * u, (1.6 + lift * 1.1) * u, 0, 0, Math.PI * 2);
-          ctx.fill();
+          // 3) Translucent Gold-Crimson Angular Wedge Fill
+          if (sweepT > 0.02) {
+            ctx.fillStyle = isPreview ? 'rgba(252, 158, 66, 0.14)' : 'rgba(227, 82, 82, 0.16)';
+            ctx.beginPath();
+            ctx.moveTo(vS.x, vS.y);
+            ctx.arc(vS.x, vS.y, arcR, ang1S, curEndS, ccw);
+            ctx.closePath();
+            ctx.fill();
 
-          // Bow-compass adjusting screw bar between legs
-          const b1x = ax + (pTipX - ax) * 0.42;
-          const b1y = ay + (pTipY - ay) * 0.42;
-          const b2x = ax + (qTipX - ax) * 0.42;
-          const b2y = ay + (qTipY - ay) * 0.42;
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = Math.max(1.2, 1.7 * u);
-          ctx.beginPath();
-          ctx.moveTo(b1x, b1y);
-          ctx.lineTo(b2x, b2y);
-          ctx.stroke();
+            // Inner subtle guide arc
+            ctx.strokeStyle = isPreview ? 'rgba(252, 158, 66, 0.45)' : 'rgba(252, 158, 66, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(vS.x, vS.y, arcR * 0.62, ang1S, curEndS, ccw);
+            ctx.stroke();
 
-          const wheelX = 0.5 * (b1x + b2x);
-          const wheelY = 0.5 * (b1y + b2y);
-          ctx.fillStyle = '#fc9e42';
-          ctx.strokeStyle = '#7c2d12';
-          ctx.lineWidth = Math.max(0.7, 0.9 * u);
-          ctx.beginPath();
-          ctx.arc(wheelX, wheelY, 2.6 * u, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+            // Main AutoCAD Dimension Arc with Outer Glow
+            ctx.strokeStyle = isPreview ? 'rgba(252, 158, 66, 0.3)' : 'rgba(252, 158, 66, 0.42)';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(vS.x, vS.y, arcR, ang1S, curEndS, ccw);
+            ctx.stroke();
 
-          // 1) NEEDLE / NIB LEG (metallic steel arm + collar + razor steel nib touching pTip)
-          const pArmEndX = ax + (pTipX - ax) * 0.76;
-          const pArmEndY = ay + (pTipY - ay) * 0.76;
-          drawTapered(ax, ay, pArmEndX, pArmEndY, 2.5 * u, 1.7 * u, '#94a3b8', '#334155');
-          drawTapered(ax, ay, pArmEndX, pArmEndY, 0.8 * u, 0.5 * u, '#e2e8f0');
+            ctx.strokeStyle = isPreview ? '#fc9e42' : '#e35252';
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.arc(vS.x, vS.y, arcR, ang1S, curEndS, ccw);
+            ctx.stroke();
 
-          // Nib shoulder collar
-          const pColX = ax + (pTipX - ax) * 0.72;
-          const pColY = ay + (pTipY - ay) * 0.72;
-          drawTapered(pColX, pColY, pArmEndX, pArmEndY, 2.4 * u, 2.1 * u, '#334155', '#0f172a');
+            // AutoCAD Precision Arrowheads on both ends of the angular arc
+            if (Math.abs(deltaS) * sweepT * arcR > 16) {
+              const sPtX = vS.x + Math.cos(ang1S) * arcR;
+              const sPtY = vS.y + Math.sin(ang1S) * arcR;
+              const ePtX = vS.x + Math.cos(curEndS) * arcR;
+              const ePtY = vS.y + Math.sin(curEndS) * arcR;
+              const startArrAng = ang1S + (deltaS >= 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+              const endArrAng = curEndS + (deltaS >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+              const arrCol = isPreview ? '#fc9e42' : '#e35252';
+              this._drawArrowhead(sPtX, sPtY, startArrAng, 8, arrCol);
+              this._drawArrowhead(ePtX, ePtY, endArrAng, 8, arrCol);
+            }
+          }
 
-          // Sharp steel needle nib
-          drawTapered(pArmEndX, pArmEndY, pTipX, pTipY, 1.15 * u, 0.22 * u, '#1e293b', '#0f172a');
-
-          // 2) COMPASS PENCIL LEG (metallic clamp arm + golden pencil barrel + wood cone + graphite tip)
-          const qClampX = ax + (qTipX - ax) * 0.58;
-          const qClampY = ay + (qTipY - ay) * 0.58;
-          drawTapered(ax, ay, qClampX, qClampY, 2.5 * u, 1.9 * u, '#94a3b8', '#334155');
-          drawTapered(ax, ay, qClampX, qClampY, 0.8 * u, 0.5 * u, '#e2e8f0');
-
-          // Pencil axis unit vector pointing from clamp to qTip
-          const qdx = qTipX - ax, qdy = qTipY - ay;
-          const qLen = Math.max(1, Math.hypot(qdx, qdy));
-          const qux = qdx / qLen, quy = qdy / qLen;
-
-          const pencilTopX = qClampX - qux * (12 * u);
-          const pencilTopY = qClampY - quy * (12 * u);
-          const eraserEndX = pencilTopX + qux * (3.2 * u);
-          const eraserEndY = pencilTopY + quy * (3.2 * u);
-          const ferruleEndX = eraserEndX + qux * (2.2 * u);
-          const ferruleEndY = eraserEndY + quy * (2.2 * u);
-          const woodStartX = qTipX - qux * Math.min(qLen * 0.24, 11.5 * u);
-          const woodStartY = qTipY - quy * Math.min(qLen * 0.24, 11.5 * u);
-          const leadStartX = qTipX - qux * Math.min(qLen * 0.085, 4.2 * u);
-          const leadStartY = qTipY - quy * Math.min(qLen * 0.085, 4.2 * u);
-
-          // Crimson pencil cap + silver ferrule + golden-amber barrel
-          drawTapered(pencilTopX, pencilTopY, eraserEndX, eraserEndY, 2.3 * u, 2.3 * u, '#e35252', '#7f1d1d');
-          drawTapered(eraserEndX, eraserEndY, ferruleEndX, ferruleEndY, 2.35 * u, 2.35 * u, '#cbd5e1', '#475569');
-          drawTapered(ferruleEndX, ferruleEndY, woodStartX, woodStartY, 2.3 * u, 2.25 * u, '#f59e0b', '#92400e');
-          drawTapered(ferruleEndX, ferruleEndY, woodStartX, woodStartY, 0.85 * u, 0.8 * u, '#fde68a');
-
-          // Shaved wood cone & sharp dark graphite tip touching qTip
-          drawTapered(woodStartX, woodStartY, leadStartX, leadStartY, 2.2 * u, 0.85 * u, '#f3d5a5', '#a16207');
-          drawTapered(leadStartX, leadStartY, qTipX, qTipY, 0.85 * u, 0.2 * u, '#0f172a', '#0f172a');
-
-          // Pencil clamp sleeve & gold tightening screw
-          const clampBackX = qClampX - qux * (3.2 * u);
-          const clampBackY = qClampY - quy * (3.2 * u);
-          const clampFwdX = qClampX + qux * (2.6 * u);
-          const clampFwdY = qClampY + quy * (2.6 * u);
-          drawTapered(clampBackX, clampBackY, clampFwdX, clampFwdY, 3.0 * u, 2.9 * u, '#334155', '#0f172a');
-
-          // 3) TOP KNURLED HANDLE & BOW HINGE JOINT
-          drawTapered(ax, ay - 11 * u, ax, ay - 2.5 * u, 1.5 * u, 1.7 * u, '#64748b', '#1e293b');
-          ctx.fillStyle = '#fc9e42';
-          ctx.beginPath();
-          ctx.arc(ax, ay - 11.5 * u, 1.8 * u, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#334155';
+          // 4) Intersection Vertex Crosshair + Lock-in Pulse
+          ctx.fillStyle = '#e35252';
           ctx.strokeStyle = '#ffd38b';
-          ctx.lineWidth = Math.max(1.1, 1.4 * u);
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(ax, ay, 4.0 * u, 0, Math.PI * 2);
+          ctx.arc(vS.x, vS.y, 3.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.arc(ax, ay, 1.5 * u, 0, Math.PI * 2);
-          ctx.fill();
+          if (!isPreview && animT > 0.72 && animT < 1.35) {
+            const pPhase = (animT - 0.72) / 0.63;
+            this._drawPulseRing(vS.x, vS.y, '#fc9e42', pPhase, 4.5);
+          }
 
-          // Crisp paper contact indicator dots (red for needle nib, green for pencil tip)
-          if (lift < 0.25) {
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.arc(px, py, 2.1 * u, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#16a34a';
-            ctx.beginPath();
-            ctx.arc(qx, qy, 2.1 * u, 0, Math.PI * 2);
-            ctx.fill();
+          // 5) Live Counting AutoCAD Angle Degree Callout along the Bisector
+          if (sweepT > 0.08) {
+            const midAngS = ang1S + deltaS * sweepT * 0.5;
+            const labelDist = arcR + 22;
+            const lx = Math.max(44, Math.min(w - 44, vS.x + Math.cos(midAngS) * labelDist));
+            const ly = Math.max(82, Math.min(h - 40, vS.y + Math.sin(midAngS) * labelDist));
+            const shownDeg = (data.deg * sweepT).toFixed(1);
+            this._drawAutoCadPill(ctx, `${shownDeg}°`, lx, ly, isPreview ? '#ffd38b' : '#fc9e42');
           }
 
           ctx.restore();
@@ -3243,30 +3686,49 @@
             this._drawActiveMeasurementBadge(activeBadge.text, activeBadge.sx, activeBadge.sy);
           }
 
-          if (this.measurePts.length > 0) {
-            ctx.save();
-            ctx.strokeStyle = '#e35252';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([]);
-            ctx.beginPath();
-            this.measurePts.forEach((mp, idx) => {
-              const sp = this.toScreen(mp.x, mp.y);
-              if (idx === 0) ctx.moveTo(sp.x, sp.y);
-              else ctx.lineTo(sp.x, sp.y);
-            });
-            ctx.stroke();
-            ctx.setLineDash([]);
-            this.measurePts.forEach((mp) => {
-              const sp = this.toScreen(mp.x, mp.y);
-              ctx.fillStyle = '#e35252';
-              ctx.beginPath();
-              ctx.arc(sp.x, sp.y, 4, 0, Math.PI * 2);
-              ctx.fill();
-            });
-            ctx.restore();
+          if (this.measureTool === 'distance') {
+            this._drawDistanceMeasurement(ctx);
+          } else if (this.measureTool === 'angle') {
+            // AutoCAD-style Line Hover & Selection Highlights + Animated Angular Dimension
+            if (this.measureActive && this.hoverSeg && this.hoverSeg !== this.angleSeg1 && this.hoverSeg !== this.angleSeg2) {
+              this._drawHighlightedSegment(ctx, this.hoverSeg, '#fc9e42', 2.8, 'rgba(252, 158, 66, 0.28)');
+            }
+            if (this.angleSeg1) {
+              this._drawHighlightedSegment(ctx, this.angleSeg1, '#e35252', 3.0, 'rgba(227, 82, 82, 0.28)');
+            }
+            if (this.angleSeg2) {
+              this._drawHighlightedSegment(ctx, this.angleSeg2, '#fc9e42', 3.0, 'rgba(252, 158, 66, 0.3)');
+            }
+
+            if (this.angleData) {
+              const animElapsed = (performance.now() - this.angleAnimStart) / 560;
+              this._drawAutoCadAngleVisual(ctx, this.angleData, Math.max(0, Math.min(1.4, animElapsed)), false);
+            } else if (this.measureActive && this.angleSeg1 && this.hoverSeg && this.hoverSeg !== this.angleSeg1) {
+              const previewData = this.computeAngleBetweenSegments(
+                this.angleSeg1,
+                this.hoverSeg,
+                this.angleClick1,
+                this.measureCursorWorld,
+                false
+              );
+              if (previewData) {
+                this._drawAutoCadAngleVisual(ctx, previewData, 1, true);
+              }
+            }
+
+            // Crisp AutoCAD square pickbox around cursor while hovering in Angle mode
+            if (this.measureActive && this.measureCursorScreen) {
+              const { x: cx, y: cy } = this.measureCursorScreen;
+              ctx.save();
+              ctx.strokeStyle = this.hoverSeg ? '#e35252' : '#fc9e42';
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([]);
+              ctx.strokeRect(cx - 6, cy - 6, 12, 12);
+              ctx.restore();
+            }
           }
 
-          if (this.hoverSnap) {
+          if (this.hoverSnap && this.measureTool === 'distance') {
             const sp = this.toScreen(this.hoverSnap.x, this.hoverSnap.y);
             ctx.save();
             ctx.strokeStyle = '#fc9e42';
@@ -8622,15 +9084,6 @@
           steps: buildS7PrismDev({ n: 6, side: 25, h: 60, rotDeg: 180, cutAng: 30, cutH: 40, labels: ['a', 'b', 'c', 'd', 'e', 'f'], botLabels: ['p', 'q', 'r', 's', 't', 'u'] })
         },
         {
-          code: 'S7-Q2',
-          sheet: 7,
-          badge: '6-PANEL STRETCH-OUT',
-          title: 'Q2 · Development of Hexagonal Prism (25 × 60 mm, Cut at 30°)',
-          question: 'A hexagonal prism, base 25 mm side and axis 60 mm long, is resting on its base on the HP with two vertical faces parallel to the VP. It is cut by a section plane perpendicular to the VP, inclined at 30° to the HP and passing through a point on the axis 40 mm above the base. Draw the development of its lateral surface.',
-          trueShape: '6-Panel Stretch-Out (150 mm)',
-          steps: buildS7PrismDev({ n: 6, side: 25, h: 60, rotDeg: 180, cutAng: 30, cutH: 40, labels: ['a', 'b', 'c', 'd', 'e', 'f'] })
-        },
-        {
           code: 'S7-Q3',
           sheet: 7,
           badge: 'PIERCED SQUARE HOLE',
@@ -11738,7 +12191,9 @@
         const toggleDimsBtn = document.getElementById('toggleDimsBtn');
         const measureBtn = document.getElementById('measureBtn');
         const measureHud = document.getElementById('measureHud');
+        const measureModeSwitch = document.getElementById('measureModeSwitch');
         const measureReadout = document.getElementById('measureReadout');
+        const measureFlipBtn = document.getElementById('measureFlipBtn');
         const measureUndoBtn = document.getElementById('measureUndoBtn');
         const measureClearBtn = document.getElementById('measureClearBtn');
         const drawerToggleBtn = document.getElementById('drawerToggleBtn');
@@ -11762,7 +12217,7 @@
         let activeSheet = 3;
         let activeQuestion = CATALOG.find((q) => q.sheet === 3) || CATALOG[0];
         let measureMode = false;
-
+        let measureTool = 'distance';
         // Auto-collapse drawer on mobile screens so drawing canvas gets full space
         if (window.innerWidth <= 900) {
           detailsDrawer.classList.add('collapsed');
@@ -11854,6 +12309,7 @@
           if (mobileQToggleBtn) mobileQToggleBtn.textContent = 'More ▾';
 
           engine.measurePts = [];
+          engine.clearAngleMeasure();
           updateMeasureReadout();
           engine.setQuestionMeta(q);
           engine.setSteps(q.steps || []);
@@ -12035,9 +12491,30 @@
         let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0;
 
         function updateMeasureReadout() {
+          if (measureTool === 'angle') {
+            if (measureUndoBtn) measureUndoBtn.style.display = 'none';
+            const d = engine.angleData;
+            if (measureFlipBtn) {
+              measureFlipBtn.style.display = (d && !d.parallel) ? 'inline-flex' : 'none';
+            }
+            if (!engine.angleSeg1) {
+              measureReadout.textContent = 'Angle (AutoCAD): Click/tap Line 1 on the sheet';
+            } else if (!engine.angleSeg2) {
+              measureReadout.textContent = 'Line 1 selected — click/tap Line 2 to measure angle';
+            } else if (d && d.parallel) {
+              measureReadout.textContent = `Parallel Lines · 0.0° / 180.0° · Gap: ${d.perpDist.toFixed(1)} mm`;
+            } else if (d) {
+              measureReadout.textContent = `Angle: ${d.deg.toFixed(1)}° · Supplementary: ${d.suppDeg.toFixed(1)}°`;
+            }
+            return;
+          }
+
+          if (measureUndoBtn) measureUndoBtn.style.display = 'inline-flex';
+          if (measureFlipBtn) measureFlipBtn.style.display = 'none';
+
           const pts = engine.measurePts;
           if (pts.length === 0) {
-            measureReadout.textContent = 'Tap/click points on sheet to measure (mm / °)';
+            measureReadout.textContent = 'Distance: Tap/click points on sheet to measure (mm)';
           } else if (pts.length === 1) {
             measureReadout.textContent = `P1 (${pts[0].x.toFixed(1)}, ${pts[0].y.toFixed(1)}) — tap next point`;
           } else {
@@ -12048,21 +12525,27 @@
             const last = pts[pts.length - 1];
             const prev = pts[pts.length - 2];
             const seg = Math.hypot(last.x - prev.x, last.y - prev.y);
-            let angTxt = '';
-            if (pts.length >= 3) {
-              const a = pts[pts.length - 3];
-              const b = prev;
-              const c = last;
-              const v1x = a.x - b.x, v1y = a.y - b.y;
-              const v2x = c.x - b.x, v2y = c.y - b.y;
-              const m1 = Math.hypot(v1x, v1y), m2 = Math.hypot(v2x, v2y);
-              if (m1 > 0.01 && m2 > 0.01) {
-                const cosA = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
-                angTxt = ` · Angle: ${(Math.acos(cosA) * RAD).toFixed(1)}°`;
-              }
-            }
-            measureReadout.textContent = `Segment: ${seg.toFixed(1)} mm · Total: ${total.toFixed(1)} mm${angTxt}`;
+            const dx = Math.abs(last.x - prev.x);
+            const dy = Math.abs(last.y - prev.y);
+            measureReadout.textContent = `Dist: ${seg.toFixed(1)} mm (ΔX ${dx.toFixed(1)}, ΔY ${dy.toFixed(1)}) · Total: ${total.toFixed(1)} mm`;
           }
+        }
+
+        function setMeasureTool(tool) {
+          measureTool = tool === 'angle' ? 'angle' : 'distance';
+          engine.measureTool = measureTool;
+          engine.measurePts = [];
+          engine.clearAngleMeasure();
+          engine.hoverSnap = null;
+          engine.hoverSeg = null;
+          if (measureModeSwitch) {
+            measureModeSwitch.querySelectorAll('.measure-tab').forEach((btn) => {
+              const isAct = btn.dataset.measureMode === measureTool;
+              btn.classList.toggle('active', isAct);
+              btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+            });
+          }
+          updateMeasureReadout();
         }
 
         // Touch Pinch-Zoom & Single-Finger Pan Support
@@ -12102,6 +12585,36 @@
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
           if (measureMode) {
+            if (measureTool === 'angle') {
+              const seg = engine.findNearestSegment(sx, sy, 20);
+              if (!seg) {
+                showToast('Tap directly on a line to measure angle between lines');
+                return;
+              }
+              const clickW = engine.toWorld(sx, sy);
+              if (!engine.angleSeg1 || (engine.angleSeg1 && engine.angleSeg2)) {
+                engine.clearAngleMeasure();
+                engine.angleSeg1 = seg;
+                engine.angleClick1 = clickW;
+              } else if (seg === engine.angleSeg1) {
+                showToast('Select a different second line');
+                return;
+              } else {
+                engine.angleSeg2 = seg;
+                engine.angleClick2 = clickW;
+                engine.angleFlip = false;
+                engine.angleData = engine.computeAngleBetweenSegments(
+                  engine.angleSeg1,
+                  engine.angleSeg2,
+                  engine.angleClick1,
+                  engine.angleClick2,
+                  false
+                );
+                engine.angleAnimStart = performance.now();
+              }
+              updateMeasureReadout();
+              return;
+            }
             const snap = engine.findNearestSnap(sx, sy, 18);
             const pt = snap ? { x: snap.x, y: snap.y } : engine.toWorld(sx, sy);
             engine.measurePts.push(pt);
@@ -12119,10 +12632,22 @@
           const rect = canvas.getBoundingClientRect();
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
-          if (measureMode) {
-            engine.hoverSnap = engine.findNearestSnap(sx, sy, 18);
+          const insideCanvas = sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height;
+          if (measureMode && insideCanvas) {
+            engine.measureCursorScreen = { x: sx, y: sy };
+            engine.measureCursorWorld = engine.toWorld(sx, sy);
+            if (measureTool === 'angle') {
+              engine.hoverSnap = null;
+              engine.hoverSeg = engine.findNearestSegment(sx, sy, 18);
+            } else {
+              engine.hoverSeg = null;
+              engine.hoverSnap = engine.findNearestSnap(sx, sy, 18);
+            }
           } else {
+            engine.measureCursorScreen = null;
+            engine.measureCursorWorld = null;
             engine.hoverSnap = null;
+            engine.hoverSeg = null;
           }
           if (!dragging) return;
           engine.panX = startPanX + (e.clientX - dragStartX);
@@ -12141,11 +12666,43 @@
 
         measureBtn.addEventListener('click', () => {
           measureMode = !measureMode;
+          engine.measureActive = measureMode;
           measureBtn.classList.toggle('active', measureMode);
           canvasWrap.classList.toggle('measure-mode', measureMode);
           measureHud.classList.toggle('visible', measureMode);
-          engine.hoverSnap = null;
+          if (!measureMode) {
+            engine.hoverSnap = null;
+            engine.hoverSeg = null;
+            engine.measureCursorScreen = null;
+            engine.measureCursorWorld = null;
+          } else {
+            updateMeasureReadout();
+          }
         });
+
+        if (measureModeSwitch) {
+          measureModeSwitch.querySelectorAll('.measure-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              setMeasureTool(btn.dataset.measureMode);
+            });
+          });
+        }
+
+        if (measureFlipBtn) {
+          measureFlipBtn.addEventListener('click', () => {
+            if (!engine.angleSeg1 || !engine.angleSeg2) return;
+            engine.angleFlip = !engine.angleFlip;
+            engine.angleData = engine.computeAngleBetweenSegments(
+              engine.angleSeg1,
+              engine.angleSeg2,
+              engine.angleClick1,
+              engine.angleClick2,
+              engine.angleFlip
+            );
+            engine.angleAnimStart = performance.now();
+            updateMeasureReadout();
+          });
+        }
 
         measureUndoBtn.addEventListener('click', () => {
           engine.measurePts.pop();
@@ -12154,6 +12711,7 @@
 
         measureClearBtn.addEventListener('click', () => {
           engine.measurePts = [];
+          engine.clearAngleMeasure();
           updateMeasureReadout();
         });
 
