@@ -65,6 +65,201 @@
       display: none;
     }
 
+    /* Opening Splash Animation (~1.8s, Responsive on Mobile & Desktop) */
+    .intro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px env(safe-area-inset-right) 20px env(safe-area-inset-left);
+      background: radial-gradient(circle at 50% 42%, #4d1720 0%, #2b0d12 66%, #180609 100%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.45s ease;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .intro-splash.splash-hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 211, 139, 0.065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 211, 139, 0.065) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.9) 25%, transparent 82%);
+      -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.9) 25%, transparent 82%);
+      pointer-events: none;
+    }
+
+    .splash-inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 560px;
+      width: 100%;
+      padding: 12px 16px;
+    }
+
+    .splash-crest-wrap {
+      position: relative;
+      width: clamp(82px, 19vw, 110px);
+      height: clamp(82px, 19vw, 110px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      animation: splashPopIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .splash-ring-outer {
+      inset: -9px;
+      border: 1.5px dashed rgba(255, 211, 139, 0.55);
+      animation: splashSpin 14s linear infinite;
+    }
+
+    .splash-ring-inner {
+      inset: -3px;
+      border: 1px solid rgba(252, 158, 66, 0.4);
+      box-shadow: 0 0 26px rgba(252, 158, 66, 0.28);
+    }
+
+    .splash-crest {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #fcf9f2;
+      border: 2.5px solid var(--gold-highlight);
+      padding: 4px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .splash-crest svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .splash-kicker {
+      font-size: clamp(10px, 2.4vw, 12.5px);
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: rgba(255, 211, 139, 0.85);
+      margin-bottom: 6px;
+      line-height: 1.35;
+      animation: splashFadeUp 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-heading {
+      font-size: clamp(20px, 5.4vw, 34px);
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.18;
+      background: linear-gradient(180deg, #ffffff 0%, #ffe6be 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+      animation: splashFadeUp 0.55s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-divider {
+      height: 2px;
+      width: clamp(110px, 34vw, 185px);
+      margin: 14px 0 13px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #fc9e42, #ffd38b, #fc9e42, transparent);
+      transform-origin: center;
+      animation: splashExpand 0.6s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-credit {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(252, 158, 66, 0.16);
+      border: 1px solid rgba(255, 211, 139, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+      animation: splashFadeUp 0.55s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .splash-credit-label {
+      font-size: clamp(11px, 2.7vw, 13px);
+      font-weight: 600;
+      color: rgba(255, 248, 240, 0.85);
+      letter-spacing: 0.35px;
+    }
+
+    .splash-credit-name {
+      font-size: clamp(12.5px, 3.2vw, 15px);
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #ffd38b;
+    }
+
+    .splash-progress-track {
+      width: clamp(130px, 42vw, 210px);
+      height: 3px;
+      margin-top: 18px;
+      border-radius: 999px;
+      background: rgba(255, 211, 139, 0.16);
+      overflow: hidden;
+      animation: splashFadeUp 0.45s 0.35s ease both;
+    }
+
+    .splash-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e35252, #fc9e42, #ffd38b);
+      animation: splashProgress 4.65s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+    }
+
+    @keyframes splashPopIn {
+      from { opacity: 0; transform: scale(0.72); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes splashFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes splashExpand {
+      from { opacity: 0; transform: scaleX(0); }
+      to { opacity: 1; transform: scaleX(1); }
+    }
+
+    @keyframes splashProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    @keyframes splashSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     /* Refined Two-Tier Institutional Header */
     .topbar {
       display: flex;
@@ -910,41 +1105,74 @@
 
       .nav-controls {
         width: 100%;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: 5px;
       }
 
       .sheet-tabs {
         width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        flex-wrap: nowrap;
+      }
+
+      .sheet-tabs::-webkit-scrollbar,
+      .tool-group::-webkit-scrollbar {
+        display: none;
       }
 
       .sheet-tab {
-        flex: 1;
+        flex: 0 0 auto;
+        white-space: nowrap;
         text-align: center;
-        padding: 4px 5px;
-        font-size: 11px;
+        padding: 5px 9px;
+        font-size: 11.2px;
       }
 
       .q-select-group {
         width: 100%;
+        min-width: 0;
       }
 
       .q-select {
         max-width: 100%;
+        min-width: 0;
+        flex: 1;
         font-size: 12px;
-        padding: 4px 8px;
+        padding: 5px 8px;
       }
 
       .tool-group {
         width: 100%;
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
         flex-wrap: nowrap;
         padding-bottom: 2px;
       }
 
       .btn {
-        padding: 4px 8px;
+        flex-shrink: 0;
+        padding: 5px 9px;
         font-size: 11.5px;
+      }
+
+      .transport-row {
+        gap: 5px;
+      }
+
+      .transport-left {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .transport-right {
+        flex-shrink: 0;
+      }
+
+      .speed-group {
+        display: none;
       }
 
       .picker-grid {
@@ -964,7 +1192,7 @@
       }
 
       .step-title-pill {
-        max-width: 165px;
+        max-width: 150px;
         font-size: 11px;
       }
 
@@ -989,6 +1217,41 @@
 
       .measure-hud {
         top: 10px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand-title {
+        font-size: 12px;
+      }
+
+      .brand-author {
+        font-size: 9.8px;
+        padding: 1px 6px;
+      }
+
+      .step-title-pill {
+        display: none;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .splash-crest-wrap {
+        width: 68px;
+        height: 68px;
+        margin-bottom: 8px;
+      }
+
+      .splash-divider {
+        margin: 8px 0;
+      }
+
+      .splash-progress-track {
+        margin-top: 10px;
       }
     }
 
@@ -1111,6 +1374,30 @@
       </symbol>
     </defs>
   </svg>
+
+  <!-- Opening Intro Splash Screen (~1.8s, tap/click anywhere to enter immediately) -->
+  <div id="introSplash" class="intro-splash" role="status" aria-live="polite" title="Tap anywhere to enter">
+    <div class="splash-grid-bg" aria-hidden="true"></div>
+    <div class="splash-inner">
+      <div class="splash-crest-wrap">
+        <div class="splash-ring splash-ring-outer"></div>
+        <div class="splash-ring splash-ring-inner"></div>
+        <div class="splash-crest">
+          <svg viewBox="0 0 120 120" aria-label="GCETTS Serampore Crest"><use href="#gcettsCrest" /></svg>
+        </div>
+      </div>
+      <div class="splash-kicker">Govt. College of Engineering &amp; Textile Technology, Serampore · Est. 1908</div>
+      <h1 class="splash-heading">Engineering Drawing Studio</h1>
+      <div class="splash-divider"></div>
+      <div class="splash-credit">
+        <span class="splash-credit-label">Created by</span>
+        <span class="splash-credit-name">Somsuvro</span>
+      </div>
+      <div class="splash-progress-track" aria-hidden="true">
+        <div class="splash-progress-fill"></div>
+      </div>
+    </div>
+  </div>
 
   <div class="app-shell">
     <header class="topbar">
@@ -2685,7 +2972,7 @@
             }
           }
 
-          if (w > 460 && !isLandscapeShort) {
+          if (w > 600 && !isLandscapeShort) {
             const tbW = 248;
             const tbH = 42;
             const tbx = w - tbW - 12;
@@ -10745,17 +11032,18 @@
 
       function buildS4SemiCircleQ10() {
         const D = 80, r = D / 2;
-        const ox1 = -126, oy1 = 48;
-        // Stage 1: Semi-circle in VP (Front View), straight edge a'b' vertical (⊥ HP) on left.
-        // Endpoints of straight diameter are strictly 'a' and 'b' (no '1' or '7' on a/b);
-        // the 5 intermediate arc division points are numbered 1, 2, 3, 4, 5.
-        const ptNames = ['a', '1', '2', '3', '4', '5', 'b'];
-        const tv1StationLbls = ['a(b)', '1(5)', '2(4)', '3'];
-        const tv2StationLbls = ['a1(b1)', '1₁(5₁)', '2₁(4₁)', '3₁'];
+        const ox1 = -128, oy1 = 48;
+        // Stage 1: Ø80 mm Semi-circle in VP (Front View), straight edge a'b' vertical (⊥ HP) on left.
+        // Divided into 8 EQUAL PARTS (180° / 8 = 22.5° per sector):
+        // Endpoints of straight diameter are 'a' (-90°) and 'b' (+90°);
+        // the 7 intermediate arc divisions are 1, 2, 3, 4 (midpoint 0°), 5, 6, 7.
+        const ptNames = ['a', '1', '2', '3', '4', '5', '6', '7', 'b'];
+        const tv1StationLbls = ['a(b)', '1(7)', '2(6)', '3(5)', '4'];
+        const tv2StationLbls = ['a1(b1)', '1₁(7₁)', '2₁(6₁)', '3₁(5₁)', '4₁'];
 
         const fv1 = [];
-        for (let i = 0; i <= 6; i++) {
-          const angDeg = -90 + i * 30;
+        for (let i = 0; i <= 8; i++) {
+          const angDeg = -90 + i * 22.5;
           const ang = angDeg * DEG;
           fv1.push({
             idx: i,
@@ -10767,10 +11055,34 @@
           });
         }
 
-        // Stage 2: Surface inclined at 30° to VP about straight edge a1(b1) in VP (on XY)
-        const x2 = -46;
+        // Exact compass arc-bisector generator so every 45° and 22.5° division is visibly constructed
+        const makeBisectorOps = (pA, pB, midDeg, lblA, lblB, targetLbl, sectorText) => {
+          const rOut = r + 5.5;
+          const qx = ox1 + rOut * Math.cos(midDeg * DEG);
+          const qy = oy1 + rOut * Math.sin(midDeg * DEG);
+          const rArc = Math.hypot(qx - pA.x, qy - pA.y);
+          const a1 = Math.atan2(qy - pA.y, qx - pA.x) * RAD;
+          const a2 = Math.atan2(qy - pB.y, qx - pB.x) * RAD;
+          return [
+            {
+              type: 'arc', cx: pA.x, cy: pA.y, r: rArc, startDeg: a1 - 11, endDeg: a1 + 11,
+              style: 'check', compass: true,
+              measLabel: `Bisect ${sectorText} (Arc 1 of 2)\nNeedle at ${lblA} · R = ${rArc.toFixed(1)} mm → Swing bisector arc`,
+              dur: 0.34
+            },
+            {
+              type: 'arc', cx: pB.x, cy: pB.y, r: rArc, startDeg: a2 - 11, endDeg: a2 + 11,
+              style: 'check', compass: true,
+              measLabel: `Bisect ${sectorText} → Mark ${targetLbl}\nNeedle at ${lblB} (Same R = ${rArc.toFixed(1)} mm) → Cut Arc 1 to get ray o'–${targetLbl}`,
+              dur: 0.36
+            }
+          ];
+        };
+
+        // Stage 2: Surface inclined at 30° to VP about straight edge a1(b1) resting on XY (in VP)
+        const x2 = -52;
         const tv2Pts = fv1.map((p) => {
-          const dist = p.x - ox1; // 0 to r
+          const dist = p.x - ox1; // 0 to 40 mm
           return {
             dist,
             x: x2 + dist * Math.cos(30 * DEG),
@@ -10778,44 +11090,54 @@
           };
         });
         const fv2 = fv1.map((p, i) => ({
-          lbl: i === 0 ? "a1'" : i === 6 ? "b1'" : `${ptNames[i]}₁'`,
+          lbl: i === 0 ? "a1'" : i === 8 ? "b1'" : `${ptNames[i]}₁'`,
           x: tv2Pts[i].x,
           y: p.y,
           angDeg: p.angDeg
         }));
-        // 5 internal perpendicular chord stations along Stage 2 vertical straight edge a1'-b1' (k = 1..5)
-        const st2 = [1, 2, 3, 4, 5].map((k) => ({
+
+        // 7 internal perpendicular chord stations (c1–c7) along Stage 2 vertical straight edge a1'–b1'
+        const st2 = [1, 2, 3, 4, 5, 6, 7].map((k) => ({
           k,
+          cLbl: k === 4 ? "c4(o1')" : `c${k}`,
+          dLbl: k === 4 ? "d4(o2')" : `d${k}`,
           x: x2,
           y: fv2[k].y,
           distAlong: fv2[k].y - fv2[0].y,
+          chordW: fv2[k].x - x2,
           arcPt: fv2[k]
         }));
 
         // Stage 3: Straight edge a2'b2' in VP inclined at 45° to HP
-        const a3p = { x: 24, y: 14 };
-        const ux = Math.cos(45 * DEG), uy = Math.sin(45 * DEG); // direction a2' -> b2'
-        const nx = Math.sin(45 * DEG), ny = -Math.cos(45 * DEG); // perpendicular toward semi-circular arc
+        const a3p = { x: 22, y: 20 };
+        const ux = Math.cos(45 * DEG), uy = Math.sin(45 * DEG);   // along a2' -> b2' (45° up-right)
+        const nx = Math.sin(45 * DEG), ny = -Math.cos(45 * DEG);  // 90° perpendicular toward curved rim
         const fv3 = fv2.map((p, i) => {
-          const along = p.y - fv2[0].y; // 0 to 80
-          const perp = p.x - fv2[0].x;  // 0 to 34.64
+          const along = p.y - fv2[0].y; // 0 to 80 mm
+          const perp = p.x - fv2[0].x;  // 0 to 34.64 mm
           return {
-            lbl: i === 0 ? "a2'" : i === 6 ? "b2'" : `${ptNames[i]}₂'`,
-            tvLbl: i === 0 ? 'a2' : i === 6 ? 'b2' : `${ptNames[i]}₂`,
+            lbl: i === 0 ? "a2'" : i === 8 ? "b2'" : `${ptNames[i]}₂'`,
+            tvLbl: i === 0 ? 'a2' : i === 8 ? 'b2' : `${ptNames[i]}₂`,
             x: a3p.x + along * ux + perp * nx,
             y: a3p.y + along * uy + perp * ny,
             ty: tv2Pts[i].y,
             angDeg: p.angDeg - 45
           };
         });
-        // 5 corresponding perpendicular chord stations along tilted straight edge a2'-b2'
+
+        // 7 corresponding perpendicular chord stations (d1–d7) along tilted straight edge a2'–b2'
+        // Each 90° guide line extends 6 mm past the arc point so the compass arc visibly cuts the line
         const st3 = st2.map((s) => ({
           k: s.k,
+          cLbl: s.cLbl,
+          dLbl: s.dLbl,
           x: a3p.x + s.distAlong * ux,
           y: a3p.y + s.distAlong * uy,
           srcSt: s,
-          arcPt: fv3[s.k]
+          arcPt: fv3[s.k],
+          extPt: { x: fv3[s.k].x + 6 * nx, y: fv3[s.k].y + 6 * ny }
         }));
+
         const tv3 = fv3.map((p) => ({ lbl: p.tvLbl, x: p.x, y: p.ty }));
 
         const outOff = (deg, mag = 8) => ({
@@ -10826,146 +11148,221 @@
         return {
           code: 'S4-Q10',
           sheet: 4,
-          badge: 'SEMI-CIRCLE (Ø 80 MM) IN VP',
+          badge: 'SEMI-CIRCLE (Ø80 · 8 EQUAL PARTS)',
           title: 'Semi-Circular Plate (Ø 80 mm) — Straight Edge in VP at 45° to HP, Surface 30° to VP',
           question: 'A semi-circular plate of 80 mm diameter has its straight edge in the V.P. and inclined at 45° to the H.P. The surface of the plate makes an angle of 30° with the V.P. Draw its projections.',
-          trueShape: '6-Division Smooth Semi-Ellipses (a, 1–5, b): Starts in VP -> Tilted 30° to VP -> Straight Edge a2\'b2\' at 45° to HP via perpendicular chord compass transfer.',
+          trueShape: '8-Equal-Part Smooth Semi-Ellipses (a, 1–7, b · 22.5° sectors): Compass bisection in VP → Tilted 30° to VP (stations c1–c7) → Straight edge a2\'b2\' at 45° to HP (chord radii d1–d7 → 1₂\'–7₂\') → Final TV3.',
           steps: [
             {
               phase: 'Step 1',
-              title: 'Stage 1: Draw Ø 80 mm Semi-Circle in VP (a\', 1\'–5\', b\') & Project All 4 TV Stations to XY',
-              just: 'Draw the 80 mm diameter semi-circle in Front View with straight edge a\'b\' vertical (⊥ HP), divide the curved arc into 6 equal parts (30° generators) labeled a\', 1\'–5\', b\', and project all stations downward to XY to mark a(b), 1(5), 2(4), 3.',
+              title: 'Stage 1: Sweep Ø80 mm Semi-Circle (R = 40 mm), Divide into 8 Equal Parts (22.5°) via Compass & Project TV1',
+              just: 'Draw vertical straight edge a\'b\' = 80 mm (⊥ HP) in Front View with midpoint o\'. Open the Bow Compass to R = D/2 = 40.0 mm and sweep the semi-circle from a\' to b\'. Draw horizontal midline o\'–4\' (90°), bisect each 90° quadrant via compass arcs to mark 2\' (-45°) and 6\' (+45°), and bisect each 45° sector to mark 1\', 3\', 5\', 7\' (8 equal 22.5° parts: a\', 1\'–7\', b\'). Project all 5 columns down to XY for Top View stations a(b), 1(7), 2(6), 3(5), 4.',
               ops: [
-                { type: 'line', x1: -144, y1: 0, x2: 112, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
-                { type: 'text', x: -154, y: 3, text: 'X', bold: true, dur: 0.2 },
-                { type: 'polyline', pts: fv1, closed: false, smooth: 'semi', style: 'hb', dur: 0.38 },
-                { type: 'line', x1: fv1[6].x, y1: fv1[6].y, x2: fv1[0].x, y2: fv1[0].y, style: 'hb', dur: 0.16 },
-                ...[1, 2, 3, 4, 5].map((i) => ({
-                  type: 'line', x1: ox1, y1: oy1, x2: fv1[i].x, y2: fv1[i].y, style: 'proj', dur: 0.16
+                { type: 'line', x1: -148, y1: 0, x2: 118, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: -158, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: fv1[0].x, y1: fv1[0].y, x2: fv1[8].x, y2: fv1[8].y, style: 'hb', dur: 0.32 },
+                { type: 'point', x: ox1, y: oy1, label: "o'", color: '#0f172a', dx: -14, dy: 4, r: 2.3, dur: 0.15 },
+                { type: 'point', x: fv1[0].x, y: fv1[0].y, label: "a'", color: '#0f172a', dx: -13, dy: -6, r: 2.3, dur: 0.14 },
+                { type: 'point', x: fv1[8].x, y: fv1[8].y, label: "b'", color: '#0f172a', dx: -13, dy: 5, r: 2.3, dur: 0.14 },
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[4].x, y2: fv1[4].y, style: 'locus', label: 'R=40', measLabel: 'Stage 1 · Set Bow Compass Radius\nRadius R = D/2 = 80/2 = 40.0 mm from center o\' to midpoint 4\'', dur: 0.35 },
+                { type: 'arc', cx: ox1, cy: oy1, r, startDeg: -90, endDeg: 90, style: 'hb', compass: true, measLabel: 'Sweep Semi-Circle (Ø80 mm)\nNeedle at o\' · Radius R = 40.0 mm from a\' (-90°) to b\' (+90°)', dur: 0.72 },
+                { type: 'point', x: fv1[4].x, y: fv1[4].y, label: "4'", color: '#0f172a', dx: 5, dy: 4, r: 2.3, dur: 0.14 },
+                // Step 1a: Bisect lower 90° (a'–4') -> 2' and upper 90° (4'–b') -> 6'
+                ...makeBisectorOps(fv1[0], fv1[4], -45, "a'", "4'", "2'", 'Lower 90° Quadrant (a\'–4\')'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[2].x, y2: fv1[2].y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: fv1[2].x, y: fv1[2].y, label: "2'", color: '#0f172a', dx: 5, dy: -6, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[4], fv1[8], 45, "4'", "b'", "6'", 'Upper 90° Quadrant (4\'–b\')'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[6].x, y2: fv1[6].y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: fv1[6].x, y: fv1[6].y, label: "6'", color: '#0f172a', dx: 5, dy: 5, r: 2.2, dur: 0.12 },
+                // Step 1b: Bisect all four 45° sectors into 8 equal 22.5° parts -> 1', 3', 5', 7'
+                ...makeBisectorOps(fv1[0], fv1[2], -67.5, "a'", "2'", "1'", '45° Sector (a\'–2\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[1].x, y2: fv1[1].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[1].x, y: fv1[1].y, label: "1'", color: '#0f172a', dx: 4, dy: -8, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[2], fv1[4], -22.5, "2'", "4'", "3'", '45° Sector (2\'–4\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[3].x, y2: fv1[3].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[3].x, y: fv1[3].y, label: "3'", color: '#0f172a', dx: 5, dy: -4, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[4], fv1[6], 22.5, "4'", "6'", "5'", '45° Sector (4\'–6\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[5].x, y2: fv1[5].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[5].x, y: fv1[5].y, label: "5'", color: '#0f172a', dx: 5, dy: 4, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[6], fv1[8], 67.5, "6'", "b'", "7'", '45° Sector (6\'–b\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[7].x, y2: fv1[7].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[7].x, y: fv1[7].y, label: "7'", color: '#0f172a', dx: 4, dy: 7, r: 2.2, dur: 0.12 },
+                { type: 'dim', x1: fv1[0].x, y1: fv1[0].y, x2: fv1[8].x, y2: fv1[8].y, offset: 12, label: 'Ø80 (R=40)', measLabel: 'Given: Diameter = 80 mm (8 Equal Parts of 22.5°)', dur: 0.3 },
+                // Project all 5 columns down to XY for Stage 1 Top View
+                ...[0, 1, 2, 3, 4].map((i) => ({
+                  type: 'line', x1: fv1[i].x, y1: fv1[i].y, x2: fv1[i].x, y2: 0, style: 'proj', dur: 0.16
                 })),
-                ...fv1.map((p) => {
-                  const o = outOff(p.angDeg, 8);
-                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.12 };
-                }),
-                { type: 'dim', x1: fv1[0].x, y1: fv1[0].y, x2: fv1[6].x, y2: fv1[6].y, offset: 10, label: 'Ø80', measLabel: 'Given: Diameter = 80 mm', dur: 0.3 },
-                ...[0, 1, 2, 3].map((i) => ({
-                  type: 'line', x1: fv1[i].x, y1: fv1[i].y, x2: fv1[i].x, y2: 0, style: 'proj', dur: 0.18
-                })),
-                { type: 'line', x1: ox1, y1: 0, x2: ox1 + r, y2: 0, style: 'hb', dur: 0.35 },
-                ...[0, 1, 2, 3].map((i) => ({
+                { type: 'line', x1: ox1, y1: 0, x2: ox1 + r, y2: 0, style: 'hb', dur: 0.32 },
+                ...[0, 1, 2, 3, 4].map((i) => ({
                   type: 'point',
                   x: fv1[i].x,
                   y: 0,
                   label: tv1StationLbls[i],
                   color: '#0284c7',
-                  dx: i === 0 ? -12 : -6,
-                  dy: i % 2 === 0 ? -9 : -18,
-                  r: 2.1,
+                  dx: i === 0 ? -14 : -6,
+                  dy: i % 2 === 0 ? -9 : -19,
+                  r: 2.2,
                   dur: 0.14
                 }))
               ]
             },
             {
               phase: 'Step 2',
-              title: 'Stage 2: Tilt TV at 30° to VP, Mark All 4 Stations & Plot All 7 FV Semi-Ellipse Points',
-              just: 'Draw a 30° ray below XY from a1(b1) and transfer all 3 station distances from Stage 1 TV using the Bow Compass to label a1(b1), 1₁(5₁), 2₁(4₁), 3₁. Intersect horizontal loci from Stage 1 FV with vertical projectors upward to plot and label all 7 points (a1\', 1₁\'–5₁\', b1\') and draw the smooth Stage 2 semi-ellipse.',
+              title: 'Stage 2: Tilt TV at 30° to VP via Compass & Plot All 9 FV2 Points (a1\', 1₁\'–7₁\', b1\') + Centers c1–c7',
+              just: 'Mark a1(b1) on XY (straight edge stays in VP) and draw a 30° ray below XY. Transfer all 4 station distances from Stage 1 TV (a(b)→1(7), 2(6), 3(5), 4) onto the 30° ray via Bow Compass. Project vertical rays upward to intersect horizontal loci from Stage 1 FV (a\', 1\'–7\', b\'), mark all 9 semi-ellipse points, and label the 7 chord centers c1–c7 along vertical edge a1\'–b1\'.',
               ops: [
-                { type: 'protractor', cx: x2, cy: 0, startDeg: -30, endDeg: 0, r: 16, label: '30°', measLabel: 'Given Angle: 30° to VP', dur: 0.35 },
-                ...[1, 2, 3].map((i) => ({
-                  type: 'arc', cx: x2, cy: 0, r: tv2Pts[i].dist, startDeg: 0, endDeg: -30, style: 'proj', compass: i === 3, dur: i === 3 ? 0.42 : 0.16
-                })),
-                { type: 'line', x1: tv2Pts[0].x, y1: tv2Pts[0].y, x2: tv2Pts[3].x, y2: tv2Pts[3].y, style: 'hb', dur: 0.4 },
-                ...[0, 1, 2, 3].map((i) => ({
-                  type: 'point',
-                  x: tv2Pts[i].x,
-                  y: tv2Pts[i].y,
-                  label: tv2StationLbls[i],
-                  color: '#0284c7',
-                  dx: i === 0 ? -16 : (i % 2 === 1 ? -20 : 5),
-                  dy: i === 0 ? -9 : (i % 2 === 1 ? -11 : -4),
-                  r: 2.2,
-                  dur: 0.15
-                })),
+                { type: 'point', x: x2, y: 0, label: 'a1(b1)', color: '#0284c7', dx: -20, dy: -9, r: 2.3, dur: 0.15 },
+                { type: 'protractor', cx: x2, cy: 0, startDeg: -30, endDeg: 0, r: 16, label: '30°', measLabel: 'Stage 2 · Tilt Surface 30° to VP\nStraight edge a1(b1) stays on XY (in VP)', dur: 0.38 },
+                { type: 'line', x1: x2, y1: 0, x2: tv2Pts[4].x + 4 * Math.cos(-30 * DEG), y2: tv2Pts[4].y + 4 * Math.sin(-30 * DEG), style: 'proj', dur: 0.2 },
+                ...[1, 2, 3, 4].flatMap((i) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: ox1, srcY1: 0, srcX2: fv1[i].x, srcY2: 0,
+                    dstX1: x2, dstY1: 0, dstX2: tv2Pts[i].x, dstY2: tv2Pts[i].y,
+                    measLabel: `Transfer TV1 Station ${tv1StationLbls[i]} → ${tv2StationLbls[i]}\nTake R = a(b)→${tv1StationLbls[i]} (${tv2Pts[i].dist.toFixed(1)} mm) in TV1 → Needle at a1(b1), cut 30° ray`,
+                    dur: 0.56
+                  },
+                  {
+                    type: 'point', x: tv2Pts[i].x, y: tv2Pts[i].y, label: tv2StationLbls[i], color: '#0284c7',
+                    dx: i % 2 === 1 ? -16 : 5, dy: i % 2 === 1 ? -11 : -4, r: 2.2, dur: 0.12
+                  }
+                ]),
+                { type: 'line', x1: tv2Pts[0].x, y1: tv2Pts[0].y, x2: tv2Pts[4].x, y2: tv2Pts[4].y, style: 'hb', dur: 0.36 },
+                // Horizontal height loci from Stage 1 FV (a', 1'–7', b')
                 ...fv1.map((p, i) => ({
-                  type: 'line', x1: p.x, y1: p.y, x2: fv2[i].x + 6, y2: p.y, style: 'locus', dur: 0.16
+                  type: 'line', x1: p.x, y1: p.y, x2: fv2[i].x + 5, y2: p.y, style: 'locus', dur: 0.12
                 })),
-                ...[0, 1, 2, 3].map((i) => ({
-                  type: 'line', x1: tv2Pts[i].x, y1: tv2Pts[i].y, x2: tv2Pts[i].x, y2: oy1 + r + 3, style: 'proj', dur: 0.18
-                })),
-                ...fv2.map((p) => {
-                  const o = outOff(p.angDeg, 8);
-                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.14 };
+                // Vertical straight edge a1'–b1' from a1(b1)
+                { type: 'line', x1: x2, y1: 0, x2: x2, y2: fv1[8].y, style: 'proj', dur: 0.22 },
+                { type: 'line', x1: fv2[0].x, y1: fv2[0].y, x2: fv2[8].x, y2: fv2[8].y, style: 'hb', dur: 0.3 },
+                { type: 'point', x: fv2[0].x, y: fv2[0].y, label: "a1'", color: '#e11d48', dx: -14, dy: -8, r: 2.3, dur: 0.12 },
+                { type: 'point', x: fv2[8].x, y: fv2[8].y, label: "b1'", color: '#e11d48', dx: -14, dy: 7, r: 2.3, dur: 0.12 },
+                // Animated vertical locusStop projectors & chord centers c1–c7 for all 7 arc points (1₁'–7₁')
+                ...st2.flatMap((s) => {
+                  const stIdx = s.k <= 4 ? s.k : 8 - s.k;
+                  const o = outOff(s.arcPt.angDeg, 8);
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: tv2Pts[stIdx].x, y1: tv2Pts[stIdx].y,
+                      x2: s.arcPt.x, y2: s.arcPt.y,
+                      tx: s.arcPt.x, ty: s.arcPt.y,
+                      guideX1: fv1[s.k].x, guideY1: fv1[s.k].y, guideX2: s.arcPt.x + 4, guideY2: s.arcPt.y,
+                      measLabel: `Plot FV2 Point ${s.arcPt.lbl} (Station ${s.cLbl})\nVertical ray from ${tv2StationLbls[stIdx]} meets locus ${fv1[s.k].lbl} (width ${s.cLbl}→${s.arcPt.lbl} = ${s.chordW.toFixed(1)} mm)`,
+                      dur: 0.34
+                    },
+                    { type: 'point', x: s.x, y: s.y, label: s.cLbl, color: '#7c3aed', dx: s.k === 4 ? -32 : -15, dy: 3, r: 2.1, dur: 0.1 },
+                    { type: 'point', x: s.arcPt.x, y: s.arcPt.y, label: s.arcPt.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.1 }
+                  ];
                 }),
-                { type: 'polyline', pts: fv2, closed: false, smooth: 'semi', style: 'hb', dur: 0.42 },
-                { type: 'line', x1: fv2[6].x, y1: fv2[6].y, x2: fv2[0].x, y2: fv2[0].y, style: 'hb', dur: 0.16 }
+                { type: 'polyline', pts: fv2, closed: false, smooth: 'semi', style: 'hb', measLabel: 'Stage 2 FV Semi-Ellipse Complete\nChord widths from c1–c7 are ready for Stage 3!', dur: 0.5 }
               ]
             },
             {
               phase: 'Step 3',
-              title: 'Stage 3a: Tilt Straight Edge a2\'b2\' at 45° to HP & Construct FV Semi-Ellipse via Perpendicular Chords',
-              just: 'How to redraw the Stage 2 semi-ellipse accurately along tilted straight edge a2\'b2\' (45° to HP): (1) Draw a 45° ray from a2\' and transfer straight edge length a1\'b1\' (80 mm) via Bow Compass to locate b2\'; (2) Copy the 5 chord station positions along a1\'b1\' onto a2\'b2\' via Bow Compass; (3) Draw 5 perpendicular lines at 90° to a2\'b2\' toward the curved side; (4) Transfer each perpendicular offset from Stage 2 onto those lines via Bow Compass to plot 1₂\'–5₂\'; (5) Join all 7 points smoothly.',
+              title: 'Stage 3a: Tilt Straight Edge a2\'b2\' at 45° to HP, Transfer Centers c1–c7 → d1–d7 via Compass & Draw 90° Lines',
+              just: 'Mark a2\' above XY and draw a ray inclined at 45° to HP. Use the Bow Compass to transfer the full straight edge length a1\'→b1\' (80.0 mm) to locate b2\'. Next, measure each chord center distance from a1\' to c1, c2, c3, c4(o1\'), c5, c6, c7 in Stage 2 FV and cut them along a2\'–b2\' to locate d1–d7, then draw 7 extended 90° perpendicular guide lines.',
               ops: [
-                { type: 'line', x1: a3p.x - 6, y1: a3p.y, x2: a3p.x + 34, y2: a3p.y, style: 'proj', dur: 0.2 },
-                { type: 'point', x: a3p.x, y: a3p.y, label: "a2'", color: '#0f172a', dx: -14, dy: 4, r: 2.3, dur: 0.2 },
-                { type: 'protractor', cx: a3p.x, cy: a3p.y, startDeg: 0, endDeg: 45, r: 18, label: '45°', measLabel: 'Given Angle: Straight Edge 45° to HP', dur: 0.35 },
-                { type: 'line', x1: a3p.x, y1: a3p.y, x2: fv3[6].x + 4 * ux, y2: fv3[6].y + 4 * uy, style: 'proj', dur: 0.25 },
-                { type: 'compassTransfer', srcX1: fv2[0].x, srcY1: fv2[0].y, srcX2: fv2[6].x, srcY2: fv2[6].y, dstX1: fv3[0].x, dstY1: fv3[0].y, dstX2: fv3[6].x, dstY2: fv3[6].y, dur: 0.45 },
-                { type: 'point', x: fv3[6].x, y: fv3[6].y, label: "b2'", color: '#0f172a', dx: 4, dy: 6, r: 2.3, dur: 0.2 },
-                { type: 'line', x1: fv3[0].x, y1: fv3[0].y, x2: fv3[6].x, y2: fv3[6].y, style: 'hb', dur: 0.28 },
-                ...st3.map((s) => ({
+                { type: 'line', x1: a3p.x - 6, y1: a3p.y, x2: a3p.x + 36, y2: a3p.y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: a3p.x, y: a3p.y, label: "a2'", color: '#0f172a', dx: -15, dy: 5, r: 2.4, dur: 0.16 },
+                { type: 'protractor', cx: a3p.x, cy: a3p.y, startDeg: 0, endDeg: 45, r: 18, label: '45°', measLabel: 'Stage 3a · Tilt Straight Edge 45° to HP\nStraight edge a2\'b2\' remains in VP & makes 45° with HP', dur: 0.4 },
+                { type: 'line', x1: a3p.x, y1: a3p.y, x2: fv3[8].x + 4 * ux, y2: fv3[8].y + 4 * uy, style: 'proj', dur: 0.24 },
+                {
                   type: 'compassTransfer',
-                  srcX1: fv2[0].x, srcY1: fv2[0].y,
-                  srcX2: s.srcSt.x, srcY2: s.srcSt.y,
-                  dstX1: fv3[0].x, dstY1: fv3[0].y,
-                  dstX2: s.x, dstY2: s.y,
-                  dur: 0.26
-                })),
-                ...st3.map((s) => ({
-                  type: 'point', x: s.x, y: s.y, color: '#64748b', r: 1.9, dur: 0.1
-                })),
-                ...st3.map((s) => ({
-                  type: 'line', x1: s.x, y1: s.y, x2: s.arcPt.x, y2: s.arcPt.y, style: 'proj', dur: 0.2
-                })),
-                ...st3.map((s) => ({
-                  type: 'compassTransfer',
-                  srcX1: s.srcSt.x, srcY1: s.srcSt.y,
-                  srcX2: s.srcSt.arcPt.x, srcY2: s.srcSt.arcPt.y,
-                  dstX1: s.x, dstY1: s.y,
-                  dstX2: s.arcPt.x, dstY2: s.arcPt.y,
-                  dur: 0.26
-                })),
-                ...fv3.map((p, i) => {
-                  if (i === 0 || i === 6) return null;
-                  const o = outOff(p.angDeg, 8);
-                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.13 };
-                }).filter(Boolean),
-                { type: 'polyline', pts: fv3, closed: false, smooth: 'semi', style: 'hb', dur: 0.5 }
+                  srcX1: fv2[0].x, srcY1: fv2[0].y, srcX2: fv2[8].x, srcY2: fv2[8].y,
+                  dstX1: fv3[0].x, dstY1: fv3[0].y, dstX2: fv3[8].x, dstY2: fv3[8].y,
+                  measLabel: 'Transfer Straight Edge Length → b2\'\nTake R = a1\'→b1\' (80.0 mm) in FV2 → Needle at a2\', cut 45° ray at b2\'',
+                  dur: 0.68
+                },
+                { type: 'point', x: fv3[8].x, y: fv3[8].y, label: "b2'", color: '#0f172a', dx: 4, dy: 6, r: 2.4, dur: 0.16 },
+                { type: 'line', x1: fv3[0].x, y1: fv3[0].y, x2: fv3[8].x, y2: fv3[8].y, style: 'hb', dur: 0.3 },
+                // Transfer all 7 chord station centers c1..c7 -> d1..d7 along a2'-b2' & draw extended 90° perpendicular guide lines
+                ...st3.flatMap((s) => [
+                  {
+                    type: 'compassTransfer',
+                    srcX1: fv2[0].x, srcY1: fv2[0].y, srcX2: s.srcSt.x, srcY2: s.srcSt.y,
+                    dstX1: a3p.x, dstY1: a3p.y, dstX2: s.x, dstY2: s.y,
+                    measLabel: `Locate Chord Center ${s.dLbl} (Station ${s.k}/7)\nTake R = a1'→${s.cLbl} (${s.srcSt.distAlong.toFixed(1)} mm) in FV2 → Needle at a2', mark ${s.dLbl}`,
+                    dur: 0.6
+                  },
+                  {
+                    type: 'point', x: s.x, y: s.y, label: s.dLbl, color: '#7c3aed', dx: s.k === 4 ? -32 : -15, dy: 6, r: 2.2, dur: 0.12
+                  },
+                  {
+                    type: 'line', x1: s.x, y1: s.y, x2: s.extPt.x, y2: s.extPt.y, style: 'proj',
+                    measLabel: `Draw 90° Perpendicular Line at ${s.dLbl}\nLine ⊥ a2'b2' will hold point ${s.arcPt.lbl}`,
+                    dur: 0.28
+                  }
+                ])
               ]
             },
             {
               phase: 'Step 4',
-              title: 'Stage 3b: Project All 7 Generators Downward & Mark All 7 Final TV Intersections',
-              just: 'Draw horizontal locus lines from Stage 2 TV stations (1₁(5₁), 2₁(4₁), 3₁) and vertical projectors downward from all 7 points of Stage 3 FV (a2\', 1₂\'–5₂\', b2\'). Mark every intersection a2, 1₂–5₂, b2 (with a2 and b2 resting on XY in VP) and join the smooth final Top View semi-ellipse.',
+              title: 'Stage 3b: Trace Out All 7 Curved Semi-Ellipse Points (1₂\'–7₂\') via Compass Radii & Join Smooth Curve',
+              just: 'Watch how every single semi-ellipse point is traced accurately from Stage 2 FV: For each station d1–d7 on the 45° edge a2\'b2\', open the Bow Compass to the exact horizontal chord width in Stage 2 (c1→1₁\' = 13.3 mm, c2→2₁\' = 24.5 mm, c3→3₁\' = 32.0 mm, c4→4₁\' = 34.6 mm max width, c5→5₁\' = 32.0 mm, c6→6₁\' = 24.5 mm, c7→7₁\' = 13.3 mm), plant the needle at d1–d7, and cut the 90° line to plot 1₂\'–7₂\'. Join a2\'–1₂\'–2₂\'–3₂\'–4₂\'–5₂\'–6₂\'–7₂\'–b2\' smoothly in HB.',
               ops: [
-                ...[1, 2, 3].map((i) => ({
-                  type: 'line', x1: tv2Pts[i].x, y1: tv2Pts[i].y, x2: Math.max(...fv3.map((q) => q.x)) + 10, y2: tv2Pts[i].y, style: 'locus', dur: 0.2
+                ...st3.flatMap((s) => {
+                  const radStr = s.srcSt.chordW.toFixed(1);
+                  const note = s.k === 4 ? ' (Maximum Semi-Minor Axis)' : '';
+                  const o = outOff(s.arcPt.angDeg, 9);
+                  return [
+                    {
+                      type: 'compassTransfer',
+                      srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.arcPt.x, srcY2: s.srcSt.arcPt.y,
+                      dstX1: s.x, dstY1: s.y, dstX2: s.arcPt.x, dstY2: s.arcPt.y,
+                      measLabel: `Plot Point ${s.arcPt.lbl} · Station ${s.dLbl}${note}\nMeasure R = ${s.cLbl}→${s.srcSt.arcPt.lbl} (${radStr} mm) in FV2 → Needle at ${s.dLbl}, cut 90° line at ${s.arcPt.lbl}`,
+                      dur: 0.8
+                    },
+                    {
+                      type: 'point', x: s.arcPt.x, y: s.arcPt.y, label: s.arcPt.lbl, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.4, dur: 0.16
+                    }
+                  ];
+                }),
+                {
+                  type: 'polyline', pts: fv3, closed: false, smooth: 'semi', style: 'hb',
+                  measLabel: 'Tilted FV3 Semi-Ellipse Complete!\nJoin a2\'→1₂\'→2₂\'→3₂\'→4₂\'→5₂\'→6₂\'→7₂\'→b2\' smoothly',
+                  dur: 0.72
+                }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Final Image (TV3): Project All 9 Points Downward & Trace Every Intersection (a2, 1₂–7₂, b2)',
+              just: 'Project horizontal depth loci rightward from Stage 2 TV stations 1₁(7₁), 2₁(6₁), 3₁(5₁), and 4₁. Watch each vertical projector drop from Stage 3 FV (a2\', 1₂\'–7₂\', b2\') to intersect its matching depth locus and mark all 9 final Top View points (a2 and b2 lie directly on XY in VP). Join a2–1₂–2₂–3₂–4₂–5₂–6₂–7₂–b2 smoothly and close straight edge a2–b2 on XY.',
+              ops: [
+                ...[1, 2, 3, 4].map((i) => ({
+                  type: 'line', x1: tv2Pts[i].x, y1: tv2Pts[i].y, x2: Math.max(...fv3.map((q) => q.x)) + 10, y2: tv2Pts[i].y, style: 'locus', dur: 0.16
                 })),
-                ...fv3.map((p) => ({
-                  type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.ty - 3, style: 'proj', dur: 0.18
-                })),
-                ...tv3.map((p, i) => ({
-                  type: 'point',
-                  x: p.x,
-                  y: p.y,
-                  label: p.lbl,
-                  color: '#e11d48',
-                  dx: i === 0 ? -12 : i === 6 ? 4 : 4,
-                  dy: (i === 0 || i === 6) ? 6 : -8,
-                  r: 2.3,
-                  dur: 0.15
-                })),
-                { type: 'polyline', pts: tv3, closed: false, smooth: 'semi', style: 'hb', dur: 0.5 },
-                { type: 'line', x1: tv3[6].x, y1: tv3[6].y, x2: tv3[0].x, y2: tv3[0].y, style: 'hb', dur: 0.18 }
+                ...fv3.flatMap((p, i) => {
+                  const stIdx = i <= 4 ? i : 8 - i;
+                  const onXY = i === 0 || i === 8;
+                  return [
+                    {
+                      type: 'locusStop',
+                      x1: p.x, y1: p.y, x2: p.x, y2: p.ty, tx: p.x, ty: p.ty,
+                      guideX1: tv2Pts[stIdx].x, guideY1: tv2Pts[stIdx].y, guideX2: p.x + 4, guideY2: p.ty,
+                      measLabel: `Plot Final TV3 Point ${p.tvLbl} (${i + 1}/9)\nVertical ray from ${p.lbl} meets depth locus from ${tv2StationLbls[stIdx]}${onXY ? ' (on XY in VP!)' : ''}`,
+                      dur: 0.32
+                    },
+                    {
+                      type: 'point',
+                      x: p.x,
+                      y: p.ty,
+                      label: p.tvLbl,
+                      color: '#e11d48',
+                      dx: i === 0 ? -14 : i === 8 ? 5 : (i < 4 ? -12 : 4),
+                      dy: onXY ? 6 : (i === 4 ? -10 : -8),
+                      r: 2.4,
+                      dur: 0.12
+                    }
+                  ];
+                }),
+                {
+                  type: 'polyline', pts: tv3, closed: false, smooth: 'semi', style: 'hb',
+                  measLabel: 'Final Top View Semi-Ellipse Complete!\nJoin a2→1₂→2₂→3₂→4₂→5₂→6₂→7₂→b2 smoothly',
+                  dur: 0.65
+                },
+                { type: 'line', x1: tv3[8].x, y1: tv3[8].y, x2: tv3[0].x, y2: tv3[0].y, style: 'hb', dur: 0.25 }
               ]
             }
           ]
@@ -11696,6 +12093,31 @@
 
         loadQuestion(activeQuestion);
         engine.start();
+
+        // Run ~4.8s Opening Splash Animation (hold drawing at Step 1 start until reveal, tap to skip)
+        const introSplash = document.getElementById('introSplash');
+        if (introSplash) {
+          engine.playing = false;
+          let splashDismissed = false;
+          const dismissSplash = () => {
+            if (splashDismissed) return;
+            splashDismissed = true;
+            introSplash.classList.add('splash-hide');
+            engine.fitToScreen();
+            engine.playing = true;
+            syncUI();
+            setTimeout(() => {
+              if (introSplash && introSplash.parentNode) {
+                introSplash.parentNode.removeChild(introSplash);
+              }
+            }, 480);
+          };
+          const splashTimer = setTimeout(dismissSplash, 4750);
+          introSplash.addEventListener('click', () => {
+            clearTimeout(splashTimer);
+            dismissSplash();
+          });
+        }
       }
 
       if (document.readyState === 'loading') {
