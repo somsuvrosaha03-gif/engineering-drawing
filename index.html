@@ -442,9 +442,27 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       white-space: nowrap;
       transition: all 0.15s ease;
+    }
+
+    .ui-ico {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .btn-primary .ui-ico .ico-red {
+      fill: #fff8f0;
+      stroke: #fff8f0;
+    }
+
+    .btn-primary .ui-ico .ico-gold {
+      stroke: #ffd38b;
+      fill: none;
     }
 
     .btn:hover {
@@ -1372,6 +1390,80 @@
           <textPath href="#gcettsBotArc" startOffset="50%" text-anchor="middle">GOVT. OF WEST BENGAL</textPath>
         </text>
       </symbol>
+
+      <!-- Professional Red & Gold UI Icons -->
+      <symbol id="ico-sheets" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="14" height="14" rx="2.2" fill="rgba(227,82,82,0.28)" stroke="#fc9e42" stroke-width="1.8" />
+        <path d="M7 20h12a2 2 0 0 0 2-2V7" fill="none" stroke="#ffd38b" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M7 9h6M7 13h4" stroke="#e35252" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-center" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7" fill="rgba(227,82,82,0.22)" stroke="#ffd38b" stroke-width="1.8" />
+        <circle class="ico-red" cx="12" cy="12" r="2.3" fill="#e35252" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#fc9e42" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-rotate" viewBox="0 0 24 24">
+        <path d="M20 11A8 8 0 0 0 6.3 5.3L4 7.6" fill="none" stroke="#ffd38b" stroke-width="1.9" stroke-linecap="round" />
+        <path d="M4 3.5v4.5h4.5" fill="none" stroke="#e35252" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M4 13a8 8 0 0 0 13.7 5.7L20 16.4" fill="none" stroke="#fc9e42" stroke-width="1.9" stroke-linecap="round" />
+        <path d="M20 20.5V16h-4.5" fill="none" stroke="#e35252" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+
+      <symbol id="ico-fullscreen" viewBox="0 0 24 24">
+        <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" fill="none" stroke="#ffd38b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="8.5" y="8.5" width="7" height="7" rx="1" fill="rgba(227,82,82,0.32)" stroke="#e35252" stroke-width="1.5" />
+      </symbol>
+
+      <symbol id="ico-dims" viewBox="0 0 24 24">
+        <path d="M4 20L20 4v16H4z" fill="rgba(227,82,82,0.25)" stroke="#ffd38b" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M10 20v-2.5M14 20v-2.5M18 20v-2.5" stroke="#e35252" stroke-width="1.7" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-measure" viewBox="0 0 24 24">
+        <rect x="3" y="8" width="18" height="8" rx="1.8" fill="rgba(227,82,82,0.25)" stroke="#ffd38b" stroke-width="1.8" />
+        <path d="M7 8v4M11 8v2.5M15 8v4M19 8v2.5" stroke="#e35252" stroke-width="1.7" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-plus" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" fill="rgba(227,82,82,0.26)" stroke="#ffd38b" stroke-width="1.8" />
+        <path d="M12 8v8M8 12h8" stroke="#e35252" stroke-width="2.1" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-download" viewBox="0 0 24 24">
+        <path d="M12 3v11" stroke="#e35252" stroke-width="2" stroke-linecap="round" />
+        <path d="M8 10.5L12 14.5l4-4" fill="none" stroke="#ffd38b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2" fill="none" stroke="#fc9e42" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-details" viewBox="0 0 24 24">
+        <rect x="4" y="3.5" width="16" height="17" rx="2" fill="rgba(227,82,82,0.22)" stroke="#ffd38b" stroke-width="1.8" />
+        <path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="#e35252" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+
+      <symbol id="ico-play" viewBox="0 0 24 24">
+        <polygon class="ico-red" points="7,5 19,12 7,19" fill="#ffd38b" stroke="#ffd38b" stroke-width="1.5" stroke-linejoin="round" />
+      </symbol>
+
+      <symbol id="ico-pause" viewBox="0 0 24 24">
+        <rect class="ico-red" x="6.5" y="5" width="3.8" height="14" rx="1" fill="#ffd38b" />
+        <rect class="ico-red" x="13.7" y="5" width="3.8" height="14" rx="1" fill="#ffd38b" />
+      </symbol>
+
+      <symbol id="ico-prev" viewBox="0 0 24 24">
+        <rect x="5.5" y="5.5" width="2.4" height="13" rx="0.8" fill="#e35252" />
+        <polygon points="18.5,5.5 9.5,12 18.5,18.5" fill="#ffd38b" stroke="#ffd38b" stroke-width="1.2" stroke-linejoin="round" />
+      </symbol>
+
+      <symbol id="ico-next" viewBox="0 0 24 24">
+        <polygon points="5.5,5.5 14.5,12 5.5,18.5" fill="#ffd38b" stroke="#ffd38b" stroke-width="1.2" stroke-linejoin="round" />
+        <rect x="16.1" y="5.5" width="2.4" height="13" rx="0.8" fill="#e35252" />
+      </symbol>
+
+      <symbol id="ico-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" stroke="#e35252" stroke-width="2.1" stroke-linecap="round" />
+      </symbol>
     </defs>
   </svg>
 
@@ -1430,19 +1522,19 @@
       <!-- Tier 2: Sheet Picker Button, Question Selector & Drafting Tools -->
       <div class="toolbar-row">
         <div class="q-select-group">
-          <button id="chooseSheetBtn" class="btn btn-accent-soft" title="Open sheet selector to choose which sheet to solve">📚 Choose Sheet</button>
+          <button id="chooseSheetBtn" class="btn btn-accent-soft" title="Open sheet selector to choose which sheet to solve"><svg class="ui-ico" aria-hidden="true"><use href="#ico-sheets" /></svg><span>Choose Sheet</span></button>
           <select id="questionSelect" class="q-select" aria-label="Select Question"></select>
         </div>
 
         <div class="tool-group">
-          <button id="centerViewBtn" class="btn" title="Center &amp; fit active drawing on screen">🎯 Center View</button>
-          <button id="rotateSheetBtn" class="btn" title="Rotate drawing sheet 90° for portrait/landscape mobile screens">🔄 Rotate 90°</button>
-          <button id="fullscreenBtn" class="btn" title="Toggle full screen view">⛶ Full Screen</button>
-          <button id="toggleDimsBtn" class="btn active" title="Show or hide dimension lines">📐 Hide Dims</button>
-          <button id="measureBtn" class="btn" title="Measure distance &amp; angles on sheet">📏 Measure</button>
-          <button id="customBtn" class="btn" title="Create custom drawing problem">+ Custom</button>
-          <button id="exportBtn" class="btn" title="Download completed sheet as PNG">⬇ PNG</button>
-          <button id="drawerToggleBtn" class="btn active" title="Toggle step explanation &amp; timeline">📋 Details</button>
+          <button id="centerViewBtn" class="btn" title="Center &amp; fit active drawing on screen"><svg class="ui-ico" aria-hidden="true"><use href="#ico-center" /></svg><span>Center View</span></button>
+          <button id="rotateSheetBtn" class="btn" title="Rotate drawing sheet 90° for portrait/landscape mobile screens"><svg class="ui-ico" aria-hidden="true"><use href="#ico-rotate" /></svg><span>Rotate 90°</span></button>
+          <button id="fullscreenBtn" class="btn" title="Toggle full screen view"><svg class="ui-ico" aria-hidden="true"><use href="#ico-fullscreen" /></svg><span>Full Screen</span></button>
+          <button id="toggleDimsBtn" class="btn active" title="Show or hide dimension lines"><svg class="ui-ico" aria-hidden="true"><use href="#ico-dims" /></svg><span>Hide Dims</span></button>
+          <button id="measureBtn" class="btn" title="Measure distance &amp; angles on sheet"><svg class="ui-ico" aria-hidden="true"><use href="#ico-measure" /></svg><span>Measure</span></button>
+          <button id="customBtn" class="btn" title="Create custom drawing problem"><svg class="ui-ico" aria-hidden="true"><use href="#ico-plus" /></svg><span>Custom</span></button>
+          <button id="exportBtn" class="btn" title="Download completed sheet as PNG"><svg class="ui-ico" aria-hidden="true"><use href="#ico-download" /></svg><span>PNG</span></button>
+          <button id="drawerToggleBtn" class="btn active" title="Toggle step explanation &amp; timeline"><svg class="ui-ico" aria-hidden="true"><use href="#ico-details" /></svg><span>Details</span></button>
         </div>
       </div>
     </header>
@@ -1459,9 +1551,9 @@
         <canvas id="sheetCanvas"></canvas>
 
         <div class="canvas-fab-group">
-          <button class="canvas-fab" id="fabCenterBtn" title="Center drawing on screen">🎯 Center</button>
-          <button class="canvas-fab" id="fabRotateBtn" title="Rotate sheet 90° for portrait/landscape view">🔄 Rotate 90°</button>
-          <button class="canvas-fab" id="fabFullscreenBtn" title="Toggle full screen">⛶ Full Screen</button>
+          <button class="canvas-fab" id="fabCenterBtn" title="Center drawing on screen"><svg class="ui-ico" aria-hidden="true"><use href="#ico-center" /></svg><span>Center</span></button>
+          <button class="canvas-fab" id="fabRotateBtn" title="Rotate sheet 90° for portrait/landscape view"><svg class="ui-ico" aria-hidden="true"><use href="#ico-rotate" /></svg><span>Rotate 90°</span></button>
+          <button class="canvas-fab" id="fabFullscreenBtn" title="Toggle full screen"><svg class="ui-ico" aria-hidden="true"><use href="#ico-fullscreen" /></svg><span>Full Screen</span></button>
         </div>
 
         <div class="measure-hud" id="measureHud">
@@ -1474,7 +1566,7 @@
       <aside class="drawer" id="detailsDrawer">
         <div class="drawer-header">
           <h3 id="drawerHeaderCode">S6-Q1 · Section of Solids</h3>
-          <button class="btn" id="drawerCloseBtn">✕</button>
+          <button class="btn" id="drawerCloseBtn" aria-label="Close details"><svg class="ui-ico" aria-hidden="true"><use href="#ico-close" /></svg></button>
         </div>
         <div class="drawer-body">
           <div class="info-card">
@@ -1505,9 +1597,9 @@
 
       <div class="transport-row">
         <div class="transport-left">
-          <button id="playPauseBtn" class="btn btn-primary">Pause</button>
-          <button id="prevStepBtn" class="btn" title="Previous Step">⏮ Prev</button>
-          <button id="nextStepBtn" class="btn" title="Next Step">Next ⏭</button>
+          <button id="playPauseBtn" class="btn btn-primary"><svg class="ui-ico" aria-hidden="true"><use href="#ico-pause" /></svg><span>Pause</span></button>
+          <button id="prevStepBtn" class="btn" title="Previous Step"><svg class="ui-ico" aria-hidden="true"><use href="#ico-prev" /></svg><span>Prev</span></button>
+          <button id="nextStepBtn" class="btn" title="Next Step"><span>Next</span><svg class="ui-ico" aria-hidden="true"><use href="#ico-next" /></svg></button>
           <span class="step-badge" id="stepCounter">Step 1 / 6</span>
           <span class="step-title-pill" id="compactStepTitle">Loading...</span>
         </div>
@@ -1545,7 +1637,7 @@
             <p>Govt. College of Engineering &amp; Textile Technology, Serampore · Studio by Somsuvro</p>
           </div>
         </div>
-        <button class="btn" id="sheetPickerCloseBtn" title="Close">✕</button>
+        <button class="btn" id="sheetPickerCloseBtn" title="Close" aria-label="Close sheet picker"><svg class="ui-ico" aria-hidden="true"><use href="#ico-close" /></svg></button>
       </div>
 
       <div class="picker-grid" id="sheetPickerGrid">
@@ -1799,14 +1891,12 @@
           const c2y = p2.y - (p3.y - p1.y) * k;
           for (let s = 0; s < sub; s++) {
             const u = s / sub;
-            const mu = 1 - u;
-            const b0 = mu * mu * mu;
-            const b1 = 3 * mu * mu * u;
-            const b2 = 3 * mu * u * u;
-            const b3 = u * u * u;
+            const om = 1 - u;
+            const om2 = om * om;
+            const u2 = u * u;
             out.push({
-              x: b0 * p1.x + b1 * c1x + b2 * c2x + b3 * p2.x,
-              y: b0 * p1.y + b1 * c1y + b2 * c2y + b3 * p2.y
+              x: om2 * om * p1.x + 3 * om2 * u * c1x + 3 * om * u2 * c2x + u2 * u * p2.x,
+              y: om2 * om * p1.y + 3 * om2 * u * c1y + 3 * om * u2 * c2y + u2 * u * p2.y
             });
           }
         };
@@ -2234,42 +2324,188 @@
           ctx.restore();
         }
 
-        _drawCompassVisual(px, py, qx, qy, color = '#0284c7') {
+        _drawPulseRing(sx, sy, color, phase = 0.5, baseR = 3.5) {
           const ctx = this.ctx;
           const u = this._uiScale();
-          const mx = 0.5 * (px + qx);
-          const my = 0.5 * (py + qy);
-          const dist = Math.hypot(qx - px, qy - py);
-          const nx = dist > 1 ? -(qy - py) / dist : 0;
-          const ny = dist > 1 ? (qx - px) / dist : -1;
-          const apexH = Math.max(24 * u, Math.min(48 * u, dist * 0.72));
-          const ax = mx + nx * apexH;
-          const ay = my + ny * apexH;
-
+          const p = ((phase % 1) + 1) % 1;
+          const rOuter = (baseR + p * 8.5) * u;
+          const alpha = Math.max(0.08, (1 - p) * 0.72);
           ctx.save();
           ctx.setLineDash([]);
           ctx.strokeStyle = color;
-          ctx.lineWidth = Math.max(1.4, 2 * u);
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = Math.max(1.2, 1.8 * u);
           ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(ax, ay);
-          ctx.lineTo(qx, qy);
+          ctx.arc(sx, sy, rOuter, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, Math.max(2.0, 2.7 * u), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        _drawCompassVisual(px, py, qx, qy, opts = {}) {
+          const ctx = this.ctx;
+          const u = this._uiScale();
+          const lift = Math.max(0, Math.min(1, typeof opts === 'object' ? (opts.lift || 0) : 0));
+          const liftY = lift * 11 * u;
+
+          const pTipX = px;
+          const pTipY = py - liftY;
+          const qTipX = qx;
+          const qTipY = qy - liftY;
+
+          const dist = Math.hypot(qTipX - pTipX, qTipY - pTipY);
+          const mx = 0.5 * (pTipX + qTipX);
+          const smoothTopY = 0.5 * (pTipY + qTipY - Math.hypot(pTipY - qTipY, 14 * u));
+          const apexH = Math.max(38 * u, Math.min(76 * u, 30 * u + dist * 0.34));
+          const ax = mx + 5 * u;
+          const ay = smoothTopY - apexH;
+
+          const drawTapered = (x1, y1, x2, y2, w1, w2, fill, stroke = null) => {
+            const dx = x2 - x1, dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 0.5) return;
+            const nx = -dy / len, ny = dx / len;
+            ctx.beginPath();
+            ctx.moveTo(x1 + nx * w1, y1 + ny * w1);
+            ctx.lineTo(x2 + nx * w2, y2 + ny * w2);
+            ctx.lineTo(x2 - nx * w2, y2 - ny * w2);
+            ctx.lineTo(x1 - nx * w1, y1 - ny * w1);
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (stroke) {
+              ctx.strokeStyle = stroke;
+              ctx.lineWidth = Math.max(0.65, 0.9 * u);
+              ctx.stroke();
+            }
+          };
+
+          ctx.save();
+          ctx.setLineDash([]);
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+
+          // Subtle paper contact shadows under needle nib and pencil tip
+          ctx.fillStyle = `rgba(15, 23, 42, ${0.22 - lift * 0.1})`;
+          ctx.beginPath();
+          ctx.ellipse(px, py + 1.2 * u, (3.2 + lift * 2.2) * u, (1.6 + lift * 1.1) * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(qx, qy + 1.2 * u, (3.2 + lift * 2.2) * u, (1.6 + lift * 1.1) * u, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bow-compass adjusting screw bar between legs
+          const b1x = ax + (pTipX - ax) * 0.42;
+          const b1y = ay + (pTipY - ay) * 0.42;
+          const b2x = ax + (qTipX - ax) * 0.42;
+          const b2y = ay + (qTipY - ay) * 0.42;
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = Math.max(1.2, 1.7 * u);
+          ctx.beginPath();
+          ctx.moveTo(b1x, b1y);
+          ctx.lineTo(b2x, b2y);
+          ctx.stroke();
+
+          const wheelX = 0.5 * (b1x + b2x);
+          const wheelY = 0.5 * (b1y + b2y);
+          ctx.fillStyle = '#fc9e42';
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = Math.max(0.7, 0.9 * u);
+          ctx.beginPath();
+          ctx.arc(wheelX, wheelY, 2.6 * u, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // 1) NEEDLE / NIB LEG (metallic steel arm + collar + razor steel nib touching pTip)
+          const pArmEndX = ax + (pTipX - ax) * 0.76;
+          const pArmEndY = ay + (pTipY - ay) * 0.76;
+          drawTapered(ax, ay, pArmEndX, pArmEndY, 2.5 * u, 1.7 * u, '#94a3b8', '#334155');
+          drawTapered(ax, ay, pArmEndX, pArmEndY, 0.8 * u, 0.5 * u, '#e2e8f0');
+
+          // Nib shoulder collar
+          const pColX = ax + (pTipX - ax) * 0.72;
+          const pColY = ay + (pTipY - ay) * 0.72;
+          drawTapered(pColX, pColY, pArmEndX, pArmEndY, 2.4 * u, 2.1 * u, '#334155', '#0f172a');
+
+          // Sharp steel needle nib
+          drawTapered(pArmEndX, pArmEndY, pTipX, pTipY, 1.15 * u, 0.22 * u, '#1e293b', '#0f172a');
+
+          // 2) COMPASS PENCIL LEG (metallic clamp arm + golden pencil barrel + wood cone + graphite tip)
+          const qClampX = ax + (qTipX - ax) * 0.58;
+          const qClampY = ay + (qTipY - ay) * 0.58;
+          drawTapered(ax, ay, qClampX, qClampY, 2.5 * u, 1.9 * u, '#94a3b8', '#334155');
+          drawTapered(ax, ay, qClampX, qClampY, 0.8 * u, 0.5 * u, '#e2e8f0');
+
+          // Pencil axis unit vector pointing from clamp to qTip
+          const qdx = qTipX - ax, qdy = qTipY - ay;
+          const qLen = Math.max(1, Math.hypot(qdx, qdy));
+          const qux = qdx / qLen, quy = qdy / qLen;
+
+          const pencilTopX = qClampX - qux * (12 * u);
+          const pencilTopY = qClampY - quy * (12 * u);
+          const eraserEndX = pencilTopX + qux * (3.2 * u);
+          const eraserEndY = pencilTopY + quy * (3.2 * u);
+          const ferruleEndX = eraserEndX + qux * (2.2 * u);
+          const ferruleEndY = eraserEndY + quy * (2.2 * u);
+          const woodStartX = qTipX - qux * Math.min(qLen * 0.24, 11.5 * u);
+          const woodStartY = qTipY - quy * Math.min(qLen * 0.24, 11.5 * u);
+          const leadStartX = qTipX - qux * Math.min(qLen * 0.085, 4.2 * u);
+          const leadStartY = qTipY - quy * Math.min(qLen * 0.085, 4.2 * u);
+
+          // Crimson pencil cap + silver ferrule + golden-amber barrel
+          drawTapered(pencilTopX, pencilTopY, eraserEndX, eraserEndY, 2.3 * u, 2.3 * u, '#e35252', '#7f1d1d');
+          drawTapered(eraserEndX, eraserEndY, ferruleEndX, ferruleEndY, 2.35 * u, 2.35 * u, '#cbd5e1', '#475569');
+          drawTapered(ferruleEndX, ferruleEndY, woodStartX, woodStartY, 2.3 * u, 2.25 * u, '#f59e0b', '#92400e');
+          drawTapered(ferruleEndX, ferruleEndY, woodStartX, woodStartY, 0.85 * u, 0.8 * u, '#fde68a');
+
+          // Shaved wood cone & sharp dark graphite tip touching qTip
+          drawTapered(woodStartX, woodStartY, leadStartX, leadStartY, 2.2 * u, 0.85 * u, '#f3d5a5', '#a16207');
+          drawTapered(leadStartX, leadStartY, qTipX, qTipY, 0.85 * u, 0.2 * u, '#0f172a', '#0f172a');
+
+          // Pencil clamp sleeve & gold tightening screw
+          const clampBackX = qClampX - qux * (3.2 * u);
+          const clampBackY = qClampY - quy * (3.2 * u);
+          const clampFwdX = qClampX + qux * (2.6 * u);
+          const clampFwdY = qClampY + quy * (2.6 * u);
+          drawTapered(clampBackX, clampBackY, clampFwdX, clampFwdY, 3.0 * u, 2.9 * u, '#334155', '#0f172a');
+
+          // 3) TOP KNURLED HANDLE & BOW HINGE JOINT
+          drawTapered(ax, ay - 11 * u, ax, ay - 2.5 * u, 1.5 * u, 1.7 * u, '#64748b', '#1e293b');
+          ctx.fillStyle = '#fc9e42';
+          ctx.beginPath();
+          ctx.arc(ax, ay - 11.5 * u, 1.8 * u, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#ffd38b';
+          ctx.lineWidth = Math.max(1.1, 1.4 * u);
+          ctx.beginPath();
+          ctx.arc(ax, ay, 4.0 * u, 0, Math.PI * 2);
+          ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
-          ctx.arc(ax, ay, 3.2 * u, 0, Math.PI * 2);
+          ctx.arc(ax, ay, 1.5 * u, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath();
-          ctx.arc(px, py, 2.6 * u, 0, Math.PI * 2);
-          ctx.fill();
+          // Crisp paper contact indicator dots (red for needle nib, green for pencil tip)
+          if (lift < 0.25) {
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(px, py, 2.1 * u, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath();
+            ctx.arc(qx, qy, 2.1 * u, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
-          ctx.fillStyle = '#16a34a';
-          ctx.beginPath();
-          ctx.arc(qx, qy, 2.8 * u, 0, Math.PI * 2);
-          ctx.fill();
           ctx.restore();
         }
 
@@ -2524,13 +2760,51 @@
           if (op.type === 'circle') {
             const rPx = Math.max(0.5, (Number(op.r) || 0) * this.scale);
             const c = this.toScreen(op.cx, op.cy);
+            if (!isCurrentStep) {
+              ctx.save();
+              this._applyStrokeStyle(ctx, op.style || 'hb');
+              ctx.beginPath();
+              ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+              return { sx: c.x + rPx, sy: c.y };
+            }
+
+            if (t < 0.16) {
+              // Phase 1: Pin steel nib at center & open compass pencil to circle radius
+              const k = t / 0.16;
+              const qx = c.x + rPx * k;
+              const qy = c.y;
+              ctx.save();
+              ctx.strokeStyle = 'rgba(22, 163, 74, 0.55)';
+              ctx.lineWidth = Math.max(1.0, 1.35 * u);
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.moveTo(c.x, c.y);
+              ctx.lineTo(qx, qy);
+              ctx.stroke();
+              ctx.restore();
+              this._drawPulseRing(c.x, c.y, '#dc2626', k, 3.2);
+              this._drawCompassVisual(c.x, c.y, qx, qy, { lift: (1 - k) * 0.35 });
+              return { sx: qx, sy: qy };
+            }
+
+            const sweepT = Math.min(1, (t - 0.16) / 0.84);
+            const endAng = Math.PI * 2 * sweepT;
             ctx.save();
             this._applyStrokeStyle(ctx, op.style || 'hb');
             ctx.beginPath();
-            ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2 * t);
+            ctx.arc(c.x, c.y, rPx, 0, endAng);
             ctx.stroke();
             ctx.restore();
-            return { sx: c.x + rPx * Math.cos(Math.PI * 2 * t), sy: c.y + rPx * Math.sin(Math.PI * 2 * t) };
+
+            const qx = c.x + rPx * Math.cos(endAng);
+            const qy = c.y + rPx * Math.sin(endAng);
+            if (sweepT < 0.99) {
+              this._drawPulseRing(c.x, c.y, '#dc2626', (sweepT * 2) % 1, 2.8);
+              this._drawCompassVisual(c.x, c.y, qx, qy);
+            }
+            return { sx: qx, sy: qy };
           }
 
           if (op.type === 'arc') {
@@ -2538,20 +2812,63 @@
             const c = this.toScreen(op.cx, op.cy);
             const sDeg = Number(op.startDeg) || 0;
             const eDeg = Number(op.endDeg) || 0;
-            const curDeg = sDeg + (eDeg - sDeg) * t;
             const a1 = -(sDeg - rotOffset) * DEG;
-            const a2 = -(curDeg - rotOffset) * DEG;
+            const aEnd = -(eDeg - rotOffset) * DEG;
             const ccw = eDeg >= sDeg;
+
+            if (!isCurrentStep) {
+              ctx.save();
+              this._applyStrokeStyle(ctx, op.style || 'proj');
+              ctx.beginPath();
+              ctx.arc(c.x, c.y, rPx, a1, aEnd, ccw);
+              ctx.stroke();
+              ctx.restore();
+              return { sx: c.x + rPx * Math.cos(aEnd), sy: c.y + rPx * Math.sin(aEnd) };
+            }
+
+            const sx0 = c.x + rPx * Math.cos(a1);
+            const sy0 = c.y + rPx * Math.sin(a1);
+            const ex = c.x + rPx * Math.cos(aEnd);
+            const ey = c.y + rPx * Math.sin(aEnd);
+
+            if (t < 0.16) {
+              // Phase 1: Pin steel nib at center & open compass pencil to arc start point
+              const k = t / 0.16;
+              const qx = c.x + (sx0 - c.x) * k;
+              const qy = c.y + (sy0 - c.y) * k;
+              ctx.save();
+              ctx.strokeStyle = 'rgba(22, 163, 74, 0.5)';
+              ctx.lineWidth = Math.max(0.95, 1.3 * u);
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.moveTo(c.x, c.y);
+              ctx.lineTo(qx, qy);
+              ctx.stroke();
+              ctx.restore();
+              this._drawPulseRing(c.x, c.y, '#dc2626', k, 3.0);
+              this._drawPulseRing(ex, ey, '#16a34a', k * 0.65, 2.2);
+              this._drawCompassVisual(c.x, c.y, qx, qy, { lift: (1 - k) * 0.35 });
+              return { sx: qx, sy: qy };
+            }
+
+            const sweepT = Math.min(1, (t - 0.16) / 0.84);
+            const curDeg = sDeg + (eDeg - sDeg) * sweepT;
+            const a2 = -(curDeg - rotOffset) * DEG;
             ctx.save();
             this._applyStrokeStyle(ctx, op.style || 'proj');
             ctx.beginPath();
             ctx.arc(c.x, c.y, rPx, a1, a2, ccw);
             ctx.stroke();
             ctx.restore();
+
             const qx = c.x + rPx * Math.cos(a2);
             const qy = c.y + rPx * Math.sin(a2);
-            if (isCurrentStep && op.compass && t > 0.05 && t < 0.98) {
-              this._drawCompassVisual(c.x, c.y, qx, qy, '#0284c7');
+            if (sweepT < 0.985) {
+              this._drawPulseRing(c.x, c.y, '#dc2626', (sweepT * 1.5) % 1, 2.6);
+              if (sweepT > 0.7) {
+                this._drawPulseRing(ex, ey, '#e11d48', (sweepT - 0.7) / 0.3, 2.6);
+              }
+              this._drawCompassVisual(c.x, c.y, qx, qy);
             }
             return { sx: qx, sy: qy };
           }
@@ -2604,9 +2921,19 @@
             const s2 = this.toScreen(op.srcX2, op.srcY2);
             const d1 = this.toScreen(op.dstX1, op.dstY1);
             const d2 = this.toScreen(op.dstX2, op.dstY2);
+            const srcR = Math.max(1, Math.hypot(s2.x - s1.x, s2.y - s1.y));
             const rPx = Math.max(1, Math.hypot(d2.x - d1.x, d2.y - d1.y));
+            const srcAng = Math.atan2(s2.y - s1.y, s2.x - s1.x);
             const targetAng = Math.atan2(d2.y - d1.y, d2.x - d1.x);
             const arcHalf = rPx > 6 ? Math.min(0.45, Math.max(0.18, 12 / rPx)) : 0.35;
+            const sweepStartAng = targetAng - arcHalf;
+
+            const shortestDelta = (fromA, toA) => {
+              let d = toA - fromA;
+              while (d > Math.PI) d -= Math.PI * 2;
+              while (d < -Math.PI) d += Math.PI * 2;
+              return d;
+            };
 
             if (!isCurrentStep) {
               ctx.save();
@@ -2614,78 +2941,68 @@
               ctx.lineWidth = Math.max(0.95, 1.25 * u);
               ctx.setLineDash([]);
               ctx.beginPath();
-              ctx.arc(d1.x, d1.y, rPx, targetAng - arcHalf, targetAng + arcHalf, false);
+              ctx.arc(d1.x, d1.y, rPx, sweepStartAng, targetAng + arcHalf, false);
               ctx.stroke();
               ctx.restore();
               return { sx: d2.x, sy: d2.y };
             }
 
-            // Always highlight the exact source radius segment while this transfer is animating
+            // Pure visual highlight of source span (which point is taken & measured — no extra text)
             ctx.save();
-            ctx.strokeStyle = '#10b981';
-            ctx.lineWidth = Math.max(1.8, 2.5 * u);
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+            ctx.lineWidth = Math.max(1.6, 2.3 * u);
             ctx.setLineDash([]);
             ctx.beginPath();
             ctx.moveTo(s1.x, s1.y);
             ctx.lineTo(s2.x, s2.y);
             ctx.stroke();
-
-            const srcDistMm = Math.hypot(op.srcX2 - op.srcX1, op.srcY2 - op.srcY1);
-            if (srcDistMm >= 2) {
-              const smx = 0.5 * (s1.x + s2.x);
-              const smy = 0.5 * (s1.y + s2.y);
-              this._placeLabel(`R=${srcDistMm.toFixed(1)}`, smx + 6, smy - 6, '#047857', true);
-            }
-
-            ctx.fillStyle = '#dc2626';
-            ctx.beginPath();
-            ctx.arc(s1.x, s1.y, 4.2 * u, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(s1.x, s1.y, 8 * u, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.fillStyle = '#16a34a';
-            ctx.beginPath();
-            ctx.arc(s2.x, s2.y, 3.8 * u, 0, Math.PI * 2);
-            ctx.fill();
             ctx.restore();
 
             if (t < 0.34) {
-              // Phase 1: Open Bow Compass on source segment to capture exact radius
+              // Phase 1: Plant steel nib at s1 & open compass pencil to s2 to capture radius
               const k = t / 0.34;
               const qx = s1.x + (s2.x - s1.x) * k;
               const qy = s1.y + (s2.y - s1.y) * k;
-              this._drawCompassVisual(s1.x, s1.y, qx, qy, '#0284c7');
+              this._drawPulseRing(s1.x, s1.y, '#dc2626', k, 3.4);
+              this._drawPulseRing(s2.x, s2.y, '#16a34a', k, 2.8);
+              this._drawCompassVisual(s1.x, s1.y, qx, qy, { lift: Math.max(0, (0.22 - k) / 0.22) * 0.4 });
               return { sx: qx, sy: qy };
-            } else if (t < 0.64) {
-              // Phase 2: Smoothly carry locked compass radius from source to destination
-              const rawK = (t - 0.34) / 0.30;
+            } else if (t < 0.66) {
+              // Phase 2: Lift & carry locked-radius compass from (s1, s2) to (d1, sweepStart)
+              const rawK = (t - 0.34) / 0.32;
               const eK = rawK < 0.5 ? 2 * rawK * rawK : 1 - Math.pow(-2 * rawK + 2, 2) / 2;
               const px = s1.x + (d1.x - s1.x) * eK;
               const py = s1.y + (d1.y - s1.y) * eK;
-              const qx = s2.x + (d2.x - s2.x) * eK;
-              const qy = s2.y + (d2.y - s2.y) * eK;
+              const curR = srcR + (rPx - srcR) * eK;
+              const curAng = srcAng + shortestDelta(srcAng, sweepStartAng) * eK;
+              const qx = px + curR * Math.cos(curAng);
+              const qy = py + curR * Math.sin(curAng);
 
+              // Visual dashed glide guide showing where nib (red) & next point (green) are heading
               ctx.save();
-              ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+              ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
               ctx.lineWidth = Math.max(1.0, 1.3 * u);
               ctx.setLineDash([4, 4]);
               ctx.beginPath();
               ctx.moveTo(s1.x, s1.y);
               ctx.lineTo(d1.x, d1.y);
               ctx.stroke();
+
+              ctx.strokeStyle = 'rgba(22, 163, 74, 0.38)';
+              ctx.beginPath();
+              ctx.moveTo(s2.x, s2.y);
+              ctx.lineTo(d2.x, d2.y);
+              ctx.stroke();
               ctx.restore();
 
-              this._drawCompassVisual(px, py, qx, qy, '#0284c7');
+              this._drawPulseRing(d1.x, d1.y, '#dc2626', rawK, 3.0);
+              this._drawPulseRing(d2.x, d2.y, '#16a34a', rawK, 2.4);
+              this._drawCompassVisual(px, py, qx, qy, { lift: Math.sin(rawK * Math.PI) });
               return { sx: qx, sy: qy };
             } else {
-              // Phase 3: Plant needle at destination center & swing cutting arc across target line
-              const k = (t - 0.64) / 0.36;
-              const startAng = targetAng - arcHalf;
-              const curAng = startAng + (arcHalf * 2) * k;
+              // Phase 3: Plant steel nib at d1 & swing compass pencil through d2
+              const k = (t - 0.66) / 0.34;
+              const curAng = sweepStartAng + (arcHalf * 2) * k;
               const qx = d1.x + rPx * Math.cos(curAng);
               const qy = d1.y + rPx * Math.sin(curAng);
 
@@ -2694,25 +3011,16 @@
               ctx.lineWidth = Math.max(1.25, 1.75 * u);
               ctx.setLineDash([]);
               ctx.beginPath();
-              ctx.arc(d1.x, d1.y, rPx, startAng, curAng, false);
+              ctx.arc(d1.x, d1.y, rPx, sweepStartAng, curAng, false);
               ctx.stroke();
-
-              // Pulse destination center pin & target cut mark
-              ctx.fillStyle = '#dc2626';
-              ctx.beginPath();
-              ctx.arc(d1.x, d1.y, 3.6 * u, 0, Math.PI * 2);
-              ctx.fill();
-              if (k > 0.45) {
-                ctx.strokeStyle = '#e11d48';
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.arc(d2.x, d2.y, 6.2 * u, 0, Math.PI * 2);
-                ctx.stroke();
-              }
               ctx.restore();
 
-              if (k < 0.98) {
-                this._drawCompassVisual(d1.x, d1.y, qx, qy, '#16a34a');
+              this._drawPulseRing(d1.x, d1.y, '#dc2626', k * 0.8, 3.0);
+              if (k > 0.42) {
+                this._drawPulseRing(d2.x, d2.y, '#e11d48', (k - 0.42) / 0.58, 3.2);
+              }
+              if (k < 0.985) {
+                this._drawCompassVisual(d1.x, d1.y, qx, qy);
               }
               return { sx: d2.x, sy: d2.y };
             }
@@ -2723,7 +3031,7 @@
             const p2 = this.toScreen(op.x2, op.y2);
             const st = this.toScreen(op.tx, op.ty);
             const hasCompass = Boolean(op.compass);
-            const rayFrac = Math.min(1, t / (hasCompass ? 0.36 : 0.72));
+            const rayFrac = Math.min(1, t / (hasCompass ? 0.32 : 0.72));
             const cx = p1.x + (p2.x - p1.x) * rayFrac;
             const cy = p1.y + (p2.y - p1.y) * rayFrac;
 
@@ -2753,47 +3061,78 @@
               const src1 = this.toScreen(op.compass.sx1, op.compass.sy1);
               const src2 = this.toScreen(op.compass.sx2, op.compass.sy2);
               const base = this.toScreen(op.compass.bx, op.compass.by);
+              const srcR = Math.max(1, Math.hypot(src2.x - src1.x, src2.y - src1.y));
               const rScr = Math.hypot(st.x - base.x, st.y - base.y);
+              const srcAng = Math.atan2(src2.y - src1.y, src2.x - src1.x);
               const tgtAng = Math.atan2(st.y - base.y, st.x - base.x);
               const tickHalf = rScr > 8 ? Math.min(0.18, 8 / rScr) : 0;
+              const sweepStartAng = tgtAng - tickHalf;
 
-              if (isCurrentStep && t >= 0.30 && t < 0.99) {
-                if (t < 0.54) {
-                  const mT = Math.max(0, Math.min(1, (t - 0.30) / 0.24));
+              const shortestDelta = (fromA, toA) => {
+                let d = toA - fromA;
+                while (d > Math.PI) d -= Math.PI * 2;
+                while (d < -Math.PI) d += Math.PI * 2;
+                return d;
+              };
+
+              if (isCurrentStep && t >= 0.28 && t < 0.99) {
+                if (t < 0.52) {
+                  // Phase 1: Plant steel nib at src1 & open compass pencil to src2
+                  const mT = Math.max(0, Math.min(1, (t - 0.28) / 0.24));
                   const curTx = src1.x + (src2.x - src1.x) * mT;
                   const curTy = src1.y + (src2.y - src1.y) * mT;
                   ctx.save();
                   ctx.strokeStyle = '#10b981';
-                  ctx.lineWidth = Math.max(1.4, 2.0 * u);
+                  ctx.lineWidth = Math.max(1.5, 2.1 * u);
                   ctx.beginPath();
                   ctx.moveTo(src1.x, src1.y);
                   ctx.lineTo(curTx, curTy);
                   ctx.stroke();
                   ctx.restore();
-                  this._drawCompassVisual(src1.x, src1.y, curTx, curTy, '#0284c7');
-                } else if (t < 0.78) {
-                  const rawT = Math.max(0, Math.min(1, (t - 0.54) / 0.24));
+                  this._drawPulseRing(src1.x, src1.y, '#dc2626', mT, 3.0);
+                  this._drawPulseRing(src2.x, src2.y, '#16a34a', mT, 2.6);
+                  this._drawCompassVisual(src1.x, src1.y, curTx, curTy, { lift: Math.max(0, (0.2 - mT) / 0.2) * 0.35 });
+                } else if (t < 0.76) {
+                  // Phase 2: Lift & carry locked compass from src1 to base
+                  const rawT = Math.max(0, Math.min(1, (t - 0.52) / 0.24));
                   const eT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
                   const px = src1.x + (base.x - src1.x) * eT;
                   const py = src1.y + (base.y - src1.y) * eT;
-                  const tx = src2.x + (st.x - src2.x) * eT;
-                  const ty = src2.y + (st.y - src2.y) * eT;
-                  this._drawCompassVisual(px, py, tx, ty, '#0284c7');
+                  const curR = srcR + (rScr - srcR) * eT;
+                  const curAng = srcAng + shortestDelta(srcAng, sweepStartAng) * eT;
+                  const tx = px + curR * Math.cos(curAng);
+                  const ty = py + curR * Math.sin(curAng);
+
+                  ctx.save();
+                  ctx.strokeStyle = 'rgba(220, 38, 38, 0.42)';
+                  ctx.lineWidth = Math.max(1.0, 1.3 * u);
+                  ctx.setLineDash([4, 4]);
+                  ctx.beginPath();
+                  ctx.moveTo(src1.x, src1.y);
+                  ctx.lineTo(base.x, base.y);
+                  ctx.stroke();
+                  ctx.restore();
+
+                  this._drawPulseRing(base.x, base.y, '#dc2626', rawT, 2.8);
+                  this._drawPulseRing(st.x, st.y, '#16a34a', rawT, 2.4);
+                  this._drawCompassVisual(px, py, tx, ty, { lift: Math.sin(rawT * Math.PI) });
                 } else {
-                  const aT = Math.max(0, Math.min(1, (t - 0.78) / 0.20));
-                  const curAng = (tgtAng - tickHalf) + 2 * tickHalf * aT;
+                  // Phase 3: Pin nib at base & sweep compass pencil tick across st
+                  const aT = Math.max(0, Math.min(1, (t - 0.76) / 0.22));
+                  const curAng = sweepStartAng + 2 * tickHalf * aT;
                   const tx = rScr > 2 ? base.x + rScr * Math.cos(curAng) : st.x;
                   const ty = rScr > 2 ? base.y + rScr * Math.sin(curAng) : st.y;
                   if (rScr > 8) {
                     ctx.save();
                     ctx.strokeStyle = '#16a34a';
-                    ctx.lineWidth = Math.max(1.1, 1.5 * u);
+                    ctx.lineWidth = Math.max(1.15, 1.6 * u);
                     ctx.beginPath();
-                    ctx.arc(base.x, base.y, rScr, tgtAng - tickHalf, curAng, false);
+                    ctx.arc(base.x, base.y, rScr, sweepStartAng, curAng, false);
                     ctx.stroke();
                     ctx.restore();
                   }
-                  this._drawCompassVisual(base.x, base.y, tx, ty, '#16a34a');
+                  this._drawPulseRing(base.x, base.y, '#dc2626', aT * 0.8, 2.8);
+                  this._drawCompassVisual(base.x, base.y, tx, ty);
                 }
               }
 
@@ -11440,6 +11779,11 @@
           });
         }
 
+        function setBtnIconLabel(btn, iconId, text) {
+          if (!btn) return;
+          btn.innerHTML = `<svg class="ui-ico" aria-hidden="true"><use href="#${iconId}" /></svg><span>${text}</span>`;
+        }
+
         function syncUI() {
           const total = Math.max(1, engine.steps.length);
           const idx = Math.max(0, Math.min(total - 1, engine.stepIdx));
@@ -11450,66 +11794,89 @@
           }
           stepCounter.textContent = `Step ${idx + 1} / ${total}`;
           compactStepTitle.textContent = cur.title || cur.phase;
-          playPauseBtn.textContent = engine.playing
-            ? 'Pause'
-            : (idx >= total - 1 && engine.stepProgress >= 1 ? 'Replay' : 'Play');
+          const isReplay = !engine.playing && idx >= total - 1 && engine.stepProgress >= 1;
+          setBtnIconLabel(
+            playPauseBtn,
+            engine.playing ? 'ico-pause' : (isReplay ? 'ico-rotate' : 'ico-play'),
+            engine.playing ? 'Pause' : (isReplay ? 'Replay' : 'Play')
+          );
 
-          const sheetTitles = {
+          const drawerStepTitle = document.getElementById('drawerStepTitle');
+          const drawerStepJust = document.getElementById('drawerStepJust');
+          if (drawerStepTitle) drawerStepTitle.textContent = cur.title || cur.phase || '';
+          if (drawerStepJust) drawerStepJust.textContent = cur.just || '';
+
+          const tlList = document.getElementById('timelineList');
+          if (tlList) {
+            tlList.querySelectorAll('.tl-item').forEach((btn, i) => {
+              btn.classList.toggle('active', i === idx);
+              btn.classList.toggle('done', i < idx);
+            });
+          }
+        }
+
+        function loadQuestion(q) {
+          if (!q) return;
+          activeQuestion = q;
+          activeSheet = q.sheet || activeSheet;
+
+          sheetTabs.querySelectorAll('.sheet-tab').forEach((tab) => {
+            tab.classList.toggle('active', Number(tab.dataset.sheet) === activeSheet);
+          });
+
+          populateQuestionSelect(activeSheet);
+          const hasOpt = Array.from(questionSelect.options).some((o) => o.value === q.code);
+          if (!hasOpt) {
+            const opt = document.createElement('option');
+            opt.value = q.code;
+            opt.textContent = `${q.code} · ${q.title}`;
+            questionSelect.appendChild(opt);
+          }
+          questionSelect.value = q.code;
+
+          const sheetNames = {
             3: 'Points & Straight Lines',
             4: 'Projection of Planes',
             5: 'Projection of Solids',
             6: 'Section of Solids',
-            7: 'Surface Development'
+            7: 'Development of Surfaces'
           };
-          document.getElementById('drawerHeaderCode').textContent =
-            `${activeQuestion.code} · ${sheetTitles[activeQuestion.sheet] || 'Engineering Drawing'}`;
-          document.getElementById('drawerQuestionText').textContent = activeQuestion.question;
-          document.getElementById('drawerStepTitle').textContent = `${cur.phase}: ${cur.title}`;
-          document.getElementById('drawerStepJust').textContent = cur.just;
-          document.getElementById('drawerTrueShape').textContent = activeQuestion.trueShape;
-          if (mobileQuestionCode) mobileQuestionCode.textContent = activeQuestion.code;
-          if (mobileQuestionText) mobileQuestionText.textContent = activeQuestion.question || activeQuestion.title;
+          const drawerHeaderCode = document.getElementById('drawerHeaderCode');
+          const drawerQuestionText = document.getElementById('drawerQuestionText');
+          const drawerTrueShape = document.getElementById('drawerTrueShape');
+          if (drawerHeaderCode) drawerHeaderCode.textContent = `${q.code} · ${sheetNames[q.sheet] || 'Engineering Drawing'}`;
+          if (drawerQuestionText) drawerQuestionText.textContent = q.question || q.title || '';
+          if (drawerTrueShape) drawerTrueShape.textContent = q.trueShape || '';
 
-          const tl = document.getElementById('timelineList');
-          tl.innerHTML = '';
-          engine.steps.forEach((st, i) => {
-            const btn = document.createElement('button');
-            btn.className = 'tl-item' + (i === idx ? ' active' : (i < idx ? ' done' : ''));
-            btn.textContent = `${i + 1}. ${st.title}`;
-            btn.addEventListener('click', () => {
-              engine.stepIdx = i;
-              engine.stepProgress = 0;
-              engine.playing = true;
-              engine._collectSnapPoints();
-              if (window.innerWidth <= 900) {
-                detailsDrawer.classList.add('collapsed');
-                drawerToggleBtn.classList.remove('active');
-              }
-              syncUI();
-            });
-            tl.appendChild(btn);
-          });
-        }
+          if (mobileQuestionCode) mobileQuestionCode.textContent = q.code || '';
+          if (mobileQuestionText) mobileQuestionText.textContent = q.question || q.title || '';
+          if (mobileQuestionBar) mobileQuestionBar.classList.remove('expanded');
+          if (mobileQToggleBtn) mobileQToggleBtn.textContent = 'More ▾';
 
-        function loadQuestion(q) {
-          activeQuestion = q;
-          activeSheet = q.sheet;
-          sheetTabs.querySelectorAll('.sheet-tab').forEach((t) => {
-            t.classList.toggle('active', Number(t.dataset.sheet) === activeSheet);
-          });
-          populateQuestionSelect(activeSheet);
-          questionSelect.value = q.code;
-
-          engine.setQuestionMeta({
-            code: q.code,
-            title: q.title,
-            question: q.question,
-            trueShape: q.trueShape,
-            badge: q.badge || ''
-          });
-          engine.setSteps(q.steps || []);
           engine.measurePts = [];
           updateMeasureReadout();
+          engine.setQuestionMeta(q);
+          engine.setSteps(q.steps || []);
+
+          const tlList = document.getElementById('timelineList');
+          if (tlList) {
+            tlList.innerHTML = '';
+            engine.steps.forEach((st, i) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'tl-item';
+              btn.textContent = `${i + 1}. ${st.title || st.phase}`;
+              btn.addEventListener('click', () => {
+                engine.playing = false;
+                engine.stepIdx = i;
+                engine.stepProgress = 0;
+                engine._collectSnapPoints();
+                syncUI();
+              });
+              tlList.appendChild(btn);
+            });
+          }
+
           syncUI();
         }
 
@@ -11517,11 +11884,6 @@
           if (!engine.isScrubbing) {
             stepSlider.value = String(Math.round(u * 1000));
           }
-          const total = Math.max(1, engine.steps.length);
-          const idx = Math.max(0, Math.min(total - 1, engine.stepIdx));
-          playPauseBtn.textContent = engine.playing
-            ? 'Pause'
-            : (idx >= total - 1 && engine.stepProgress >= 1 ? 'Replay' : 'Play');
         };
 
         engine.onStepChange = () => {
@@ -11614,8 +11976,8 @@
         function rotateSheet90() {
           engine.sheetQuarterTurns = (engine.sheetQuarterTurns + 1) % 4;
           const deg = engine.sheetQuarterTurns * 90;
-          rotateSheetBtn.textContent = deg === 0 ? '🔄 Rotate 90°' : `🔄 ${deg}°`;
-          fabRotateBtn.textContent = deg === 0 ? '🔄 Rotate 90°' : `🔄 ${deg}°`;
+          setBtnIconLabel(rotateSheetBtn, 'ico-rotate', deg === 0 ? 'Rotate 90°' : `${deg}°`);
+          setBtnIconLabel(fabRotateBtn, 'ico-rotate', deg === 0 ? 'Rotate 90°' : `${deg}°`);
           engine.fitToScreen();
           showToast(deg === 0 ? 'Sheet orientation reset (0°)' : `Sheet rotated ${deg}°`);
         }
@@ -11624,8 +11986,8 @@
           const isFs = !document.body.classList.contains('is-fullscreen');
           document.body.classList.toggle('is-fullscreen', isFs);
           fullscreenBtn.classList.toggle('active', isFs);
-          fullscreenBtn.textContent = isFs ? '✕ Exit Full' : '⛶ Full Screen';
-          fabFullscreenBtn.textContent = isFs ? '✕ Exit Full' : '⛶ Full Screen';
+          setBtnIconLabel(fullscreenBtn, isFs ? 'ico-close' : 'ico-fullscreen', isFs ? 'Exit Full' : 'Full Screen');
+          setBtnIconLabel(fabFullscreenBtn, isFs ? 'ico-close' : 'ico-fullscreen', isFs ? 'Exit Full' : 'Full Screen');
 
           try {
             if (isFs && document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -11774,7 +12136,7 @@
         toggleDimsBtn.addEventListener('click', () => {
           engine.showDims = !engine.showDims;
           toggleDimsBtn.classList.toggle('active', engine.showDims);
-          toggleDimsBtn.textContent = engine.showDims ? '📐 Hide Dims' : '📐 Show Dims';
+          setBtnIconLabel(toggleDimsBtn, 'ico-dims', engine.showDims ? 'Hide Dims' : 'Show Dims');
         });
 
         measureBtn.addEventListener('click', () => {
