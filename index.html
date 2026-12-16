@@ -844,63 +844,6 @@
       flex-shrink: 0;
     }
 
-    .measure-hud.visible {
-      display: flex;
-    }
-
-    .measure-mode-switch {
-      display: inline-flex;
-      background: #22090d;
-      padding: 2px;
-      border-radius: 7px;
-      border: 1px solid var(--border-panel);
-      gap: 2px;
-    }
-
-    .measure-tab {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 4px 9px;
-      border-radius: 5px;
-      font-size: 11.2px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .measure-tab:hover {
-      color: #fff;
-    }
-
-    .measure-tab.active {
-      background: linear-gradient(135deg, #e35252, #fc9e42);
-      color: #fff;
-      box-shadow: 0 2px 8px rgba(227, 82, 82, 0.4);
-    }
-
-    .measure-tab.active .ui-ico path,
-    .measure-tab.active .ui-ico rect,
-    .measure-tab.active .ui-ico circle {
-      stroke: #fff8f0;
-    }
-
-    .measure-readout {
-      color: #ffd38b;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .measure-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
     .drawer {
       width: 318px;
       max-width: 38vw;
@@ -12780,61 +12723,10 @@
             engine.measureCursorScreen = null;
             engine.measureCursorWorld = null;
           } else {
+            engine._collectSnapPoints();
             updateMeasureReadout();
           }
           setTimeout(() => engine.fitToScreen(), 30);
-        });
-
-        window.addEventListener('pointermove', (e) => {
-          const rect = canvas.getBoundingClientRect();
-          const sx = e.clientX - rect.left;
-          const sy = e.clientY - rect.top;
-          const insideCanvas = sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height;
-          if (measureMode && insideCanvas) {
-            engine.measureCursorScreen = { x: sx, y: sy };
-            engine.measureCursorWorld = engine.toWorld(sx, sy);
-            if (measureTool === 'angle') {
-              engine.hoverSnap = null;
-              engine.hoverSeg = engine.findNearestSegment(sx, sy, 18);
-            } else {
-              engine.hoverSeg = null;
-              engine.hoverSnap = engine.findNearestSnap(sx, sy, 18);
-            }
-          } else {
-            engine.measureCursorScreen = null;
-            engine.measureCursorWorld = null;
-            engine.hoverSnap = null;
-            engine.hoverSeg = null;
-          }
-          if (!dragging) return;
-          engine.panX = startPanX + (e.clientX - dragStartX);
-          engine.panY = startPanY + (e.clientY - dragStartY);
-        });
-
-        window.addEventListener('pointerup', () => {
-          dragging = false;
-        });
-
-        toggleDimsBtn.addEventListener('click', () => {
-          engine.showDims = !engine.showDims;
-          toggleDimsBtn.classList.toggle('active', engine.showDims);
-          setBtnIconLabel(toggleDimsBtn, 'ico-dims', engine.showDims ? 'Hide Dims' : 'Show Dims');
-        });
-
-        measureBtn.addEventListener('click', () => {
-          measureMode = !measureMode;
-          engine.measureActive = measureMode;
-          measureBtn.classList.toggle('active', measureMode);
-          canvasWrap.classList.toggle('measure-mode', measureMode);
-          measureHud.classList.toggle('visible', measureMode);
-          if (!measureMode) {
-            engine.hoverSnap = null;
-            engine.hoverSeg = null;
-            engine.measureCursorScreen = null;
-            engine.measureCursorWorld = null;
-          } else {
-            updateMeasureReadout();
-          }
         });
 
         if (measureModeSwitch) {
