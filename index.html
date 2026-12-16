@@ -767,24 +767,81 @@
       white-space: nowrap;
     }
 
+    /* Docked Measure Bar — Placed Below the Drawing (Never Covers Canvas Lines) */
     .measure-hud {
-      position: absolute;
-      top: 74px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(43, 13, 18, 0.96);
-      border: 1.5px solid var(--accent);
-      border-radius: 10px;
-      padding: 6px 10px;
+      background: linear-gradient(90deg, #320f15 0%, #3f131a 100%);
+      border-top: 1.5px solid var(--accent);
+      padding: 5px 12px;
       display: none;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      z-index: 17;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+      z-index: 19;
       font-size: 11.5px;
-      max-width: 95vw;
       flex-wrap: wrap;
-      justify-content: center;
+    }
+
+    .measure-hud.visible {
+      display: flex;
+    }
+
+    .measure-mode-switch {
+      display: inline-flex;
+      background: #22090d;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border-panel);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .measure-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 11.2px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .measure-tab:hover {
+      color: #fff;
+    }
+
+    .measure-tab.active {
+      background: linear-gradient(135deg, #e35252, #fc9e42);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(227, 82, 82, 0.4);
+    }
+
+    .measure-tab.active .ui-ico path,
+    .measure-tab.active .ui-ico rect,
+    .measure-tab.active .ui-ico circle {
+      stroke: #fff8f0;
+    }
+
+    .measure-readout {
+      color: #ffd38b;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex: 1;
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .measure-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
     }
 
     .measure-hud.visible {
@@ -1281,7 +1338,27 @@
       }
 
       .measure-hud {
-        top: 10px;
+        padding: 4px 8px;
+        gap: 5px;
+        font-size: 10.8px;
+        justify-content: space-between;
+      }
+
+      .measure-tab {
+        padding: 3px 7px;
+        font-size: 10.5px;
+        gap: 4px;
+      }
+
+      .measure-readout {
+        font-size: 10.6px;
+        text-align: left;
+        min-width: 0;
+      }
+
+      .measure-actions .btn {
+        padding: 3px 7px;
+        font-size: 10.5px;
       }
     }
 
@@ -1297,6 +1374,18 @@
 
       .step-title-pill {
         display: none;
+      }
+
+      .measure-hud {
+        padding: 4px 7px;
+        gap: 4px;
+      }
+
+      .measure-readout {
+        order: 3;
+        flex: 1 1 100%;
+        text-align: center;
+        font-size: 10.4px;
       }
 
       .form-grid {
@@ -1608,19 +1697,6 @@
           <button class="canvas-fab" id="fabRotateBtn" title="Rotate sheet 90° for portrait/landscape view"><svg class="ui-ico" aria-hidden="true"><use href="#ico-rotate" /></svg><span>Rotate 90°</span></button>
           <button class="canvas-fab" id="fabFullscreenBtn" title="Toggle full screen"><svg class="ui-ico" aria-hidden="true"><use href="#ico-fullscreen" /></svg><span>Full Screen</span></button>
         </div>
-
-        <div class="measure-hud" id="measureHud">
-          <div class="measure-mode-switch" id="measureModeSwitch" role="tablist" aria-label="Measure mode">
-            <button type="button" class="measure-tab active" data-measure-mode="distance" role="tab" aria-selected="true"><svg class="ui-ico" aria-hidden="true"><use href="#ico-measure" /></svg><span>Distance</span></button>
-            <button type="button" class="measure-tab" data-measure-mode="angle" role="tab" aria-selected="false"><svg class="ui-ico" aria-hidden="true"><use href="#ico-angle" /></svg><span>Angle</span></button>
-          </div>
-          <span class="measure-readout" id="measureReadout">Distance: Tap/click points on sheet to measure (mm)</span>
-          <div class="measure-actions">
-            <button type="button" class="btn" id="measureFlipBtn" style="display:none;" title="Switch between interior angle θ and supplementary angle 180° − θ">180°−θ</button>
-            <button type="button" class="btn" id="measureUndoBtn">Undo</button>
-            <button type="button" class="btn" id="measureClearBtn">Clear</button>
-          </div>
-        </div>
       </div>
 
       <aside class="drawer" id="detailsDrawer">
@@ -1649,6 +1725,20 @@
         </div>
       </aside>
     </main>
+
+    <!-- Compact Measure Bar Placed Below the Drawing Canvas -->
+    <div class="measure-hud" id="measureHud">
+      <div class="measure-mode-switch" id="measureModeSwitch" role="tablist" aria-label="Measure mode">
+        <button type="button" class="measure-tab active" data-measure-mode="distance" role="tab" aria-selected="true"><svg class="ui-ico" aria-hidden="true"><use href="#ico-measure" /></svg><span>Distance</span></button>
+        <button type="button" class="measure-tab" data-measure-mode="angle" role="tab" aria-selected="false"><svg class="ui-ico" aria-hidden="true"><use href="#ico-angle" /></svg><span>Angle</span></button>
+      </div>
+      <span class="measure-readout" id="measureReadout">Distance: Tap points on sheet (mm)</span>
+      <div class="measure-actions">
+        <button type="button" class="btn" id="measureFlipBtn" style="display:none;" title="Switch between interior angle θ and supplementary angle 180° − θ">180°−θ</button>
+        <button type="button" class="btn" id="measureUndoBtn">Undo</button>
+        <button type="button" class="btn" id="measureClearBtn">Clear</button>
+      </div>
+    </div>
 
     <footer class="bottombar">
       <div class="scrubber-row">
@@ -2700,22 +2790,23 @@
         }
 
         _drawAutoCadPill(ctx, text, sx, sy, accentColor = '#fc9e42') {
+          const isMobile = this._getCanvasSize().w <= 700;
           ctx.save();
-          ctx.font = '700 12px "Segoe UI", sans-serif';
+          ctx.font = isMobile ? '700 10.5px "Segoe UI", sans-serif' : '700 11.5px "Segoe UI", sans-serif';
           const tw = ctx.measureText(text).width;
-          const pw = tw + 16;
-          const ph = 22;
+          const pw = tw + (isMobile ? 10 : 14);
+          const ph = isMobile ? 18 : 21;
           const bx = sx - pw * 0.5;
           const by = sy - ph * 0.5;
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-          ctx.shadowBlur = 8;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+          ctx.shadowBlur = isMobile ? 5 : 8;
           ctx.shadowOffsetY = 2;
-          ctx.fillStyle = 'rgba(43, 13, 18, 0.96)';
+          ctx.fillStyle = 'rgba(43, 13, 18, 0.94)';
           ctx.strokeStyle = accentColor;
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = isMobile ? 1.3 : 1.5;
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(bx, by, pw, ph, 6);
+            ctx.roundRect(bx, by, pw, ph, isMobile ? 4.5 : 6);
           } else {
             ctx.rect(bx, by, pw, ph);
           }
@@ -2733,6 +2824,7 @@
         _drawDistanceMeasurement(ctx) {
           const pts = this.measurePts;
           if (!pts.length) return;
+          const isMobile = this._getCanvasSize().w <= 700;
           ctx.save();
           ctx.setLineDash([]);
           for (let i = 1; i < pts.length; i++) {
@@ -2742,30 +2834,31 @@
             const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
 
             ctx.strokeStyle = 'rgba(252, 158, 66, 0.32)';
-            ctx.lineWidth = 5;
+            ctx.lineWidth = isMobile ? 4 : 5;
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
             ctx.stroke();
 
             ctx.strokeStyle = '#e35252';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = isMobile ? 1.8 : 2;
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
             ctx.stroke();
 
             if (Math.hypot(p2.x - p1.x, p2.y - p1.y) > 20) {
-              this._drawArrowhead(p1.x, p1.y, ang + Math.PI, 7.5, '#e35252');
-              this._drawArrowhead(p2.x, p2.y, ang, 7.5, '#e35252');
+              this._drawArrowhead(p1.x, p1.y, ang + Math.PI, isMobile ? 6.5 : 7.5, '#e35252');
+              this._drawArrowhead(p2.x, p2.y, ang, isMobile ? 6.5 : 7.5, '#e35252');
             }
             const mx = 0.5 * (p1.x + p2.x);
             const my = 0.5 * (p1.y + p2.y);
             const nx = -Math.sin(ang), ny = Math.cos(ang);
-            this._drawAutoCadPill(ctx, `${segMm.toFixed(1)} mm`, mx + nx * 16, my + ny * 16, '#fc9e42');
+            const off = isMobile ? 13 : 16;
+            this._drawAutoCadPill(ctx, `${segMm.toFixed(1)} mm`, mx + nx * off, my + ny * off, '#fc9e42');
           }
 
-          // Live AutoCAD rubber-band preview from last point to cursor/snap
+          // Live rubber-band preview from last point to cursor/snap (mouse hover)
           if (this.measureActive && this.measureTool === 'distance' && (this.hoverSnap || this.measureCursorWorld)) {
             const target = this.hoverSnap || this.measureCursorWorld;
             const last = pts[pts.length - 1];
@@ -2783,7 +2876,7 @@
               ctx.stroke();
               ctx.setLineDash([]);
               if (dPx > 26) {
-                this._drawAutoCadPill(ctx, `${segMm.toFixed(1)} mm`, 0.5 * (p1.x + p2.x), 0.5 * (p1.y + p2.y) - 16, '#ffd38b');
+                this._drawAutoCadPill(ctx, `${segMm.toFixed(1)} mm`, 0.5 * (p1.x + p2.x), 0.5 * (p1.y + p2.y) - (isMobile ? 13 : 16), '#ffd38b');
               }
             }
           }
@@ -2794,7 +2887,7 @@
             ctx.strokeStyle = '#ffd38b';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.arc(sp.x, sp.y, 4.2, 0, Math.PI * 2);
+            ctx.arc(sp.x, sp.y, isMobile ? 3.6 : 4.2, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
             this._placeLabel(`P${idx + 1}`, sp.x + 7, sp.y - 6, '#b91c1c', true);
@@ -2804,6 +2897,8 @@
 
         _drawAutoCadAngleVisual(ctx, data, animT, isPreview = false) {
           if (!data) return;
+          const { w, h } = this._getCanvasSize();
+          const isMobile = w <= 700;
           if (data.parallel) {
             const m1 = this.toScreen(0.5 * (data.seg1.x1 + data.seg1.x2), 0.5 * (data.seg1.y1 + data.seg1.y2));
             const m2 = this.toScreen(0.5 * (data.seg2.x1 + data.seg2.x2), 0.5 * (data.seg2.y1 + data.seg2.y2));
@@ -2816,11 +2911,10 @@
             ctx.lineTo(m2.x, m2.y);
             ctx.stroke();
             ctx.restore();
-            this._drawAutoCadPill(ctx, `Parallel · 0.0° (Gap ${data.perpDist.toFixed(1)} mm)`, 0.5 * (m1.x + m2.x), 0.5 * (m1.y + m2.y) - 16, '#fc9e42');
+            this._drawAutoCadPill(ctx, `Parallel · 0.0° (Gap ${data.perpDist.toFixed(1)} mm)`, 0.5 * (m1.x + m2.x), 0.5 * (m1.y + m2.y) - 14, '#fc9e42');
             return;
           }
 
-          const { w, h } = this._getCanvasSize();
           const vS = this.toScreen(data.vertex.x, data.vertex.y);
           const p1S = this.toScreen(data.vertex.x + data.r1.x * 10, data.vertex.y + data.r1.y * 10);
           const p2S = this.toScreen(data.vertex.x + data.r2.x * 10, data.vertex.y + data.r2.y * 10);
@@ -2831,12 +2925,14 @@
           while (deltaS > Math.PI) deltaS -= Math.PI * 2;
           while (deltaS <= -Math.PI) deltaS += Math.PI * 2;
 
-          // Choose clean AutoCAD arc radius based on where the lines were clicked
+          // Choose clean arc radius based on where the lines were tapped
           const c1S = this.toScreen(data.ref1.x, data.ref1.y);
           const c2S = this.toScreen(data.ref2.x, data.ref2.y);
           const avgClickR = 0.5 * (Math.hypot(c1S.x - vS.x, c1S.y - vS.y) + Math.hypot(c2S.x - vS.x, c2S.y - vS.y));
-          const maxR = Math.max(46, Math.min(108, Math.min(w, h) * 0.27));
-          const arcR = Math.max(34, Math.min(maxR, avgClickR * 0.68));
+          const maxR = isMobile
+            ? Math.max(36, Math.min(70, Math.min(w, h) * 0.22))
+            : Math.max(46, Math.min(104, Math.min(w, h) * 0.26));
+          const arcR = Math.max(isMobile ? 24 : 34, Math.min(maxR, avgClickR * (isMobile ? 0.56 : 0.68)));
 
           const easeOutCubic = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
           const extT = isPreview ? 1 : easeOutCubic(Math.min(1, animT / 0.35));
@@ -2846,7 +2942,7 @@
 
           ctx.save();
 
-          // 1) Dashed virtual extension lines if intersection vertex lies outside a clicked segment
+          // 1) Dashed virtual extension lines if intersection vertex lies outside a tapped segment
           const drawSegVirtualExt = (seg) => {
             const sA = this.toScreen(seg.x1, seg.y1);
             const sB = this.toScreen(seg.x2, seg.y2);
@@ -2869,10 +2965,10 @@
           drawSegVirtualExt(data.seg1);
           drawSegVirtualExt(data.seg2);
 
-          // 2) AutoCAD Dimension Extension Rays from Vertex out to arcR + 10px
-          const extLen = (arcR + 11) * extT;
+          // 2) Dimension Extension Rays from Vertex out to arcR + 10px
+          const extLen = (arcR + (isMobile ? 8 : 11)) * extT;
           ctx.strokeStyle = isPreview ? 'rgba(252, 158, 66, 0.6)' : 'rgba(227, 82, 82, 0.72)';
-          ctx.lineWidth = 1.25;
+          ctx.lineWidth = 1.2;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
           ctx.moveTo(vS.x, vS.y);
@@ -2898,20 +2994,20 @@
             ctx.arc(vS.x, vS.y, arcR * 0.62, ang1S, curEndS, ccw);
             ctx.stroke();
 
-            // Main AutoCAD Dimension Arc with Outer Glow
+            // Main Dimension Arc with Outer Glow
             ctx.strokeStyle = isPreview ? 'rgba(252, 158, 66, 0.3)' : 'rgba(252, 158, 66, 0.42)';
-            ctx.lineWidth = 5;
+            ctx.lineWidth = isMobile ? 4 : 5;
             ctx.beginPath();
             ctx.arc(vS.x, vS.y, arcR, ang1S, curEndS, ccw);
             ctx.stroke();
 
             ctx.strokeStyle = isPreview ? '#fc9e42' : '#e35252';
-            ctx.lineWidth = 2.1;
+            ctx.lineWidth = isMobile ? 1.8 : 2.1;
             ctx.beginPath();
             ctx.arc(vS.x, vS.y, arcR, ang1S, curEndS, ccw);
             ctx.stroke();
 
-            // AutoCAD Precision Arrowheads on both ends of the angular arc
+            // Precision Arrowheads on both ends of the angular arc
             if (Math.abs(deltaS) * sweepT * arcR > 16) {
               const sPtX = vS.x + Math.cos(ang1S) * arcR;
               const sPtY = vS.y + Math.sin(ang1S) * arcR;
@@ -2920,31 +3016,32 @@
               const startArrAng = ang1S + (deltaS >= 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
               const endArrAng = curEndS + (deltaS >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
               const arrCol = isPreview ? '#fc9e42' : '#e35252';
-              this._drawArrowhead(sPtX, sPtY, startArrAng, 8, arrCol);
-              this._drawArrowhead(ePtX, ePtY, endArrAng, 8, arrCol);
+              this._drawArrowhead(sPtX, sPtY, startArrAng, isMobile ? 6.5 : 8, arrCol);
+              this._drawArrowhead(ePtX, ePtY, endArrAng, isMobile ? 6.5 : 8, arrCol);
             }
           }
 
           // 4) Intersection Vertex Crosshair + Lock-in Pulse
           ctx.fillStyle = '#e35252';
           ctx.strokeStyle = '#ffd38b';
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(vS.x, vS.y, 3.8, 0, Math.PI * 2);
+          ctx.arc(vS.x, vS.y, isMobile ? 3.2 : 3.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
           if (!isPreview && animT > 0.72 && animT < 1.35) {
             const pPhase = (animT - 0.72) / 0.63;
-            this._drawPulseRing(vS.x, vS.y, '#fc9e42', pPhase, 4.5);
+            this._drawPulseRing(vS.x, vS.y, '#fc9e42', pPhase, 4.0);
           }
 
-          // 5) Live Counting AutoCAD Angle Degree Callout along the Bisector
+          // 5) Live Counting Angle Degree Callout along the Bisector
           if (sweepT > 0.08) {
             const midAngS = ang1S + deltaS * sweepT * 0.5;
-            const labelDist = arcR + 22;
-            const lx = Math.max(44, Math.min(w - 44, vS.x + Math.cos(midAngS) * labelDist));
-            const ly = Math.max(82, Math.min(h - 40, vS.y + Math.sin(midAngS) * labelDist));
+            const labelDist = arcR + (isMobile ? 16 : 21);
+            const minTopY = Math.max(22, (this._headerHeight || 0) + 14);
+            const lx = Math.max(36, Math.min(w - 36, vS.x + Math.cos(midAngS) * labelDist));
+            const ly = Math.max(minTopY, Math.min(h - 32, vS.y + Math.sin(midAngS) * labelDist));
             const shownDeg = (data.deg * sweepT).toFixed(1);
             this._drawAutoCadPill(ctx, `${shownDeg}°`, lx, ly, isPreview ? '#ffd38b' : '#fc9e42');
           }
@@ -12498,13 +12595,13 @@
               measureFlipBtn.style.display = (d && !d.parallel) ? 'inline-flex' : 'none';
             }
             if (!engine.angleSeg1) {
-              measureReadout.textContent = 'Angle (AutoCAD): Click/tap Line 1 on the sheet';
+              measureReadout.textContent = 'Angle: Tap Line 1';
             } else if (!engine.angleSeg2) {
-              measureReadout.textContent = 'Line 1 selected — click/tap Line 2 to measure angle';
+              measureReadout.textContent = 'Line 1 selected · Tap Line 2';
             } else if (d && d.parallel) {
-              measureReadout.textContent = `Parallel Lines · 0.0° / 180.0° · Gap: ${d.perpDist.toFixed(1)} mm`;
+              measureReadout.textContent = `Parallel · 0.0° · Gap: ${d.perpDist.toFixed(1)} mm`;
             } else if (d) {
-              measureReadout.textContent = `Angle: ${d.deg.toFixed(1)}° · Supplementary: ${d.suppDeg.toFixed(1)}°`;
+              measureReadout.textContent = `Angle: ${d.deg.toFixed(1)}° · Supp: ${d.suppDeg.toFixed(1)}°`;
             }
             return;
           }
@@ -12514,9 +12611,9 @@
 
           const pts = engine.measurePts;
           if (pts.length === 0) {
-            measureReadout.textContent = 'Distance: Tap/click points on sheet to measure (mm)';
+            measureReadout.textContent = 'Distance: Tap points on sheet (mm)';
           } else if (pts.length === 1) {
-            measureReadout.textContent = `P1 (${pts[0].x.toFixed(1)}, ${pts[0].y.toFixed(1)}) — tap next point`;
+            measureReadout.textContent = `P1 (${pts[0].x.toFixed(1)}, ${pts[0].y.toFixed(1)}) · Tap next point`;
           } else {
             let total = 0;
             for (let i = 1; i < pts.length; i++) {
@@ -12585,8 +12682,15 @@
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
           if (measureMode) {
+            const isTouch = e.pointerType === 'touch';
+            if (isTouch) {
+              engine.measureCursorScreen = null;
+              engine.measureCursorWorld = null;
+              engine.hoverSeg = null;
+              engine.hoverSnap = null;
+            }
             if (measureTool === 'angle') {
-              const seg = engine.findNearestSegment(sx, sy, 20);
+              const seg = engine.findNearestSegment(sx, sy, isTouch ? 30 : 20);
               if (!seg) {
                 showToast('Tap directly on a line to measure angle between lines');
                 return;
@@ -12615,7 +12719,7 @@
               updateMeasureReadout();
               return;
             }
-            const snap = engine.findNearestSnap(sx, sy, 18);
+            const snap = engine.findNearestSnap(sx, sy, isTouch ? 28 : 18);
             const pt = snap ? { x: snap.x, y: snap.y } : engine.toWorld(sx, sy);
             engine.measurePts.push(pt);
             updateMeasureReadout();
@@ -12626,6 +12730,59 @@
           dragStartY = e.clientY;
           startPanX = engine.panX;
           startPanY = engine.panY;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          const insideCanvas = sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height;
+          if (measureMode && insideCanvas && e.pointerType !== 'touch') {
+            engine.measureCursorScreen = { x: sx, y: sy };
+            engine.measureCursorWorld = engine.toWorld(sx, sy);
+            if (measureTool === 'angle') {
+              engine.hoverSnap = null;
+              engine.hoverSeg = engine.findNearestSegment(sx, sy, 18);
+            } else {
+              engine.hoverSeg = null;
+              engine.hoverSnap = engine.findNearestSnap(sx, sy, 18);
+            }
+          } else {
+            engine.measureCursorScreen = null;
+            engine.measureCursorWorld = null;
+            engine.hoverSnap = null;
+            engine.hoverSeg = null;
+          }
+          if (!dragging) return;
+          engine.panX = startPanX + (e.clientX - dragStartX);
+          engine.panY = startPanY + (e.clientY - dragStartY);
+        });
+
+        window.addEventListener('pointerup', () => {
+          dragging = false;
+        });
+
+        toggleDimsBtn.addEventListener('click', () => {
+          engine.showDims = !engine.showDims;
+          toggleDimsBtn.classList.toggle('active', engine.showDims);
+          setBtnIconLabel(toggleDimsBtn, 'ico-dims', engine.showDims ? 'Hide Dims' : 'Show Dims');
+        });
+
+        measureBtn.addEventListener('click', () => {
+          measureMode = !measureMode;
+          engine.measureActive = measureMode;
+          measureBtn.classList.toggle('active', measureMode);
+          canvasWrap.classList.toggle('measure-mode', measureMode);
+          measureHud.classList.toggle('visible', measureMode);
+          if (!measureMode) {
+            engine.hoverSnap = null;
+            engine.hoverSeg = null;
+            engine.measureCursorScreen = null;
+            engine.measureCursorWorld = null;
+          } else {
+            updateMeasureReadout();
+          }
+          setTimeout(() => engine.fitToScreen(), 30);
         });
 
         window.addEventListener('pointermove', (e) => {
