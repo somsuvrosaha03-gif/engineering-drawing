@@ -1843,6 +1843,7 @@ html,body{font-size:14px}
         <label>Sheet / Mode</label>
         <select id="custMode">
           <option value="s3">Sheet 3 · Points &amp; Straight Lines</option>
+          <option value="s4">Sheet 4 · Projection of Planes</option>
           <option value="sec">Sheet 6 · Section of Solid</option>
           <option value="dev">Sheet 7 · Surface Development</option>
         </select>
@@ -1864,6 +1865,27 @@ html,body{font-size:14px}
         </div>
         <div id="s3TypeHint" class="modal-hint"></div>
         <div id="s3DynamicInputs" class="form-grid"></div>
+      </div>
+
+      <!-- Sheet 4 Custom Generator Panel (Covers All S4-Q1 to S4-Q10 Plane Types) -->
+      <div id="s4CustomFields" style="display:none; flex-direction:column; gap:10px;">
+        <div class="form-field">
+          <label>Sheet 4 Plane Type</label>
+          <select id="custS4Type">
+            <option value="square">1. Square Plane (Side, θ to HP &amp; Resting Side φ to VP)</option>
+            <option value="rhombus">2. Rhombus (Diagonals dL × dS &amp; Larger Diagonal θ to HP)</option>
+            <option value="setsquare">3. Set-Square (60°/45°/30°, Longest Side, θ to HP &amp; φ to VP)</option>
+            <option value="pentagon_hp">4. Pentagonal Plane on HP Edge (Side, θ to HP &amp; Edge φ to VP)</option>
+            <option value="pentagon_vp">5. Pentagonal Plane on VP Corner (Side, φ to VP &amp; Bisector α to HP)</option>
+            <option value="hexagon_vp">6. Hexagonal Plane on VP Corner (Side, φ to VP &amp; Diagonal AD θ to HP)</option>
+            <option value="hexagon_opp">7. Hexagonal Plane (Corner A on HP, Opposite D on VP &amp; θ to HP)</option>
+            <option value="circle_q8">8. Circular Plane (Radius R, θ to HP &amp; Diameter AB φ to VP — Part a/b)</option>
+            <option value="circle_both">9. Circular Plane (Radius R, End A in HP, End B in VP &amp; θ to HP)</option>
+            <option value="semicircle">10. Semi-Circular Plate (Radius R, 8 Equal Parts, φ to VP &amp; Edge θ to HP)</option>
+          </select>
+        </div>
+        <div id="s4TypeHint" class="modal-hint"></div>
+        <div id="s4DynamicInputs" class="form-grid"></div>
       </div>
 
       <!-- Sheet 6 & Sheet 7 Solid Generator Panel -->
@@ -12271,6 +12293,1604 @@ html,body{font-size:14px}
       }
 
       /* ============================================================================
+         SHEET 4 CUSTOM PARAMETRIC GENERATORS (Covers All S4-Q1 to S4-Q10 Plane Types)
+         Uses the exact same multi-stage projection & Bow Compass methods as built-in S4.
+         ============================================================================ */
+
+      // Custom S4 Type 1: Square Plane (exact S4-Q1 method)
+      function buildCustomS4Square(cfg) {
+        const s = Number(cfg.side) || 40;
+        const theta = Number(cfg.theta) || 30;
+        const phi = Number(cfg.phi) || 45;
+        if (s < 15 || s > 80) throw new Error('Square side must be between 15 and 80 mm.');
+        if (theta < 5 || theta > 80) throw new Error('Inclination with HP (θ) must be between 5° and 80°.');
+        if (phi < 5 || phi > 85) throw new Error('Resting side inclination with VP (φ) must be between 5° and 85°.');
+
+        const w2 = s * Math.cos(theta * DEG);
+        const h2 = s * Math.sin(theta * DEG);
+
+        // Stage 1: Square in HP, resting side ab ⊥ VP
+        const x1 = 0;
+        const tv1 = [
+          { lbl: 'a', x: x1, y: -15 },
+          { lbl: 'b', x: x1, y: -15 - s },
+          { lbl: 'c', x: x1 + s, y: -15 - s },
+          { lbl: 'd', x: x1 + s, y: -15 }
+        ];
+
+        // Stage 2: Surface inclined at θ to HP
+        const x2 = x1 + s + 28;
+        const fv2AB = { x: x2, y: 0 };
+        const fv2CD = { x: x2 + w2, y: h2 };
+        const tv2 = [
+          { lbl: 'a1', x: x2, y: -15 },
+          { lbl: 'b1', x: x2, y: -15 - s },
+          { lbl: 'c1', x: x2 + w2, y: -15 - s },
+          { lbl: 'd1', x: x2 + w2, y: -15 }
+        ];
+
+        // Stage 3: Resting side a2b2 inclined at φ to VP
+        const ux = Math.cos(-phi * DEG), uy = Math.sin(-phi * DEG);
+        const nx = Math.sin(phi * DEG), ny = Math.cos(phi * DEG);
+        const a2 = {
+          x: x2 + w2 + 28,
+          y: -16 - Math.max(0, w2 * ny)
+        };
+        const tv3 = [
+          { lbl: 'a2', fvLbl: "a2'", x: a2.x, y: a2.y, fy: 0 },
+          { lbl: 'b2', fvLbl: "b2'", x: a2.x + s * ux, y: a2.y + s * uy, fy: 0 },
+          { lbl: 'c2', fvLbl: "c2'", x: a2.x + s * ux + w2 * nx, y: a2.y + s * uy + w2 * ny, fy: h2 },
+          { lbl: 'd2', fvLbl: "d2'", x: a2.x + w2 * nx, y: a2.y + w2 * ny, fy: h2 }
+        ];
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy }));
+        const maxX = Math.max(...tv3.map((p) => p.x)) + 16;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: 'CUSTOM · SQUARE PLANE',
+          title: `Custom · Square Plane (${s} mm, ${theta}° to HP, Side ${phi}° to VP)`,
+          question: `A square plane of ${s} mm side rests on one of its sides on H.P. The lamina makes ${theta}° to H.P. and the side on which it rests makes ${phi}° to V.P. Draw its projections.`,
+          trueShape: `3-Stage Orthographic Projection (S4-Q1 Method): True Square (${s}×${s} mm) -> Foreshortened Rectangle (${w2.toFixed(1)}×${s} mm) -> Final Parallelogram FV & Tilted Rectangle TV.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True Square (${s} mm) in HP (Resting Edge ab ⊥ VP) & FV on XY`,
+              just: `Assume the ${s} mm square rests flat on HP with resting side ab perpendicular to VP. Project a, b, c, d vertically upward to XY to form Front View line a'(b')–d'(c').`,
+              ops: [
+                { type: 'line', x1: x1 - 16, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: x1 - 24, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: tv1, closed: true, style: 'hb', dur: 0.5 },
+                ...tv1.map((p, i) => ({
+                  type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: i < 2 ? -11 : 4, dy: i === 1 || i === 2 ? -8 : 4, dur: 0.16
+                })),
+                { type: 'dim', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[1].x, y2: tv1[1].y, offset: 8, label: `${s}`, measLabel: `Given: Side = ${s} mm`, dur: 0.3 },
+                { type: 'line', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[0].x, y2: 0, style: 'proj', dur: 0.25 },
+                { type: 'line', x1: tv1[3].x, y1: tv1[3].y, x2: tv1[3].x, y2: 0, style: 'proj', dur: 0.25 },
+                { type: 'line', x1: tv1[0].x, y1: 0, x2: tv1[3].x, y2: 0, style: 'hb', dur: 0.35 },
+                { type: 'point', x: tv1[0].x, y: 0, label: "a'(b')", color: '#0f172a', dx: -14, dy: 6, dur: 0.2 },
+                { type: 'point', x: tv1[3].x, y: 0, label: "d'(c')", color: '#0f172a', dx: 4, dy: 6, dur: 0.2 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Front View at ${theta}° to HP & Locate Intersections a1, b1, c1, d1`,
+              just: `Swing Front View a1'(b1')–d1'(c1') (${s} mm) at ${theta}° to XY with Bow Compass. Draw horizontal loci from Stage 1 TV and vertical projectors down from Stage 2 FV to mark explicit intersections a1, b1, c1, d1.`,
+              ops: [
+                { type: 'protractor', cx: fv2AB.x, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(18, s * 0.45), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                { type: 'arc', cx: fv2AB.x, cy: 0, r: s, startDeg: 0, endDeg: theta, style: 'proj', compass: true, measLabel: `Given: Side = ${s} mm`, dur: 0.45 },
+                { type: 'line', x1: fv2AB.x, y1: fv2AB.y, x2: fv2CD.x, y2: fv2CD.y, style: 'hb', dur: 0.4 },
+                { type: 'point', x: fv2AB.x, y: fv2AB.y, label: "a1'(b1')", color: '#0f172a', dx: -16, dy: 6, dur: 0.2 },
+                { type: 'point', x: fv2CD.x, y: fv2CD.y, label: "d1'(c1')", color: '#0f172a', dx: 4, dy: 5, dur: 0.2 },
+                { type: 'line', x1: tv1[3].x, y1: -15, x2: tv2[3].x + 6, y2: -15, style: 'locus', dur: 0.3 },
+                { type: 'line', x1: tv1[2].x, y1: -15 - s, x2: tv2[2].x + 6, y2: -15 - s, style: 'locus', dur: 0.3 },
+                { type: 'line', x1: fv2AB.x, y1: 0, x2: fv2AB.x, y2: -18 - s, style: 'proj', dur: 0.3 },
+                { type: 'line', x1: fv2CD.x, y1: fv2CD.y, x2: fv2CD.x, y2: -18 - s, style: 'proj', dur: 0.3 },
+                ...tv2.map((p, i) => ({
+                  type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: i < 2 ? -14 : 4, dy: i === 1 || i === 2 ? -8 : 4, dur: 0.2
+                })),
+                { type: 'polyline', pts: tv2, closed: true, style: 'hb', dur: 0.5 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Stage 3: Place Resting Edge a2b2 at ${phi}° to VP & Project Final Intersections a2'–d2'`,
+              just: `Redraw Stage 2 Top View with resting side a2b2 at ${phi}° to XY. Project horizontal locus from Stage 2 FV and vertical projectors up from a2, b2, c2, d2 to mark intersections a2', b2', c2', d2' and join final Front View.`,
+              ops: [
+                { type: 'line', x1: a2.x - 6, y1: a2.y, x2: a2.x + Math.min(34, s * 0.7), y2: a2.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: a2.x, cy: a2.y, startDeg: -phi, endDeg: 0, r: Math.min(18, s * 0.45), label: `${phi}°`, measLabel: `Given Angle: ${phi}° to VP`, dur: 0.35 },
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.55 },
+                ...tv3.map((p) => ({
+                  type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -7, dur: 0.18
+                })),
+                { type: 'line', x1: fv2CD.x, y1: h2, x2: maxX - 6, y2: h2, style: 'locus', label: "Locus c1'd1'", dur: 0.35 },
+                ...tv3.map((p) => ({
+                  type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 3, style: 'proj', dur: 0.25
+                })),
+                ...fv3.map((p) => ({
+                  type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 5, dur: 0.2
+                })),
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 2: Rhombus (exact S4-Q2 method)
+      function buildCustomS4Rhombus(cfg) {
+        const dL = Number(cfg.dL) || 125;
+        const dS = Number(cfg.dS) || 50;
+        const theta = Number(cfg.theta) || 30;
+        if (dL < 30 || dL > 160) throw new Error('Larger diagonal must be between 30 and 160 mm.');
+        if (dS < 15 || dS > 120) throw new Error('Smaller diagonal must be between 15 and 120 mm.');
+        if (dS >= dL - 4) throw new Error('Larger diagonal must be strictly greater than smaller diagonal.');
+        if (theta < 5 || theta > 80) throw new Error('Inclination with HP (θ) must be between 5° and 80°.');
+
+        const w2 = dL * Math.cos(theta * DEG);
+        const h2 = dL * Math.sin(theta * DEG);
+
+        // Stage 1: Rhombus in HP, larger diagonal AC || VP, smaller diagonal BD ⊥ VP
+        const x1 = 0;
+        const cy1 = -16 - dS / 2;
+        const tv1 = [
+          { lbl: 'a', x: x1, y: cy1 },
+          { lbl: 'b', x: x1 + dL / 2, y: cy1 + dS / 2 },
+          { lbl: 'c', x: x1 + dL, y: cy1 },
+          { lbl: 'd', x: x1 + dL / 2, y: cy1 - dS / 2 }
+        ];
+
+        // Stage 2: Tilt larger diagonal AC at θ to HP
+        const x2 = x1 + dL + 28;
+        const fv2 = [
+          { lbl: "a1'", x: x2, y: 0 },
+          { lbl: "b1'(d1')", x: x2 + w2 / 2, y: h2 / 2 },
+          { lbl: "c1'", x: x2 + w2, y: h2 }
+        ];
+        const tv2 = [
+          { lbl: 'a1', x: x2, y: cy1 },
+          { lbl: 'b1', x: x2 + w2 / 2, y: cy1 + dS / 2 },
+          { lbl: 'c1', x: x2 + w2, y: cy1 },
+          { lbl: 'd1', x: x2 + w2 / 2, y: cy1 - dS / 2 }
+        ];
+
+        // Stage 3: Rotate TV 90° so smaller diagonal b2d2 || XY (parallel to both HP & VP)
+        const x3 = x2 + w2 + 28 + dS / 2;
+        const yc3 = -14 - w2 / 2;
+        const tv3 = [
+          { lbl: 'a2', fvLbl: "a2'", x: x3, y: yc3 + w2 / 2, fy: 0 },
+          { lbl: 'b2', fvLbl: "b2'", x: x3 - dS / 2, y: yc3, fy: h2 / 2 },
+          { lbl: 'c2', fvLbl: "c2'", x: x3, y: yc3 - w2 / 2, fy: h2 },
+          { lbl: 'd2', fvLbl: "d2'", x: x3 + dS / 2, y: yc3, fy: h2 / 2 }
+        ];
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy }));
+        const maxX = x3 + dS / 2 + 18;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: `CUSTOM · RHOMBUS ${dL} × ${dS} MM`,
+          title: `Custom · Rhombus (${dL} × ${dS} mm, Larger Diagonal ${theta}° to HP)`,
+          question: `Draw the projections of a rhombus having diagonals ${dL} mm and ${dS} mm long, the smaller diagonal of which is parallel to both the principal planes, while the larger diagonal is inclined at ${theta}° to the H.P.`,
+          trueShape: `S4-Q2 Method: Final FV is a symmetrical rhombus (${dS} mm horizontal diagonal || HP & VP, ${h2.toFixed(1)} mm vertical diagonal); Final TV has ${dS} mm × ${w2.toFixed(1)} mm diagonals.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True Rhombus in HP (${dL} × ${dS} mm) & FV on XY`,
+              just: `Draw true rhombus abcd in Top View with larger diagonal ac = ${dL} mm parallel to XY and smaller diagonal bd = ${dS} mm perpendicular to XY. Project a, b, c, d up to XY.`,
+              ops: [
+                { type: 'line', x1: x1 - 18, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: x1 - 28, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: tv1, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[2].x, y2: tv1[2].y, style: 'proj', dur: 0.25 },
+                { type: 'line', x1: tv1[1].x, y1: tv1[1].y, x2: tv1[3].x, y2: tv1[3].y, style: 'proj', dur: 0.25 },
+                ...tv1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -6, dur: 0.16 })),
+                { type: 'dim', x1: tv1[0].x, y1: tv1[3].y, x2: tv1[2].x, y2: tv1[3].y, offset: -10, label: `${dL}`, measLabel: `Given: Diagonal AC = ${dL} mm`, dur: 0.3 },
+                { type: 'dim', x1: tv1[0].x, y1: tv1[3].y, x2: tv1[0].x, y2: tv1[1].y, offset: 10, label: `${dS}`, measLabel: `Given: Diagonal BD = ${dS} mm`, dur: 0.3 },
+                { type: 'line', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[0].x, y2: 0, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv1[1].x, y1: tv1[1].y, x2: tv1[1].x, y2: 0, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv1[2].x, y1: tv1[2].y, x2: tv1[2].x, y2: 0, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv1[0].x, y1: 0, x2: tv1[2].x, y2: 0, style: 'hb', dur: 0.35 },
+                { type: 'point', x: tv1[0].x, y: 0, label: "a'", color: '#0f172a', dx: -8, dy: 6, dur: 0.16 },
+                { type: 'point', x: tv1[1].x, y: 0, label: "b'(d')", color: '#0f172a', dx: -10, dy: 6, dur: 0.16 },
+                { type: 'point', x: tv1[2].x, y: 0, label: "c'", color: '#0f172a', dx: 4, dy: 6, dur: 0.16 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Larger Diagonal at ${theta}° to HP & Mark Intersections a1, b1, c1, d1`,
+              just: `Swing Front View a1'c1' (${dL} mm) at ${theta}° to XY with Bow Compass. Project horizontal loci from Stage 1 TV and vertical projectors from a1', b1'(d1'), c1' to mark explicit intersections a1, b1, c1, d1.`,
+              ops: [
+                { type: 'protractor', cx: x2, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(22, dL * 0.22), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                { type: 'arc', cx: x2, cy: 0, r: dL, startDeg: 0, endDeg: theta, style: 'proj', compass: true, measLabel: `Given: AC = ${dL} mm`, dur: 0.45 },
+                { type: 'line', x1: fv2[0].x, y1: fv2[0].y, x2: fv2[2].x, y2: fv2[2].y, style: 'hb', dur: 0.4 },
+                ...fv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: 4, dy: 5, dur: 0.18 })),
+                { type: 'line', x1: tv1[1].x, y1: tv1[1].y, x2: tv2[1].x + 12, y2: tv1[1].y, style: 'locus', dur: 0.25 },
+                { type: 'line', x1: tv1[2].x, y1: tv1[2].y, x2: tv2[2].x + 8, y2: tv1[2].y, style: 'locus', dur: 0.25 },
+                { type: 'line', x1: tv1[3].x, y1: tv1[3].y, x2: tv2[3].x + 12, y2: tv1[3].y, style: 'locus', dur: 0.25 },
+                ...fv2.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: cy1 - dS / 2 - 5, style: 'proj', dur: 0.25 })),
+                ...tv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.2 })),
+                { type: 'polyline', pts: tv2, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: tv2[0].x, y1: tv2[0].y, x2: tv2[2].x, y2: tv2[2].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv2[1].x, y1: tv2[1].y, x2: tv2[3].x, y2: tv2[3].y, style: 'proj', dur: 0.2 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Rotate TV 90° (Smaller Diagonal b2d2 || XY) & Project Final FV Intersections',
+              just: 'Turn Stage 2 Top View by 90° so smaller diagonal b2d2 is parallel to XY (hence parallel to both HP & VP). Intersect vertical projectors from a2–d2 with horizontal loci from Stage 2 FV to mark a2\', b2\', c2\', d2\'.',
+              ops: [
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.55 },
+                { type: 'line', x1: tv3[0].x, y1: tv3[0].y, x2: tv3[2].x, y2: tv3[2].y, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv3[1].x, y1: tv3[1].y, x2: tv3[3].x, y2: tv3[3].y, style: 'proj', dur: 0.2 },
+                ...tv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -6, dur: 0.18 })),
+                { type: 'line', x1: fv2[1].x, y1: h2 / 2, x2: tv3[3].x + 8, y2: h2 / 2, style: 'locus', label: "Locus b1'd1'", dur: 0.3 },
+                { type: 'line', x1: fv2[2].x, y1: h2, x2: tv3[3].x + 8, y2: h2, style: 'locus', label: "Locus c1'", dur: 0.3 },
+                ...tv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 4, style: 'proj', dur: 0.25 })),
+                ...fv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 5, dur: 0.2 })),
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 },
+                { type: 'line', x1: fv3[1].x, y1: fv3[1].y, x2: fv3[3].x, y2: fv3[3].y, style: 'proj', dur: 0.2 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 3: Set-Square (exact S4-Q3 method)
+      function buildCustomS4SetSquare(cfg) {
+        const setAng = Number(cfg.setAng) || 60;
+        const hyp = Number(cfg.hyp) || 125;
+        const theta = Number(cfg.theta) || 45;
+        const phi = Number(cfg.phi) || 30;
+        if (hyp < 35 || hyp > 160) throw new Error('Longest side (hypotenuse) must be between 35 and 160 mm.');
+        if (theta < 5 || theta > 80) throw new Error('Set-square inclination with HP (θ) must be between 5° and 80°.');
+        if (phi < 5 || phi > 85) throw new Error('Longest side inclination with VP (φ) must be between 5° and 85°.');
+
+        const ac = hyp * Math.cos(setAng * DEG);
+        const alt = ac * Math.sin(setAng * DEG);
+        const foot = ac * Math.cos(setAng * DEG);
+        const alt2 = alt * Math.cos(theta * DEG);
+        const h2 = alt * Math.sin(theta * DEG);
+
+        // Stage 1: In HP with longest side ab ⊥ VP
+        const x1 = 0;
+        const tv1 = [
+          { lbl: 'a', x: x1, y: -14 },
+          { lbl: 'b', x: x1, y: -14 - hyp },
+          { lbl: 'c', x: x1 + alt, y: -14 - foot }
+        ];
+
+        // Stage 2: Surface inclined at θ to HP about longest side a1'(b1')
+        const x2 = x1 + alt + 30;
+        const fv2AB = { x: x2, y: 0 };
+        const fv2C = { x: x2 + alt2, y: h2 };
+        const tv2 = [
+          { lbl: 'a1', x: x2, y: -14 },
+          { lbl: 'b1', x: x2, y: -14 - hyp },
+          { lbl: 'c1', x: x2 + alt2, y: -14 - foot }
+        ];
+
+        // Stage 3: Longest side a2b2 (in HP) inclined at φ to VP
+        const ux = Math.cos(-phi * DEG), uy = Math.sin(-phi * DEG);
+        const nx = Math.sin(phi * DEG), ny = Math.cos(phi * DEG);
+        const cRelY = foot * uy + alt2 * ny;
+        const a2 = {
+          x: x2 + alt2 + 32,
+          y: -16 - Math.max(0, cRelY)
+        };
+        const tv3 = [
+          { lbl: 'a2', fvLbl: "a2'", x: a2.x, y: a2.y, fy: 0 },
+          { lbl: 'b2', fvLbl: "b2'", x: a2.x + hyp * ux, y: a2.y + hyp * uy, fy: 0 },
+          { lbl: 'c2', fvLbl: "c2'", x: a2.x + foot * ux + alt2 * nx, y: a2.y + cRelY, fy: h2 }
+        ];
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy }));
+        const maxX = Math.max(...tv3.map((p) => p.x)) + 18;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: `CUSTOM · ${setAng}° SET-SQUARE (${hyp} MM)`,
+          title: `Custom · ${setAng}° Set-Square (${hyp} mm, ${theta}° to HP, Side ${phi}° to VP)`,
+          question: `A ${setAng}° set-square of ${hyp} mm longest side is so kept that the longest side is in the H.P. making an angle of ${phi}° with the V.P. and the set-square itself inclined at ${theta}° to the H.P. Draw the projections of the set-square.`,
+          trueShape: `S4-Q3 Method: True ${setAng}°–${90 - setAng}°–90° Set-Square -> Tilted ${theta}° to HP -> Longest Side ab at ${phi}° to VP.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True ${setAng}° Set-Square in HP (Longest Side ab = ${hyp} mm ⊥ VP)`,
+              just: `Construct right triangle abc in HP with hypotenuse ab = ${hyp} mm perpendicular to VP, ∠cab = ${setAng}°, ∠cba = ${90 - setAng}°. Project upward to XY for Front View a'(b')–c'.`,
+              ops: [
+                { type: 'line', x1: x1 - 18, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: x1 - 28, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: tv1, closed: true, style: 'hb', dur: 0.5 },
+                ...tv1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: -11, dy: -6, dur: 0.18 })),
+                { type: 'protractor', cx: tv1[0].x, cy: tv1[0].y, startDeg: -90, endDeg: -90 + setAng, r: Math.min(18, ac * 0.45), label: `${setAng}°`, measLabel: `Given: ${setAng}° Set-Square`, dur: 0.3 },
+                { type: 'dim', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[1].x, y2: tv1[1].y, offset: 12, label: `${hyp}`, measLabel: `Given: Longest Side = ${hyp} mm`, dur: 0.35 },
+                { type: 'line', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[0].x, y2: 0, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv1[2].x, y1: tv1[2].y, x2: tv1[2].x, y2: 0, style: 'proj', dur: 0.2 },
+                { type: 'line', x1: tv1[0].x, y1: 0, x2: tv1[2].x, y2: 0, style: 'hb', dur: 0.35 },
+                { type: 'point', x: tv1[0].x, y: 0, label: "a'(b')", color: '#0f172a', dx: -14, dy: 6, dur: 0.18 },
+                { type: 'point', x: tv1[2].x, y: 0, label: "c'", color: '#0f172a', dx: 4, dy: 6, dur: 0.18 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Set-Square at ${theta}° to HP & Mark Intersections a1, b1, c1`,
+              just: `Swing Front View a1'(b1')–c1' at ${theta}° to XY with Bow Compass. Draw horizontal loci from a, b, c and vertical projectors from a1'(b1') and c1' to mark explicit intersections a1, b1, c1.`,
+              ops: [
+                { type: 'protractor', cx: fv2AB.x, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(18, alt * 0.45), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                { type: 'arc', cx: fv2AB.x, cy: 0, r: alt, startDeg: 0, endDeg: theta, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'line', x1: fv2AB.x, y1: fv2AB.y, x2: fv2C.x, y2: fv2C.y, style: 'hb', dur: 0.4 },
+                { type: 'point', x: fv2AB.x, y: fv2AB.y, label: "a1'(b1')", color: '#0f172a', dx: -18, dy: 6, dur: 0.18 },
+                { type: 'point', x: fv2C.x, y: fv2C.y, label: "c1'", color: '#0f172a', dx: 4, dy: 5, dur: 0.18 },
+                ...tv1.map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: tv2[i].x + 8, y2: p.y, style: 'locus', dur: 0.25 })),
+                { type: 'line', x1: fv2AB.x, y1: 0, x2: fv2AB.x, y2: -17 - hyp, style: 'proj', dur: 0.25 },
+                { type: 'line', x1: fv2C.x, y1: fv2C.y, x2: fv2C.x, y2: tv2[2].y - 6, style: 'proj', dur: 0.25 },
+                ...tv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.2 })),
+                { type: 'polyline', pts: tv2, closed: true, style: 'hb', dur: 0.5 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Stage 3: Place Longest Side a2b2 at ${phi}° to VP & Project Final FV Intersections`,
+              just: `Redraw Stage 2 Top View with longest side a2b2 inclined at ${phi}° to XY. Project horizontal locus from c1' and vertical projectors from a2, b2, c2 to mark intersections a2', b2', c2' and join final Front View.`,
+              ops: [
+                { type: 'line', x1: a2.x - 6, y1: a2.y, x2: a2.x + Math.min(36, hyp * 0.4), y2: a2.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: a2.x, cy: a2.y, startDeg: -phi, endDeg: 0, r: Math.min(22, hyp * 0.25), label: `${phi}°`, measLabel: `Given Angle: ${phi}° to VP`, dur: 0.35 },
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.55 },
+                ...tv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -6, dur: 0.18 })),
+                { type: 'line', x1: fv2C.x, y1: h2, x2: maxX - 6, y2: h2, style: 'locus', label: "Locus c1'", dur: 0.3 },
+                ...tv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 4, style: 'proj', dur: 0.25 })),
+                ...fv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 5, dur: 0.2 })),
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 4: Pentagonal Plane on HP Edge (exact S4-Q4 method)
+      function buildCustomS4PentagonHP(cfg) {
+        const s = Number(cfg.side) || 30;
+        const theta = Number(cfg.theta) || 45;
+        const phi = Number(cfg.phi) || 30;
+        if (s < 15 || s > 65) throw new Error('Pentagon side must be between 15 and 65 mm.');
+        if (theta < 5 || theta > 80) throw new Error('Surface inclination with HP (θ) must be between 5° and 80°.');
+        if (phi < 5 || phi > 85) throw new Error('Resting edge inclination with VP (φ) must be between 5° and 85°.');
+
+        const R = s / (2 * Math.sin(Math.PI / 5));
+        const r = R * Math.cos(Math.PI / 5);
+        const x1 = 0;
+        const cx1 = x1 + r;
+        const cy1 = -16 - R * Math.sin(72 * DEG);
+
+        // Stage 1: Pentagon in HP with resting edge ab vertical (⊥ VP) on left
+        const tv1 = [
+          { lbl: 'a', x: x1, y: cy1 + s / 2 },
+          { lbl: 'b', x: x1, y: cy1 - s / 2 },
+          { lbl: 'c', x: cx1 + R * Math.cos(-72 * DEG), y: cy1 + R * Math.sin(-72 * DEG) },
+          { lbl: 'd', x: cx1 + R, y: cy1 },
+          { lbl: 'e', x: cx1 + R * Math.cos(72 * DEG), y: cy1 + R * Math.sin(72 * DEG) }
+        ];
+        const dxCE = tv1[2].x - x1;
+        const dxD = tv1[3].x - x1;
+
+        // Stage 2: Surface inclined at θ to HP about edge a1'(b1')
+        const x2 = tv1[3].x + 28;
+        const fv2 = [
+          { lbl: "a1'(b1')", x: x2, y: 0 },
+          { lbl: "e1'(c1')", x: x2 + dxCE * Math.cos(theta * DEG), y: dxCE * Math.sin(theta * DEG) },
+          { lbl: "d1'", x: x2 + dxD * Math.cos(theta * DEG), y: dxD * Math.sin(theta * DEG) }
+        ];
+        const tv2 = [
+          { lbl: 'a1', x: fv2[0].x, y: tv1[0].y },
+          { lbl: 'b1', x: fv2[0].x, y: tv1[1].y },
+          { lbl: 'c1', x: fv2[1].x, y: tv1[2].y },
+          { lbl: 'd1', x: fv2[2].x, y: tv1[3].y },
+          { lbl: 'e1', x: fv2[1].x, y: tv1[4].y }
+        ];
+
+        // Stage 3: Resting edge a2b2 in HP inclined at φ to VP
+        const ux = Math.cos(-phi * DEG), uy = Math.sin(-phi * DEG);
+        const nx = Math.sin(phi * DEG), ny = Math.cos(phi * DEG);
+        const fyMap = [0, 0, fv2[1].y, fv2[2].y, fv2[1].y];
+        const rel3 = tv2.map((p) => {
+          const along = tv2[0].y - p.y;
+          const perp = p.x - tv2[0].x;
+          return { rx: along * ux + perp * nx, ry: along * uy + perp * ny };
+        });
+        const minRx = Math.min(...rel3.map((p) => p.rx));
+        const maxRy = Math.max(...rel3.map((p) => p.ry));
+        const a2 = { x: fv2[2].x + 28 - minRx, y: -16 - maxRy };
+        const tv3 = rel3.map((p, i) => ({
+          lbl: `${tv1[i].lbl}2`,
+          fvLbl: `${tv1[i].lbl}2'`,
+          x: a2.x + p.rx,
+          y: a2.y + p.ry,
+          fy: fyMap[i]
+        }));
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy }));
+        const maxX = Math.max(...tv3.map((p) => p.x)) + 16;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: 'CUSTOM · PENTAGON ON HP EDGE',
+          title: `Custom · Pentagonal Plane (${s} mm, ${theta}° to HP, Edge ${phi}° to VP)`,
+          question: `A pentagonal plane with a ${s} mm side rests on the H.P. on an edge such that the surface is inclined at ${theta}° to the H.P. and the edge on which it rests is inclined at ${phi}° to the V.P. Draw its projections.`,
+          trueShape: `S4-Q4 Method: True Pentagon (${s} mm) in HP -> Tilted ${theta}° to HP -> Resting Edge ab at ${phi}° to VP.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True Pentagon (${s} mm) in HP (Edge ab ⊥ VP) & FV on XY`,
+              just: `Construct the ${s} mm regular pentagon abcde in Top View with resting edge ab perpendicular to VP. Project all five corners upward to XY.`,
+              ops: [
+                { type: 'line', x1: x1 - 16, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: x1 - 24, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: tv1, closed: true, style: 'hb', dur: 0.5 },
+                ...tv1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: -10, dy: -6, dur: 0.15 })),
+                { type: 'dim', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[1].x, y2: tv1[1].y, offset: 8, label: `${s}`, measLabel: `Given: Side = ${s} mm`, dur: 0.3 },
+                ...[0, 2, 3].map((idx) => ({ type: 'line', x1: tv1[idx].x, y1: tv1[idx].y, x2: tv1[idx].x, y2: 0, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: tv1[0].x, y1: 0, x2: tv1[3].x, y2: 0, style: 'hb', dur: 0.35 },
+                { type: 'point', x: tv1[0].x, y: 0, label: "a'(b')", color: '#0f172a', dx: -14, dy: 6, dur: 0.16 },
+                { type: 'point', x: tv1[2].x, y: 0, label: "e'(c')", color: '#0f172a', dx: -8, dy: 6, dur: 0.16 },
+                { type: 'point', x: tv1[3].x, y: 0, label: "d'", color: '#0f172a', dx: 4, dy: 6, dur: 0.16 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Surface at ${theta}° to HP & Mark 5 Intersections a1–e1`,
+              just: `Swing Front View at ${theta}° to XY with Bow Compass. Draw horizontal loci from a–e and vertical projectors downward from a1'(b1'), e1'(c1'), d1' to mark explicit intersections a1–e1.`,
+              ops: [
+                { type: 'protractor', cx: x2, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(18, dxD * 0.4), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                { type: 'arc', cx: x2, cy: 0, r: dxD, startDeg: 0, endDeg: theta, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'line', x1: fv2[0].x, y1: fv2[0].y, x2: fv2[2].x, y2: fv2[2].y, style: 'hb', dur: 0.4 },
+                ...fv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: 4, dy: 5, dur: 0.18 })),
+                ...tv1.map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: tv2[i].x + 6, y2: p.y, style: 'locus', dur: 0.2 })),
+                ...fv2.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: cy1 - R * Math.sin(72 * DEG) - 6, style: 'proj', dur: 0.22 })),
+                ...tv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.18 })),
+                { type: 'polyline', pts: tv2, closed: true, style: 'hb', dur: 0.5 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Stage 3: Place Edge a2b2 at ${phi}° to VP & Project Final Intersections a2'–e2'`,
+              just: `Redraw Stage 2 Top View with edge a2b2 at ${phi}° to XY. Project horizontal loci from Stage 2 FV and vertical projectors up from a2–e2 to mark intersections a2'–e2' and join final Front View.`,
+              ops: [
+                { type: 'line', x1: a2.x - 6, y1: a2.y, x2: a2.x + Math.min(30, s * 0.9), y2: a2.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: a2.x, cy: a2.y, startDeg: -phi, endDeg: 0, r: Math.min(18, s * 0.55), label: `${phi}°`, measLabel: `Given Angle: ${phi}° to VP`, dur: 0.35 },
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.5 },
+                ...tv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -6, dur: 0.16 })),
+                { type: 'line', x1: fv2[1].x, y1: fv2[1].y, x2: maxX - 6, y2: fv2[1].y, style: 'locus', label: "Locus e1'c1'", dur: 0.28 },
+                { type: 'line', x1: fv2[2].x, y1: fv2[2].y, x2: maxX - 6, y2: fv2[2].y, style: 'locus', label: "Locus d1'", dur: 0.28 },
+                ...tv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 3, style: 'proj', dur: 0.22 })),
+                ...fv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 5, dur: 0.18 })),
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 5: Pentagonal Plane on VP Corner (exact S4-Q5 method)
+      function buildCustomS4PentagonVP(cfg) {
+        const s = Number(cfg.side) || 25;
+        const phi = Number(cfg.phi) || 30;
+        const alpha = Number(cfg.alpha) || 30;
+        if (s < 15 || s > 60) throw new Error('Pentagon side must be between 15 and 60 mm.');
+        if (phi < 5 || phi > 80) throw new Error('Surface inclination with VP (φ) must be between 5° and 80°.');
+        if (alpha < 5 || alpha > 80) throw new Error('Apparent bisector angle with HP (α) must be between 5° and 80°.');
+
+        const R = s / (2 * Math.sin(Math.PI / 5));
+        const cx1 = R;
+        const cy1 = 16 + R * Math.sin(72 * DEG);
+
+        // Stage 1: True Pentagon in VP (Front View), corner a' on left, opposite edge c'd' vertical
+        const angles = [180, 108, 36, -36, -108];
+        const names = ['a', 'b', 'c', 'd', 'e'];
+        const fv1 = angles.map((ang, i) => ({
+          lbl: `${names[i]}'`,
+          x: cx1 + R * Math.cos(ang * DEG),
+          y: cy1 + R * Math.sin(ang * DEG)
+        }));
+        const m1p = { x: fv1[2].x, y: cy1 };
+        const dBE = fv1[1].x - fv1[0].x;
+        const dCD = fv1[2].x - fv1[0].x;
+
+        // Stage 2: Surface inclined at φ to VP about resting corner a1 on XY
+        const x2 = fv1[2].x + 28;
+        const tv2 = [
+          { lbl: 'a1', x: x2, y: 0 },
+          { lbl: 'b1(e1)', x: x2 + dBE * Math.cos(phi * DEG), y: -dBE * Math.sin(phi * DEG) },
+          { lbl: 'c1(d1,m1)', x: x2 + dCD * Math.cos(phi * DEG), y: -dCD * Math.sin(phi * DEG) }
+        ];
+        const xMap2 = [tv2[0].x, tv2[1].x, tv2[2].x, tv2[2].x, tv2[1].x];
+        const yTVMap2 = [tv2[0].y, tv2[1].y, tv2[2].y, tv2[2].y, tv2[1].y];
+        const fv2 = fv1.map((p, i) => ({ lbl: `${names[i]}1'`, x: xMap2[i], y: p.y }));
+        const m2p = { x: tv2[2].x, y: cy1 };
+
+        // Stage 3: Perpendicular bisector a2'm2' APPEARS inclined at α to HP directly in FV
+        const ca = Math.cos(alpha * DEG), sa = Math.sin(alpha * DEG);
+        const rel3 = fv2.map((p) => {
+          const lx = p.x - fv2[0].x;
+          const ly = p.y - fv2[0].y;
+          return { rx: lx * ca - ly * sa, ry: lx * sa + ly * ca };
+        });
+        const minRx = Math.min(...rel3.map((p) => p.rx));
+        const minRy = Math.min(...rel3.map((p) => p.ry));
+        const a3p = { x: tv2[2].x + 28 - minRx, y: 14 - minRy };
+        const fv3 = rel3.map((p, i) => ({
+          lbl: `${names[i]}2'`,
+          tvLbl: `${names[i]}2`,
+          x: a3p.x + p.rx,
+          y: a3p.y + p.ry,
+          ty: yTVMap2[i]
+        }));
+        const m3p = {
+          x: a3p.x + (m2p.x - fv2[0].x) * ca,
+          y: a3p.y + (m2p.x - fv2[0].x) * sa
+        };
+        const tv3 = fv3.map((p) => ({ lbl: p.tvLbl, x: p.x, y: p.ty }));
+        const maxX = Math.max(...fv3.map((p) => p.x)) + 16;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: 'CUSTOM · PENTAGON ON VP CORNER',
+          title: `Custom · Pentagonal Plane (${s} mm, ${phi}° to VP, Bisector ${alpha}° to HP)`,
+          question: `A pentagonal plane having edges ${s} mm is placed on one of its corners on V.P. such that the surface makes an angle of ${phi}° with V.P. and the perpendicular bisector passing through the resting corner appears to be inclined at ${alpha}° to H.P. Draw its projections.`,
+          trueShape: `S4-Q5 Method: Starts in VP (FV True Shape) -> Tilted ${phi}° to VP in TV -> Bisector a2'm2' rotated to ${alpha}° to XY in FV (apparent angle).`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True Pentagon (${s} mm) in VP (Corner a' Left) & TV on XY`,
+              just: `Since corner A rests on VP, draw the ${s} mm pentagon in Front View with perpendicular bisector a'm' horizontal. Project downward to XY for Top View line a–c(d).`,
+              ops: [
+                { type: 'line', x1: -16, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: -24, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: fv1, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: fv1[0].x, y1: fv1[0].y, x2: m1p.x, y2: m1p.y, style: 'axis', label: "m'", dur: 0.3 },
+                ...fv1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: -10, dy: 4, dur: 0.15 })),
+                { type: 'dim', x1: fv1[2].x, y1: fv1[3].y, x2: fv1[2].x, y2: fv1[2].y, offset: -8, label: `${s}`, measLabel: `Given: Side = ${s} mm`, dur: 0.3 },
+                ...[0, 1, 2].map((idx) => ({ type: 'line', x1: fv1[idx].x, y1: fv1[idx].y, x2: fv1[idx].x, y2: 0, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: fv1[0].x, y1: 0, x2: fv1[2].x, y2: 0, style: 'hb', dur: 0.35 },
+                { type: 'point', x: fv1[0].x, y: 0, label: 'a', color: '#0284c7', dx: -6, dy: -8, dur: 0.16 },
+                { type: 'point', x: fv1[1].x, y: 0, label: 'b(e)', color: '#0284c7', dx: -6, dy: -8, dur: 0.16 },
+                { type: 'point', x: fv1[2].x, y: 0, label: 'c(d)', color: '#0284c7', dx: 2, dy: -8, dur: 0.16 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Top View at ${phi}° to VP & Mark 5 FV Intersections a1'–e1'`,
+              just: `Swing Top View line a1–c1(d1) at ${phi}° below XY with Bow Compass. Draw horizontal loci from Stage 1 FV and vertical projectors upward from Stage 2 TV to mark explicit intersections a1'–e1'.`,
+              ops: [
+                { type: 'protractor', cx: x2, cy: 0, startDeg: -phi, endDeg: 0, r: Math.min(18, dCD * 0.45), label: `${phi}°`, measLabel: `Given Angle: ${phi}° to VP`, dur: 0.35 },
+                { type: 'arc', cx: x2, cy: 0, r: dCD, startDeg: 0, endDeg: -phi, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'line', x1: tv2[0].x, y1: tv2[0].y, x2: tv2[2].x, y2: tv2[2].y, style: 'hb', dur: 0.4 },
+                ...tv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -7, dur: 0.18 })),
+                ...fv1.map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fv2[i].x + 6, y2: p.y, style: 'locus', dur: 0.2 })),
+                ...tv2.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: cy1 + R * Math.sin(72 * DEG) + 6, style: 'proj', dur: 0.22 })),
+                ...fv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 4, dur: 0.18 })),
+                { type: 'polyline', pts: fv2, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: fv2[0].x, y1: fv2[0].y, x2: m2p.x, y2: m2p.y, style: 'axis', dur: 0.25 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Stage 3: Tilt Bisector a2'm2' at ${alpha}° to HP & Project Final TV Intersections a2–e2`,
+              just: `Redraw Stage 2 Front View with bisector a2'm2' inclined at ${alpha}° to XY (apparent angle). Project horizontal loci from Stage 2 TV and vertical projectors down from a2'–e2' to mark intersections a2–e2.`,
+              ops: [
+                { type: 'line', x1: a3p.x - 6, y1: a3p.y, x2: a3p.x + Math.min(34, dCD * 0.8), y2: a3p.y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: a3p.x, cy: a3p.y, startDeg: 0, endDeg: alpha, r: Math.min(18, dCD * 0.45), label: `${alpha}°`, measLabel: `Given Apparent Angle: ${alpha}° to HP`, dur: 0.35 },
+                { type: 'line', x1: a3p.x, y1: a3p.y, x2: m3p.x, y2: m3p.y, style: 'axis', label: "m2'", dur: 0.3 },
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 },
+                ...fv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: 4, dy: 4, dur: 0.16 })),
+                { type: 'line', x1: tv2[1].x, y1: tv2[1].y, x2: maxX - 6, y2: tv2[1].y, style: 'locus', label: 'Locus b1,e1', dur: 0.25 },
+                { type: 'line', x1: tv2[2].x, y1: tv2[2].y, x2: maxX - 6, y2: tv2[2].y, style: 'locus', label: 'Locus c1,d1', dur: 0.25 },
+                ...fv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.ty - 3, style: 'proj', dur: 0.22 })),
+                ...tv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.18 })),
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.55 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 6: Hexagonal Plane on VP Corner with Bow Compass Apparent Angle α (exact S4-Q6 method)
+      function buildCustomS4HexagonVP(cfg) {
+        const s = Number(cfg.side) || 30;
+        const phi = Number(cfg.phi) || 45;
+        const theta = Number(cfg.theta) || 30;
+        if (s < 15 || s > 55) throw new Error('Hexagon side must be between 15 and 55 mm.');
+        if (phi < 5 || phi > 80) throw new Error('Surface inclination with VP (φ) must be between 5° and 80°.');
+        if (theta < 5 || theta > 80) throw new Error('Diagonal AD inclination with HP (θ) must be between 5° and 80°.');
+        if (phi + theta >= 89.5) {
+          throw new Error(`Invalid angles: φ (${phi}°) + θ (${theta}°) must be strictly less than 90° so the diagonal can reach Locus of d2'!`);
+        }
+
+        const diag = 2 * s;
+        const hHex = s * Math.sqrt(3) / 2;
+        const cx1 = s, cy1 = 12 + hHex;
+        const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+        // Stage 1: True Hexagon in VP (Front View), diagonal a'd' horizontal
+        const fv1 = [
+          { lbl: "a'", x: cx1 - s, y: cy1 },
+          { lbl: "b'", x: cx1 - s / 2, y: cy1 + hHex },
+          { lbl: "c'", x: cx1 + s / 2, y: cy1 + hHex },
+          { lbl: "d'", x: cx1 + s, y: cy1 },
+          { lbl: "e'", x: cx1 + s / 2, y: cy1 - hHex },
+          { lbl: "f'", x: cx1 - s / 2, y: cy1 - hHex }
+        ];
+        const tv1Y = -16;
+
+        // Stage 2: Surface inclined at φ to VP
+        const x2 = diag + 28;
+        const dists = [0, s / 2, 1.5 * s, diag];
+        const tv2St = dists.map((d, idx) => ({
+          lbl: ['a1', 'b1(f1)', 'c1(e1)', 'd1'][idx],
+          x: x2 + d * Math.cos(phi * DEG),
+          y: tv1Y - d * Math.sin(phi * DEG)
+        }));
+        const stIdx = [0, 1, 2, 3, 2, 1];
+        const fv2 = fv1.map((p, i) => ({
+          lbl: `${names[i]}1'`,
+          x: tv2St[stIdx[i]].x,
+          y: p.y
+        }));
+        const fv2DiagLen = diag * Math.cos(phi * DEG);
+
+        // Stage 3: Pure Bow Compass Apparent Angle Construction!
+        const dyTrue = diag * Math.sin(theta * DEG);
+        const alphaDeg = Math.asin(dyTrue / fv2DiagLen) * RAD;
+        const ca = Math.cos(alphaDeg * DEG), sa = Math.sin(alphaDeg * DEG);
+        const rel3 = fv2.map((p) => {
+          const lx = p.x - fv2[0].x;
+          const ly = p.y - fv2[0].y;
+          return { rx: lx * ca - ly * sa, ry: lx * sa + ly * ca };
+        });
+        const minRx = Math.min(0, ...rel3.map((p) => p.rx));
+        const a3p = { x: tv2St[3].x + 28 - minRx, y: 0 };
+        const d0p = { x: a3p.x + diag * Math.cos(theta * DEG), y: dyTrue };
+        const fv3 = rel3.map((p, i) => ({
+          lbl: `${names[i]}2'`,
+          tvLbl: `${names[i]}2`,
+          x: a3p.x + p.rx,
+          y: a3p.y + p.ry,
+          ty: tv2St[stIdx[i]].y
+        }));
+        const tv3 = fv3.map((p) => ({ lbl: p.tvLbl, x: p.x, y: p.ty }));
+        const maxX = Math.max(d0p.x, ...fv3.map((p) => p.x)) + 18;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: `CUSTOM · COMPASS α = ${alphaDeg.toFixed(1)}°`,
+          title: `Custom · Hexagonal Plane (${s} mm, ${phi}° to VP, Diagonal AD ${theta}° to HP)`,
+          question: `A regular hexagonal plane with a ${s} mm side has its corner A in the H.P. The surface of the plane is inclined at ${phi}° to the V.P. and the diagonal AD containing corner A is inclined at ${theta}° to the H.P. Draw its projections.`,
+          trueShape: `S4-Q6 Bow Compass Apparent Angle Method: True Diagonal AD (${diag} mm) at ${theta}° to HP gives Locus of d2' (${dyTrue.toFixed(1)} mm); Compass R = a1'd1' (${fv2DiagLen.toFixed(1)} mm) yields α = ${alphaDeg.toFixed(1)}°.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True Hexagon (${s} mm) in VP (Diagonal a'd' || HP) & TV || XY`,
+              just: `Draw the ${s} mm regular hexagon in Front View with diagonal a'd' horizontal (${diag} mm). Project downward to draw Top View line a–d parallel to XY.`,
+              ops: [
+                { type: 'line', x1: -16, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: -24, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: fv1, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: fv1[0].x, y1: fv1[0].y, x2: fv1[3].x, y2: fv1[3].y, style: 'axis', dur: 0.25 },
+                ...fv1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: -8, dy: 4, dur: 0.14 })),
+                { type: 'dim', x1: fv1[1].x, y1: fv1[1].y, x2: fv1[2].x, y2: fv1[2].y, offset: 6, label: `${s}`, measLabel: `Given: Side = ${s} mm`, dur: 0.3 },
+                ...[0, 1, 2, 3].map((i) => ({ type: 'line', x1: fv1[i].x, y1: fv1[i].y, x2: fv1[i].x, y2: tv1Y, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: fv1[0].x, y1: tv1Y, x2: fv1[3].x, y2: tv1Y, style: 'hb', dur: 0.35 },
+                { type: 'point', x: fv1[0].x, y: tv1Y, label: 'a', color: '#0284c7', dx: -6, dy: -8, dur: 0.14 },
+                { type: 'point', x: fv1[3].x, y: tv1Y, label: 'd', color: '#0284c7', dx: 4, dy: -8, dur: 0.14 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Surface at ${phi}° to VP & Mark 6 FV Intersections a1'–f1'`,
+              just: `Swing Top View line a1d1 at ${phi}° to XY with Bow Compass. Draw horizontal loci from Stage 1 FV and vertical projectors up from a1, b1(f1), c1(e1), d1 to mark explicit intersections a1'–f1'.`,
+              ops: [
+                { type: 'line', x1: x2 - 4, y1: tv1Y, x2: x2 + Math.min(48, diag * 0.8), y2: tv1Y, style: 'proj', dur: 0.2 },
+                { type: 'protractor', cx: x2, cy: tv1Y, startDeg: -phi, endDeg: 0, r: Math.min(18, diag * 0.3), label: `${phi}°`, measLabel: `Given Angle: ${phi}° to VP`, dur: 0.35 },
+                { type: 'arc', cx: x2, cy: tv1Y, r: diag, startDeg: 0, endDeg: -phi, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'line', x1: tv2St[0].x, y1: tv2St[0].y, x2: tv2St[3].x, y2: tv2St[3].y, style: 'hb', dur: 0.4 },
+                ...tv2St.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -7, dur: 0.16 })),
+                ...[0, 1, 4].map((idx) => ({ type: 'line', x1: fv1[idx].x, y1: fv1[idx].y, x2: fv2[3].x + 8, y2: fv1[idx].y, style: 'locus', dur: 0.22 })),
+                ...tv2St.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: cy1 + hHex + 4, style: 'proj', dur: 0.22 })),
+                ...fv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 4, dur: 0.16 })),
+                { type: 'polyline', pts: fv2, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: fv2[0].x, y1: fv2[0].y, x2: fv2[3].x, y2: fv2[3].y, style: 'axis', dur: 0.2 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Stage 3a: Bow Compass Apparent Angle α = ${alphaDeg.toFixed(1)}° (True Diagonal AD at ${theta}° to HP)`,
+              just: `Place corner a2' on XY (in HP). Draw true diagonal a2'd0' (${diag} mm) at ${theta}° to XY to establish Locus of d2'. Swing Bow Compass centered at a2' with Stage 2 length a1'd1' (${fv2DiagLen.toFixed(1)} mm) to cut Locus of d2' at d2' (apparent angle α = ${alphaDeg.toFixed(1)}°).`,
+              ops: [
+                { type: 'point', x: a3p.x, y: a3p.y, label: "a2'", color: '#0f172a', dx: -12, dy: 5, dur: 0.2 },
+                { type: 'protractor', cx: a3p.x, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(18, diag * 0.3), label: `${theta}°`, measLabel: `Given Angle: Diagonal ${theta}° to HP`, dur: 0.35 },
+                { type: 'line', x1: a3p.x, y1: 0, x2: d0p.x, y2: d0p.y, style: 'proj', dur: 0.4 },
+                { type: 'point', x: d0p.x, y: d0p.y, label: "d0'", color: '#0284c7', dx: 4, dy: 4, dur: 0.18 },
+                { type: 'line', x1: a3p.x - 4, y1: d0p.y, x2: d0p.x + 10, y2: d0p.y, style: 'locus', label: "Locus of d2'", dur: 0.3 },
+                { type: 'compassTransfer', srcX1: fv2[0].x, srcY1: fv2[0].y, srcX2: fv2[3].x, srcY2: fv2[3].y, dstX1: a3p.x, dstY1: 0, dstX2: fv3[3].x, dstY2: fv3[3].y, dur: 0.5 },
+                { type: 'arc', cx: a3p.x, cy: 0, r: fv2DiagLen, startDeg: 0, endDeg: alphaDeg, style: 'check', compass: true, dur: 0.48 },
+                { type: 'point', x: fv3[3].x, y: fv3[3].y, label: "d2'", color: '#e11d48', dx: 4, dy: 4, dur: 0.2 },
+                { type: 'line', x1: a3p.x, y1: 0, x2: fv3[3].x, y2: fv3[3].y, style: 'axis', label: `α=${alphaDeg.toFixed(1)}°`, dur: 0.3 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Complete Final FV Hexagon & Project Final TV Intersections a2–f2',
+              just: 'Reconstruct Stage 2 Front View along a2\'d2\'. Draw horizontal loci from Stage 2 TV and vertical projectors down from a2\'–f2\' to mark all 6 explicit intersections a2–f2 and join final Top View.',
+              ops: [
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 },
+                ...fv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: 4, dy: 4, dur: 0.15 })),
+                ...tv2St.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: maxX - 6, y2: p.y, style: 'locus', dur: 0.22 })),
+                ...fv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.ty - 3, style: 'proj', dur: 0.22 })),
+                ...tv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.16 })),
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.55 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 7: Hexagonal Plane with Opposite Corners A on HP & D on VP (exact S4-Q7 method)
+      function buildCustomS4HexagonOppCorner(cfg) {
+        const s = Number(cfg.side) || 25;
+        const theta = Number(cfg.theta) || 60;
+        if (s < 15 || s > 55) throw new Error('Hexagon side must be between 15 and 55 mm.');
+        if (theta < 10 || theta > 80) throw new Error('Inclination with HP (θ) must be between 10° and 80°.');
+
+        const diag = 2 * s;
+        const hHex = s * Math.sqrt(3) / 2;
+        const cx1 = s, cy1 = -16 - hHex;
+        const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+        // Stage 1: True Hexagon in HP with diagonal ad || VP (XY)
+        const tv1 = [
+          { lbl: 'a', x: cx1 - s, y: cy1 },
+          { lbl: 'b', x: cx1 - s / 2, y: cy1 + hHex },
+          { lbl: 'c', x: cx1 + s / 2, y: cy1 + hHex },
+          { lbl: 'd', x: cx1 + s, y: cy1 },
+          { lbl: 'e', x: cx1 + s / 2, y: cy1 - hHex },
+          { lbl: 'f', x: cx1 - s / 2, y: cy1 - hHex }
+        ];
+
+        // Stage 2: Tilt at θ to HP about corner a1' on XY
+        const x2 = diag + 28;
+        const dists = [0, s / 2, 1.5 * s, diag];
+        const fv2St = dists.map((d, idx) => ({
+          lbl: ["a1'", "b1'(f1')", "c1'(e1')", "d1'"][idx],
+          x: x2 + d * Math.cos(theta * DEG),
+          y: d * Math.sin(theta * DEG)
+        }));
+        const stIdx = [0, 1, 2, 3, 2, 1];
+        const tv2 = tv1.map((p, i) => ({
+          lbl: `${names[i]}1`,
+          x: fv2St[stIdx[i]].x,
+          y: p.y
+        }));
+
+        // Stage 3: Rotate TV 90° so opposite corner d2 rests on XY (VP) while a2' stays on XY (HP)
+        const dPlan = diag * Math.cos(theta * DEG);
+        const x3 = fv2St[3].x + 28 + hHex;
+        const tv3 = [
+          { lbl: 'a2', fvLbl: "a2'", x: x3, y: -dPlan, fy: fv2St[0].y },
+          { lbl: 'b2', fvLbl: "b2'", x: x3 - hHex, y: -dPlan * 0.75, fy: fv2St[1].y },
+          { lbl: 'c2', fvLbl: "c2'", x: x3 - hHex, y: -dPlan * 0.25, fy: fv2St[2].y },
+          { lbl: 'd2', fvLbl: "d2'", x: x3, y: 0, fy: fv2St[3].y },
+          { lbl: 'e2', fvLbl: "e2'", x: x3 + hHex, y: -dPlan * 0.25, fy: fv2St[2].y },
+          { lbl: 'f2', fvLbl: "f2'", x: x3 + hHex, y: -dPlan * 0.75, fy: fv2St[1].y }
+        ];
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy }));
+        const maxX = x3 + hHex + 18;
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: `CUSTOM · A ON HP & D ON VP`,
+          title: `Custom · Hexagonal Plane (${s} mm, A on HP, Opposite D on VP, ${theta}° to HP)`,
+          question: `A regular hexagonal plane of side ${s} mm is lying in such a way that one of its corners (A) is on H.P. while the opposite corner (D) is on V.P. The plane makes ${theta}° to H.P. (and ${90 - theta}° to V.P.). Draw the projections of the plane.`,
+          trueShape: `S4-Q7 Method: Corner A on HP (a2' on XY) & opposite corner D on VP (d2 on XY); Plane inclined at ${theta}° to HP and ${90 - theta}° to VP.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw True Hexagon (${s} mm) in HP (Diagonal ad || XY) & FV on XY`,
+              just: `Draw the ${s} mm regular hexagon in Top View with opposite diagonal ad parallel to XY. Project corners upward to XY.`,
+              ops: [
+                { type: 'line', x1: -16, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: -24, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'polyline', pts: tv1, closed: true, style: 'hb', dur: 0.5 },
+                { type: 'line', x1: tv1[0].x, y1: tv1[0].y, x2: tv1[3].x, y2: tv1[3].y, style: 'axis', dur: 0.25 },
+                ...tv1.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: -8, dy: -6, dur: 0.14 })),
+                { type: 'dim', x1: tv1[1].x, y1: tv1[1].y, x2: tv1[2].x, y2: tv1[2].y, offset: 6, label: `${s}`, measLabel: `Given: Side = ${s} mm`, dur: 0.3 },
+                ...[0, 1, 2, 3].map((i) => ({ type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: tv1[i].x, y2: 0, style: 'proj', dur: 0.2 })),
+                { type: 'line', x1: tv1[0].x, y1: 0, x2: tv1[3].x, y2: 0, style: 'hb', dur: 0.35 },
+                { type: 'point', x: tv1[0].x, y: 0, label: "a'", color: '#0f172a', dx: -8, dy: 6, dur: 0.14 },
+                { type: 'point', x: tv1[3].x, y: 0, label: "d'", color: '#0f172a', dx: 4, dy: 6, dur: 0.14 }
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt Plane at ${theta}° to HP & Mark 6 TV Intersections a1–f1`,
+              just: `Swing Front View a1'd1' (${diag} mm) at ${theta}° to XY with Bow Compass. Draw horizontal loci from Stage 1 TV and vertical projectors down from a1', b1'(f1'), c1'(e1'), d1' to mark explicit intersections a1–f1.`,
+              ops: [
+                { type: 'protractor', cx: x2, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(18, diag * 0.35), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                { type: 'arc', cx: x2, cy: 0, r: diag, startDeg: 0, endDeg: theta, style: 'proj', compass: true, dur: 0.45 },
+                { type: 'line', x1: fv2St[0].x, y1: fv2St[0].y, x2: fv2St[3].x, y2: fv2St[3].y, style: 'hb', dur: 0.4 },
+                ...fv2St.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0f172a', dx: 4, dy: 4, dur: 0.16 })),
+                ...[0, 1, 4].map((idx) => ({ type: 'line', x1: tv1[idx].x, y1: tv1[idx].y, x2: tv2[3].x + 8, y2: tv1[idx].y, style: 'locus', dur: 0.22 })),
+                ...fv2St.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: cy1 - hHex - 4, style: 'proj', dur: 0.22 })),
+                ...tv2.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: -6, dur: 0.16 })),
+                { type: 'polyline', pts: tv2, closed: true, style: 'hb', dur: 0.5 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3: Place Opposite Corner d2 on XY (VP) & Project Final FV Intersections a2\'–f2\'',
+              just: 'Turn Stage 2 Top View 90° so opposite corner d2 rests directly on XY (VP) while a2\' remains on XY (HP). Intersect horizontal loci from Stage 2 FV with vertical projectors from a2–f2 to mark a2\'–f2\'.',
+              ops: [
+                { type: 'polyline', pts: tv3, closed: true, style: 'hb', dur: 0.55 },
+                ...tv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: 4, dy: -6, dur: 0.15 })),
+                ...[1, 2, 3].map((idx) => ({ type: 'line', x1: fv2St[idx].x, y1: fv2St[idx].y, x2: x3 + hHex + 8, y2: fv2St[idx].y, style: 'locus', dur: 0.22 })),
+                ...tv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 3, style: 'proj', dur: 0.22 })),
+                ...fv3.map((p) => ({ type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: 4, dy: 5, dur: 0.16 })),
+                { type: 'polyline', pts: fv3, closed: true, style: 'hb', dur: 0.55 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 8: Circular Plane — Part (a) TV of AB & Part (b) True AB (exact S4-Q8 method)
+      function buildCustomS4CircleQ8(cfg) {
+        const r = Number(cfg.radius) || 25;
+        const theta = Number(cfg.theta) || 45;
+        const phi = Number(cfg.phi) || 30;
+        const isPartB = cfg.diamMode === 'true';
+        if (r < 12 || r > 55) throw new Error('Circle radius R must be between 12 and 55 mm.');
+        if (theta < 10 || theta > 75) throw new Error('Plane inclination with HP (θ) must be between 10° and 75°.');
+        if (phi < 10 || phi > 80) throw new Error('Diameter inclination with VP (φ) must be between 10° and 80°.');
+        if (isPartB && theta + phi >= 89.5) {
+          throw new Error(`Invalid angles for True AB mode: θ (${theta}°) + φ (${phi}°) must be strictly less than 90°!`);
+        }
+
+        const D = 2 * r;
+        const cx1 = r, cy1 = -16 - r;
+        const ptNames = ['a', '1', '2', '3', '4', '5', 'b', '6', '7', '8', '9', '10'];
+        const fv1StationLbls = ["a'", "1'(10')", "2'(9')", "3'(8')", "4'(7')", "5'(6')", "b'"];
+        const fv2StationLbls = ["a1'", "1₁'(10₁')", "2₁'(9₁')", "3₁'(8₁')", "4₁'(7₁')", "5₁'(6₁')", "b1'"];
+
+        const tv1 = [];
+        for (let i = 0; i < 12; i++) {
+          const angDeg = 180 - i * 30;
+          const ang = angDeg * DEG;
+          tv1.push({
+            idx: i,
+            name: ptNames[i],
+            lbl: ptNames[i],
+            x: cx1 + r * Math.cos(ang),
+            y: cy1 + r * Math.sin(ang),
+            angDeg
+          });
+        }
+
+        // Stage 2: Surface inclined at θ to HP about point a1' on XY
+        const x2 = D + 28;
+        const fv2Pts = tv1.map((p) => {
+          const dist = p.x - tv1[0].x;
+          return {
+            dist,
+            x: x2 + dist * Math.cos(theta * DEG),
+            y: dist * Math.sin(theta * DEG)
+          };
+        });
+        const tv2 = tv1.map((p, i) => ({
+          lbl: i === 0 ? 'a1' : i === 6 ? 'b1' : `${p.name}₁`,
+          x: fv2Pts[i].x,
+          y: p.y,
+          angDeg: p.angDeg
+        }));
+        const st2 = [1, 2, 3, 4, 5].map((k) => ({
+          k,
+          lbl: k === 3 ? 'o1' : `m${k}`,
+          x: fv2Pts[k].x,
+          y: cy1,
+          distAlong: fv2Pts[k].x - fv2Pts[0].x,
+          upper: tv2[k],
+          lower: tv2[12 - k]
+        }));
+
+        // Stage 3: Part (a) TV of AB directly at φ to VP; Part (b) True AB at φ to VP -> Compass β
+        const tv2Diam = D * Math.cos(theta * DEG);
+        const betaDeg = isPartB ? Math.asin((D * Math.sin(phi * DEG)) / tv2Diam) * RAD : phi;
+        const rotDeg = -betaDeg;
+        const cr = Math.cos(rotDeg * DEG), sr = Math.sin(rotDeg * DEG);
+
+        const rel3 = tv2.map((p) => {
+          const lx = p.x - tv2[0].x;
+          const ly = p.y - tv2[0].y;
+          return { rx: lx * cr - ly * sr, ry: lx * sr + ly * cr };
+        });
+        const minRx = Math.min(0, ...rel3.map((p) => p.rx));
+        const maxRy = Math.max(0, ...rel3.map((p) => p.ry));
+        const a3 = {
+          x: fv2Pts[6].x + 30 - minRx,
+          y: -16 - maxRy
+        };
+        const b0 = { x: a3.x + D * Math.cos(-phi * DEG), y: a3.y + D * Math.sin(-phi * DEG) };
+
+        const tv3 = rel3.map((p, i) => ({
+          lbl: i === 0 ? 'a2' : i === 6 ? 'b2' : `${ptNames[i]}₂`,
+          fvLbl: i === 0 ? "a2'" : i === 6 ? "b2'" : `${ptNames[i]}₂'`,
+          x: a3.x + p.rx,
+          y: a3.y + p.ry,
+          fy: fv2Pts[i].y
+        }));
+        const st3 = st2.map((s) => ({
+          k: s.k,
+          lbl: s.k === 3 ? 'o2' : `m${s.k}`,
+          x: a3.x + s.distAlong * cr,
+          y: a3.y + s.distAlong * sr,
+          srcSt: s,
+          upper: tv3[s.k],
+          lower: tv3[12 - s.k]
+        }));
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy }));
+        const maxX = Math.max(isPartB ? b0.x : a3.x, ...tv3.map((p) => p.x)) + 18;
+
+        const outOff = (deg, mag = 7) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 3,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        const stage3AxisStep = isPartB
+          ? {
+              phase: 'Step 3',
+              title: `Stage 3a: Locate Apparent Diameter a2–b2 via Bow Compass (True AB at ${phi}° to VP → β = ${betaDeg.toFixed(1)}°)`,
+              just: `Mark a2, draw true diameter a2–b0 (${D} mm) at ${phi}° to XY, and draw the horizontal Locus of b2. Open the Bow Compass to Stage 2 foreshortened diameter a1–b1 (${tv2Diam.toFixed(1)} mm), center at a2, and swing an arc to cut Locus of b2 at b2 (apparent inclination β = ${betaDeg.toFixed(1)}°).`,
+              ops: [
+                { type: 'line', x1: a3.x - 6, y1: a3.y, x2: a3.x + Math.min(48, D * 0.85), y2: a3.y, style: 'proj', dur: 0.2 },
+                { type: 'point', x: a3.x, y: a3.y, label: 'a2', color: '#0284c7', dx: -14, dy: 5, dur: 0.2 },
+                { type: 'protractor', cx: a3.x, cy: a3.y, startDeg: -phi, endDeg: 0, r: Math.min(18, D * 0.35), label: `${phi}°`, measLabel: `Given Angle: True AB ${phi}° to VP`, dur: 0.35 },
+                { type: 'line', x1: a3.x, y1: a3.y, x2: b0.x, y2: b0.y, style: 'proj', measLabel: `Given: Diameter = ${D} mm (R = ${r} mm)`, dur: 0.4 },
+                { type: 'point', x: b0.x, y: b0.y, label: 'b0', color: '#0284c7', dx: 5, dy: -5, dur: 0.18 },
+                { type: 'line', x1: a3.x - 6, y1: b0.y, x2: b0.x + 12, y2: b0.y, style: 'locus', label: 'Locus of b2', dur: 0.3 },
+                { type: 'compassTransfer', srcX1: tv2[0].x, srcY1: tv2[0].y, srcX2: tv2[6].x, srcY2: tv2[6].y, dstX1: a3.x, dstY1: a3.y, dstX2: tv3[6].x, dstY2: tv3[6].y, dur: 0.45 },
+                { type: 'arc', cx: a3.x, cy: a3.y, r: tv2Diam, startDeg: 0, endDeg: rotDeg, style: 'check', compass: true, dur: 0.45 },
+                { type: 'point', x: tv3[6].x, y: tv3[6].y, label: 'b2', color: '#e11d48', dx: 5, dy: -6, dur: 0.2 },
+                { type: 'line', x1: a3.x, y1: a3.y, x2: tv3[6].x, y2: tv3[6].y, style: 'axis', label: `β=${betaDeg.toFixed(1)}°`, dur: 0.35 }
+              ]
+            }
+          : {
+              phase: 'Step 3',
+              title: `Stage 3a: Draw Tilted Diameter a2–b2 at ${phi}° to VP via Bow Compass`,
+              just: `Mark a2, draw a construction ray inclined at ${phi}° to XY (since Top View of AB makes ${phi}° with VP), and transfer Stage 2 foreshortened diameter length a1–b1 (${tv2Diam.toFixed(1)} mm) onto that ray using the Bow Compass to locate b2.`,
+              ops: [
+                { type: 'line', x1: a3.x - 6, y1: a3.y, x2: a3.x + Math.min(44, D * 0.8), y2: a3.y, style: 'proj', dur: 0.2 },
+                { type: 'point', x: a3.x, y: a3.y, label: 'a2', color: '#0284c7', dx: -14, dy: 5, dur: 0.2 },
+                { type: 'protractor', cx: a3.x, cy: a3.y, startDeg: -phi, endDeg: 0, r: Math.min(18, D * 0.35), label: `${phi}°`, measLabel: `Given Angle: TV of AB ${phi}° to VP`, dur: 0.35 },
+                { type: 'line', x1: a3.x, y1: a3.y, x2: a3.x + (tv2Diam + 6) * cr, y2: a3.y + (tv2Diam + 6) * sr, style: 'proj', dur: 0.3 },
+                { type: 'compassTransfer', srcX1: tv2[0].x, srcY1: tv2[0].y, srcX2: tv2[6].x, srcY2: tv2[6].y, dstX1: a3.x, dstY1: a3.y, dstX2: tv3[6].x, dstY2: tv3[6].y, dur: 0.5 },
+                { type: 'point', x: tv3[6].x, y: tv3[6].y, label: 'b2', color: '#e11d48', dx: 5, dy: -6, dur: 0.2 },
+                { type: 'line', x1: a3.x, y1: a3.y, x2: tv3[6].x, y2: tv3[6].y, style: 'axis', dur: 0.35 }
+              ]
+            };
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: isPartB ? `CUSTOM · CIRCLE Ø${D} (TRUE AB)` : `CUSTOM · CIRCLE Ø${D} (TV AB)`,
+          title: isPartB
+            ? `Custom · Circle (R=${r} / Ø${D} mm, ${theta}° HP, True AB ${phi}° VP)`
+            : `Custom · Circle (R=${r} / Ø${D} mm, ${theta}° HP, TV AB ${phi}° VP)`,
+          question: isPartB
+            ? `Draw the projections of a circle of ${r} mm radius (${D} mm diameter) resting in the H.P. on a point A on the circumference, its plane inclined at ${theta}° to the H.P. and the true diameter AB making ${phi}° angle with the V.P.`
+            : `Draw the projections of a circle of ${r} mm radius (${D} mm diameter) resting in the H.P. on a point A on the circumference, its plane inclined at ${theta}° to the H.P. and the top view of diameter AB making ${phi}° angle with the V.P.`,
+          trueShape: isPartB
+            ? `S4-Q8(b) Method (12 Divisions): Apparent angle β = ${betaDeg.toFixed(1)}° + perpendicular chord compass transfer.`
+            : `S4-Q8(a) Method (12 Divisions): TV diameter a2b2 at ${phi}° + perpendicular chord compass transfer.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw Ø${D} mm Circle (R = ${r} mm) in HP (a, 1–5, b, 6–10) & Project All 7 FV Stations`,
+              just: `Draw the ${D} mm diameter (R = ${r} mm) circle in Top View, divide into 12 equal parts (30° intervals) labeled a, 1–5, b, 6–10 with diameter ab parallel to XY, and project all divisions upward to XY.`,
+              ops: [
+                { type: 'line', x1: -16, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: -24, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.45 },
+                ...[0, 1, 2, 3, 4, 5].map((i) => ({
+                  type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: tv1[i + 6].x, y2: tv1[i + 6].y, style: 'proj', dur: 0.16
+                })),
+                ...tv1.map((p) => {
+                  const o = outOff(p.angDeg, 7);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.11 };
+                }),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 8, label: `Ø${D} (R=${r})`, measLabel: `Given: Diameter = ${D} mm (R = ${r} mm)`, dur: 0.3 },
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: tv1[i].x, y2: 0, style: 'proj', dur: 0.14
+                })),
+                { type: 'line', x1: cx1 - r, y1: 0, x2: cx1 + r, y2: 0, style: 'hb', dur: 0.35 },
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'point', x: tv1[i].x, y: 0, label: fv1StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -10 : i === 6 ? 4 : -8, dy: i % 2 === 0 ? 7 : 16, r: 2.1, dur: 0.13
+                }))
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt FV at ${theta}° to HP, Mark All 7 Stations & Plot All 12 TV Ellipse Points`,
+              just: `Draw a ${theta}° ray from a1' on XY and transfer all 6 station distances from Stage 1 FV onto it using the Bow Compass. Intersect horizontal loci from Stage 1 TV with vertical projectors downward to plot all 12 points (a1, 1₁–5₁, b1, 6₁–10₁).`,
+              ops: [
+                { type: 'protractor', cx: x2, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(18, D * 0.35), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                ...[1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'arc', cx: x2, cy: 0, r: fv2Pts[i].dist, startDeg: 0, endDeg: theta, style: 'proj', compass: i === 6, dur: i === 6 ? 0.42 : 0.14
+                })),
+                { type: 'line', x1: fv2Pts[0].x, y1: fv2Pts[0].y, x2: fv2Pts[6].x, y2: fv2Pts[6].y, style: 'hb', dur: 0.4 },
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'point', x: fv2Pts[i].x, y: fv2Pts[i].y, label: fv2StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -14 : (i % 2 === 1 ? -28 : 5), dy: i === 0 ? 6 : (i % 2 === 1 ? 8 : -2), r: 2.2, dur: 0.14
+                })),
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({
+                  type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: fv2Pts[6].x + 6, y2: tv1[i].y, style: 'locus', dur: 0.14
+                })),
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: fv2Pts[i].x, y1: fv2Pts[i].y, x2: fv2Pts[i].x, y2: cy1 - r - 3, style: 'proj', dur: 0.16
+                })),
+                { type: 'line', x1: tv2[0].x, y1: tv2[0].y, x2: tv2[6].x, y2: tv2[6].y, style: 'axis', dur: 0.2 },
+                ...tv2.map((p) => {
+                  const o = outOff(p.angDeg, 7);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.12 };
+                }),
+                { type: 'polyline', pts: tv2, closed: true, smooth: true, style: 'hb', dur: 0.55 }
+              ]
+            },
+            stage3AxisStep,
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Construct Tilted TV Ellipse Using Perpendicular Chords & Bow Compass',
+              just: 'Copy the 5 chord station positions along a1–b1 onto a2–b2 via Bow Compass, draw 5 perpendicular lines at 90° to a2–b2, copy each perpendicular half-chord width from Stage 2 onto both sides of a2–b2 to plot 1₂–5₂ and 6₂–10₂, and join all 12 points smoothly.',
+              ops: [
+                ...st3.map((s) => ({
+                  type: 'compassTransfer', srcX1: tv2[0].x, srcY1: tv2[0].y, srcX2: s.srcSt.x, srcY2: s.srcSt.y,
+                  dstX1: a3.x, dstY1: a3.y, dstX2: s.x, dstY2: s.y, dur: 0.28
+                })),
+                ...st3.map((s) => ({ type: 'point', x: s.x, y: s.y, color: '#64748b', r: 1.9, dur: 0.1 })),
+                ...st3.map((s) => ({ type: 'line', x1: s.lower.x, y1: s.lower.y, x2: s.upper.x, y2: s.upper.y, style: 'proj', dur: 0.22 })),
+                ...st3.flatMap((s) => [
+                  { type: 'compassTransfer', srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.upper.x, srcY2: s.srcSt.upper.y, dstX1: s.x, dstY1: s.y, dstX2: s.upper.x, dstY2: s.upper.y, dur: 0.26 },
+                  { type: 'compassTransfer', srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.lower.x, srcY2: s.srcSt.lower.y, dstX1: s.x, dstY1: s.y, dstX2: s.lower.x, dstY2: s.lower.y, dur: 0.24 }
+                ]),
+                ...tv3.map((p, i) => {
+                  if (i === 0 || i === 6) return null;
+                  const o = outOff(tv1[i].angDeg + rotDeg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.12 };
+                }).filter(Boolean),
+                { type: 'polyline', pts: tv3, closed: true, smooth: true, style: 'hb', dur: 0.6 }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Stage 3c: Project All 12 Generators Upward & Mark All 12 Final FV Intersections',
+              just: 'Draw horizontal locus lines from all 6 elevated stations of Stage 2 FV and vertical projectors upward from all 12 points of Stage 3 TV. Mark every intersection a2\', 1₂\'–5₂\', b2\', 6₂\'–10₂\' and join smoothly.',
+              ops: [
+                ...[1, 2, 3, 4, 5, 6].map((idx) => ({
+                  type: 'line', x1: fv2Pts[idx].x, y1: fv2Pts[idx].y, x2: maxX - 6, y2: fv2Pts[idx].y, style: 'locus', dur: 0.18
+                })),
+                ...tv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 2, style: 'proj', dur: 0.15 })),
+                ...fv3.map((p, i) => {
+                  const o = outOff(tv1[i].angDeg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.13 };
+                }),
+                { type: 'polyline', pts: fv3, closed: true, smooth: true, style: 'hb', dur: 0.65 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 9: Circular Plane — End A in HP, End B in VP (exact S4-Q9 method)
+      function buildCustomS4CircleBothPlanes(cfg) {
+        const r = Number(cfg.radius) || 37.5;
+        const theta = Number(cfg.theta) || 30;
+        if (r < 12 || r > 55) throw new Error('Circle radius R must be between 12 and 55 mm.');
+        if (theta < 10 || theta > 80) throw new Error('Surface inclination with HP (θ) must be between 10° and 80°.');
+
+        const D = 2 * r;
+        const phiAuto = 90 - theta;
+        const cx1 = r, cy1 = -16 - r;
+        const ptNames = ['a', '1', '2', '3', '4', '5', 'b', '6', '7', '8', '9', '10'];
+        const fv1StationLbls = ["a'", "1'(10')", "2'(9')", "3'(8')", "4'(7')", "5'(6')", "b'"];
+        const fv2StationLbls = ["a1'", "1₁'(10₁')", "2₁'(9₁')", "3₁'(8₁')", "4₁'(7₁')", "5₁'(6₁')", "b1'"];
+
+        const tv1 = [];
+        for (let i = 0; i < 12; i++) {
+          const angDeg = 180 - i * 30;
+          const ang = angDeg * DEG;
+          tv1.push({
+            idx: i,
+            name: ptNames[i],
+            lbl: ptNames[i],
+            x: cx1 + r * Math.cos(ang),
+            y: cy1 + r * Math.sin(ang),
+            angDeg
+          });
+        }
+
+        // Stage 2: Surface inclined at θ to HP about end a1' on XY
+        const x2 = D + 30;
+        const fv2Pts = tv1.map((p) => {
+          const dist = p.x - tv1[0].x;
+          return {
+            dist,
+            x: x2 + dist * Math.cos(theta * DEG),
+            y: dist * Math.sin(theta * DEG)
+          };
+        });
+        const tv2 = tv1.map((p, i) => ({
+          lbl: i === 0 ? 'a1' : i === 6 ? 'b1' : `${p.name}₁`,
+          x: fv2Pts[i].x,
+          y: p.y,
+          angDeg: p.angDeg
+        }));
+        const st2 = [1, 2, 3, 4, 5].map((k) => ({
+          k,
+          x: fv2Pts[k].x,
+          y: cy1,
+          distAlong: fv2Pts[k].x - fv2Pts[0].x,
+          upper: tv2[k],
+          lower: tv2[12 - k]
+        }));
+
+        // Stage 3: Surface at θ to HP & (90°-θ) to VP, A in HP (a2' on XY) & B in VP (b2 on XY)
+        const dPlan = D * Math.cos(theta * DEG);
+        const x3 = fv2Pts[6].x + 30 + r;
+        const tv3 = tv1.map((p, i) => {
+          const lx = fv2Pts[i].x - fv2Pts[0].x;
+          const ly = p.y - cy1;
+          return {
+            lbl: i === 0 ? 'a2' : i === 6 ? 'b2' : `${ptNames[i]}₂`,
+            fvLbl: i === 0 ? "a2'" : i === 6 ? "b2'" : `${ptNames[i]}₂'`,
+            x: x3 - ly,
+            y: -dPlan + lx,
+            fy: fv2Pts[i].y,
+            angDeg: p.angDeg + 90
+          };
+        });
+        const st3 = st2.map((s) => ({
+          k: s.k,
+          x: x3,
+          y: -dPlan + s.distAlong,
+          srcSt: s,
+          upper: tv3[s.k],
+          lower: tv3[12 - s.k]
+        }));
+        const fv3 = tv3.map((p) => ({ lbl: p.fvLbl, x: p.x, y: p.fy, angDeg: p.angDeg }));
+        const maxX = x3 + r + 18;
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 3,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: `CUSTOM · Ø${D} (${theta}° HP & ${phiAuto}° VP)`,
+          title: `Custom · Circle (R=${r} / Ø${D} mm, A in HP, B in VP, ${theta}° HP & ${phiAuto}° VP)`,
+          question: `Draw the projections of a circle of ${r} mm radius (${D} mm diameter) having end A of diameter AB in the H.P., end B in the V.P., and the surface inclined at ${theta}° to the H.P. and at ${phiAuto}° to the V.P.`,
+          trueShape: `S4-Q9 Method (12 Divisions): Since ${theta}° + ${phiAuto}° = 90°, plane is ⊥ Profile Plane with A in HP (a2' on XY) & B in VP (b2 on XY).`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Draw Ø${D} mm Circle (R = ${r} mm) in HP (a, 1–5, b, 6–10) & Project FV Stations`,
+              just: `Draw the ${D} mm diameter (R = ${r} mm) circle in Top View, divide into 12 equal parts labeled a, 1–5, b, 6–10 with diameter ab parallel to XY, and project all divisions upward to XY.`,
+              ops: [
+                { type: 'line', x1: -18, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.45 },
+                { type: 'text', x: -26, y: 3, text: 'X', bold: true, dur: 0.2 },
+                { type: 'circle', cx: cx1, cy: cy1, r, style: 'hb', dur: 0.45 },
+                ...[0, 1, 2, 3, 4, 5].map((i) => ({
+                  type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: tv1[i + 6].x, y2: tv1[i + 6].y, style: 'proj', dur: 0.14
+                })),
+                ...tv1.map((p) => {
+                  const o = outOff(p.angDeg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.11 };
+                }),
+                { type: 'dim', x1: cx1 - r, y1: cy1, x2: cx1 + r, y2: cy1, offset: -r - 8, label: `Ø${D} (R=${r})`, measLabel: `Given: Diameter = ${D} mm (R = ${r} mm)`, dur: 0.3 },
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: tv1[i].x, y2: 0, style: 'proj', dur: 0.14
+                })),
+                { type: 'line', x1: cx1 - r, y1: 0, x2: cx1 + r, y2: 0, style: 'hb', dur: 0.35 },
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'point', x: tv1[i].x, y: 0, label: fv1StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -10 : i === 6 ? 4 : -8, dy: i % 2 === 0 ? 7 : 16, r: 2.1, dur: 0.13
+                }))
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt FV at ${theta}° to HP, Mark All 7 Stations & Plot All 12 TV Ellipse Points`,
+              just: `Draw a ${theta}° ray from a1' on XY and transfer all 6 station distances from Stage 1 FV onto it using the Bow Compass. Intersect horizontal loci from Stage 1 TV with vertical projectors downward to plot all 12 points.`,
+              ops: [
+                { type: 'protractor', cx: x2, cy: 0, startDeg: 0, endDeg: theta, r: Math.min(20, D * 0.3), label: `${theta}°`, measLabel: `Given Angle: ${theta}° to HP`, dur: 0.35 },
+                ...[1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'arc', cx: x2, cy: 0, r: fv2Pts[i].dist, startDeg: 0, endDeg: theta, style: 'proj', compass: i === 6, dur: i === 6 ? 0.42 : 0.14
+                })),
+                { type: 'line', x1: fv2Pts[0].x, y1: fv2Pts[0].y, x2: fv2Pts[6].x, y2: fv2Pts[6].y, style: 'hb', dur: 0.4 },
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'point', x: fv2Pts[i].x, y: fv2Pts[i].y, label: fv2StationLbls[i], color: '#0f172a',
+                  dx: i === 0 ? -14 : (i % 2 === 1 ? -26 : 5), dy: i === 0 ? 6 : (i % 2 === 1 ? 8 : -2), r: 2.2, dur: 0.14
+                })),
+                ...[0, 1, 2, 3, 9, 10, 11].map((i) => ({
+                  type: 'line', x1: tv1[i].x, y1: tv1[i].y, x2: fv2Pts[6].x + 6, y2: tv1[i].y, style: 'locus', dur: 0.14
+                })),
+                ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: fv2Pts[i].x, y1: fv2Pts[i].y, x2: fv2Pts[i].x, y2: cy1 - r - 3, style: 'proj', dur: 0.16
+                })),
+                { type: 'line', x1: tv2[0].x, y1: tv2[0].y, x2: tv2[6].x, y2: tv2[6].y, style: 'axis', dur: 0.2 },
+                ...tv2.map((p) => {
+                  const o = outOff(p.angDeg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.2, dur: 0.12 };
+                }),
+                { type: 'polyline', pts: tv2, closed: true, smooth: true, style: 'hb', dur: 0.55 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: 'Stage 3a: Place b2 on XY (VP) & Construct Rotated TV Ellipse via Perpendicular Chords & Compass',
+              just: `Because ${theta}° + ${phiAuto}° = 90°, diameter a2–b2 in Top View is perpendicular to XY with b2 resting on XY (VP). Transfer a1–b1 and all 5 chord station positions & half-chord widths via Bow Compass and join all 12 points smoothly.`,
+              ops: [
+                { type: 'point', x: tv3[6].x, y: tv3[6].y, label: 'b2', color: '#0284c7', dx: -16, dy: -8, r: 2.4, dur: 0.2 },
+                { type: 'line', x1: x3, y1: 0, x2: x3, y2: -dPlan - 6, style: 'proj', dur: 0.25 },
+                { type: 'compassTransfer', srcX1: tv2[0].x, srcY1: tv2[0].y, srcX2: tv2[6].x, srcY2: tv2[6].y, dstX1: tv3[6].x, dstY1: tv3[6].y, dstX2: tv3[0].x, dstY2: tv3[0].y, dur: 0.45 },
+                { type: 'point', x: tv3[0].x, y: tv3[0].y, label: 'a2', color: '#0284c7', dx: -6, dy: -10, r: 2.4, dur: 0.2 },
+                { type: 'line', x1: tv3[0].x, y1: tv3[0].y, x2: tv3[6].x, y2: tv3[6].y, style: 'axis', dur: 0.25 },
+                ...st3.map((s) => ({
+                  type: 'compassTransfer', srcX1: tv2[0].x, srcY1: tv2[0].y, srcX2: s.srcSt.x, srcY2: s.srcSt.y,
+                  dstX1: tv3[0].x, dstY1: tv3[0].y, dstX2: s.x, dstY2: s.y, dur: 0.26
+                })),
+                ...st3.map((s) => ({ type: 'point', x: s.x, y: s.y, color: '#64748b', r: 1.9, dur: 0.1 })),
+                ...st3.map((s) => ({ type: 'line', x1: s.upper.x, y1: s.upper.y, x2: s.lower.x, y2: s.lower.y, style: 'proj', dur: 0.2 })),
+                ...st3.flatMap((s) => [
+                  { type: 'compassTransfer', srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.upper.x, srcY2: s.srcSt.upper.y, dstX1: s.x, dstY1: s.y, dstX2: s.upper.x, dstY2: s.upper.y, dur: 0.24 },
+                  { type: 'compassTransfer', srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.lower.x, srcY2: s.srcSt.lower.y, dstX1: s.x, dstY1: s.y, dstX2: s.lower.x, dstY2: s.lower.y, dur: 0.24 }
+                ]),
+                ...tv3.map((p, i) => {
+                  if (i === 0 || i === 6) return null;
+                  const o = outOff(p.angDeg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#0284c7', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.12 };
+                }).filter(Boolean),
+                { type: 'polyline', pts: tv3, closed: true, smooth: true, style: 'hb', dur: 0.6 }
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Project All 12 Generators Upward & Mark All 12 Final FV Intersections',
+              just: 'Draw horizontal locus lines from all 6 elevated stations of Stage 2 FV and vertical projectors upward from all 12 points of Stage 3 TV. Mark every intersection a2\', 1₂\'–5₂\', b2\', 6₂\'–10₂\' and join smoothly.',
+              ops: [
+                ...[1, 2, 3, 4, 5, 6].map((i) => ({
+                  type: 'line', x1: fv2Pts[i].x, y1: fv2Pts[i].y, x2: x3 + r + 8, y2: fv2Pts[i].y, style: 'locus', dur: 0.16
+                })),
+                ...tv3.map((p) => ({ type: 'line', x1: p.x, y1: p.y, x2: p.x, y2: p.fy + 2, style: 'proj', dur: 0.14 })),
+                ...fv3.map((p, i) => {
+                  const o = i === 0 ? { dx: 6, dy: 6 } : outOff(p.angDeg, 8);
+                  return { type: 'point', x: p.x, y: p.y, label: p.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.13 };
+                }),
+                { type: 'polyline', pts: fv3, closed: true, smooth: true, style: 'hb', dur: 0.65 }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Custom S4 Type 10: Semi-Circular Plate — 8 Equal Parts via Bow Compass Bisection (exact S4-Q10 method)
+      function buildCustomS4SemiCircle(cfg) {
+        const r = Number(cfg.radius) || 40;
+        const phi = Number(cfg.phi) || 30;
+        const theta = Number(cfg.theta) || 45;
+        if (r < 15 || r > 55) throw new Error('Semi-circle radius R must be between 15 and 55 mm.');
+        if (phi < 10 || phi > 75) throw new Error('Surface inclination with VP (φ) must be between 10° and 75°.');
+        if (theta < 10 || theta > 80) throw new Error('Straight edge inclination with HP (θ) must be between 10° and 80°.');
+
+        const D = 2 * r;
+        const ox1 = 0, oy1 = 12 + r;
+        const ptNames = ['a', '1', '2', '3', '4', '5', '6', '7', 'b'];
+        const tv1StationLbls = ['a(b)', '1(7)', '2(6)', '3(5)', '4'];
+        const tv2StationLbls = ['a1(b1)', '1₁(7₁)', '2₁(6₁)', '3₁(5₁)', '4₁'];
+
+        const fv1 = [];
+        for (let i = 0; i <= 8; i++) {
+          const angDeg = -90 + i * 22.5;
+          const ang = angDeg * DEG;
+          fv1.push({
+            idx: i,
+            name: ptNames[i],
+            lbl: `${ptNames[i]}'`,
+            x: ox1 + r * Math.cos(ang),
+            y: oy1 + r * Math.sin(ang),
+            angDeg
+          });
+        }
+
+        const makeBisectorOps = (pA, pB, midDeg, lblA, lblB, targetLbl, sectorText) => {
+          const rOut = r + 5.5;
+          const qx = ox1 + rOut * Math.cos(midDeg * DEG);
+          const qy = oy1 + rOut * Math.sin(midDeg * DEG);
+          const rArc = Math.hypot(qx - pA.x, qy - pA.y);
+          const a1 = Math.atan2(qy - pA.y, qx - pA.x) * RAD;
+          const a2 = Math.atan2(qy - pB.y, qx - pB.x) * RAD;
+          return [
+            {
+              type: 'arc', cx: pA.x, cy: pA.y, r: rArc, startDeg: a1 - 11, endDeg: a1 + 11,
+              style: 'check', compass: true,
+              measLabel: `Bisect ${sectorText} (Arc 1 of 2)\nNeedle at ${lblA} · R = ${rArc.toFixed(1)} mm → Swing bisector arc`,
+              dur: 0.34
+            },
+            {
+              type: 'arc', cx: pB.x, cy: pB.y, r: rArc, startDeg: a2 - 11, endDeg: a2 + 11,
+              style: 'check', compass: true,
+              measLabel: `Bisect ${sectorText} → Mark ${targetLbl}\nNeedle at ${lblB} (Same R = ${rArc.toFixed(1)} mm) → Cut Arc 1 to get ray o'–${targetLbl}`,
+              dur: 0.36
+            }
+          ];
+        };
+
+        // Stage 2: Surface inclined at φ to VP about straight edge a1(b1) on XY
+        const x2 = ox1 + r + 32;
+        const tv2Pts = fv1.map((p) => {
+          const dist = p.x - ox1;
+          return {
+            dist,
+            x: x2 + dist * Math.cos(phi * DEG),
+            y: -dist * Math.sin(phi * DEG)
+          };
+        });
+        const fv2 = fv1.map((p, i) => ({
+          lbl: i === 0 ? "a1'" : i === 8 ? "b1'" : `${ptNames[i]}₁'`,
+          x: tv2Pts[i].x,
+          y: p.y,
+          angDeg: p.angDeg
+        }));
+        const st2 = [1, 2, 3, 4, 5, 6, 7].map((k) => ({
+          k,
+          cLbl: k === 4 ? "c4(o1')" : `c${k}`,
+          dLbl: k === 4 ? "d4(o2')" : `d${k}`,
+          x: x2,
+          y: fv2[k].y,
+          distAlong: fv2[k].y - fv2[0].y,
+          chordW: fv2[k].x - x2,
+          arcPt: fv2[k]
+        }));
+
+        // Stage 3: Straight edge a2'b2' in VP inclined at θ to HP
+        const ux = Math.cos(theta * DEG), uy = Math.sin(theta * DEG);
+        const nx = Math.sin(theta * DEG), ny = -Math.cos(theta * DEG);
+        const rel3 = fv2.map((p) => {
+          const along = p.y - fv2[0].y;
+          const perp = p.x - fv2[0].x;
+          return { rx: along * ux + perp * nx, ry: along * uy + perp * ny };
+        });
+        const minRx = Math.min(0, ...rel3.map((p) => p.rx));
+        const minRy = Math.min(0, ...rel3.map((p) => p.ry));
+        const a3p = { x: tv2Pts[4].x + 32 - minRx, y: 14 - minRy };
+
+        const fv3 = rel3.map((p, i) => ({
+          lbl: i === 0 ? "a2'" : i === 8 ? "b2'" : `${ptNames[i]}₂'`,
+          tvLbl: i === 0 ? 'a2' : i === 8 ? 'b2' : `${ptNames[i]}₂`,
+          x: a3p.x + p.rx,
+          y: a3p.y + p.ry,
+          ty: tv2Pts[i].y,
+          angDeg: fv2[i].angDeg - theta
+        }));
+        const st3 = st2.map((s) => ({
+          k: s.k,
+          cLbl: s.cLbl,
+          dLbl: s.dLbl,
+          x: a3p.x + s.distAlong * ux,
+          y: a3p.y + s.distAlong * uy,
+          srcSt: s,
+          arcPt: fv3[s.k],
+          extPt: { x: fv3[s.k].x + 6 * nx, y: fv3[s.k].y + 6 * ny }
+        }));
+        const tv3 = fv3.map((p) => ({ lbl: p.tvLbl, x: p.x, y: p.ty }));
+        const maxX = Math.max(...fv3.map((p) => p.x)) + 18;
+
+        const outOff = (deg, mag = 8) => ({
+          dx: Math.round(mag * Math.cos(deg * DEG)) - 3,
+          dy: Math.round(mag * Math.sin(deg * DEG))
+        });
+
+        return {
+          code: 'S4-CUSTOM',
+          sheet: 4,
+          badge: `CUSTOM · SEMI-CIRCLE Ø${D} (8 PARTS)`,
+          title: `Custom · Semi-Circular Plate (R=${r} / Ø${D} mm, ${phi}° VP, Edge ${theta}° HP)`,
+          question: `A semi-circular plate of ${r} mm radius (${D} mm diameter) has its straight edge in the V.P. and inclined at ${theta}° to the H.P. The surface of the plate makes an angle of ${phi}° with the V.P. Draw its projections.`,
+          trueShape: `S4-Q10 Method (8 Equal 22.5° Parts): Compass bisection in VP -> Tilted ${phi}° to VP (stations c1–c7) -> Straight edge a2'b2' at ${theta}° to HP (chord radii d1–d7 -> 1₂'–7₂') -> Final TV3.`,
+          steps: [
+            {
+              phase: 'Step 1',
+              title: `Stage 1: Sweep Ø${D} mm Semi-Circle (R = ${r} mm), Divide into 8 Equal Parts via Compass & Project TV1`,
+              just: `Draw vertical straight edge a'b' = ${D} mm (⊥ HP) in Front View with midpoint o'. Open Bow Compass to R = ${r} mm, sweep the semi-circle, draw midline o'–4', bisect both 90° quadrants (2', 6') and all four 45° sectors (1', 3', 5', 7') into 8 equal 22.5° parts, and project all 5 columns down to XY.`,
+              ops: [
+                { type: 'line', x1: ox1 - 20, y1: 0, x2: maxX, y2: 0, style: 'hb', label: 'Y', dur: 0.4 },
+                { type: 'text', x: ox1 - 28, y: 3, text: 'X', bold: true, dur: 0.18 },
+                { type: 'line', x1: fv1[0].x, y1: fv1[0].y, x2: fv1[8].x, y2: fv1[8].y, style: 'hb', dur: 0.32 },
+                { type: 'point', x: ox1, y: oy1, label: "o'", color: '#0f172a', dx: -14, dy: 4, r: 2.3, dur: 0.15 },
+                { type: 'point', x: fv1[0].x, y: fv1[0].y, label: "a'", color: '#0f172a', dx: -13, dy: -6, r: 2.3, dur: 0.14 },
+                { type: 'point', x: fv1[8].x, y: fv1[8].y, label: "b'", color: '#0f172a', dx: -13, dy: 5, r: 2.3, dur: 0.14 },
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[4].x, y2: fv1[4].y, style: 'locus', label: `R=${r}`, measLabel: `Stage 1 · Set Bow Compass Radius\nRadius R = ${r} mm (Ø${D} mm) from center o' to midpoint 4'`, dur: 0.35 },
+                { type: 'arc', cx: ox1, cy: oy1, r, startDeg: -90, endDeg: 90, style: 'hb', compass: true, measLabel: `Sweep Semi-Circle (Ø${D} mm)\nNeedle at o' · Radius R = ${r} mm from a' (-90°) to b' (+90°)`, dur: 0.72 },
+                { type: 'point', x: fv1[4].x, y: fv1[4].y, label: "4'", color: '#0f172a', dx: 5, dy: 4, r: 2.3, dur: 0.14 },
+                ...makeBisectorOps(fv1[0], fv1[4], -45, "a'", "4'", "2'", 'Lower 90° Quadrant (a\'–4\')'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[2].x, y2: fv1[2].y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: fv1[2].x, y: fv1[2].y, label: "2'", color: '#0f172a', dx: 5, dy: -6, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[4], fv1[8], 45, "4'", "b'", "6'", 'Upper 90° Quadrant (4\'–b\')'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[6].x, y2: fv1[6].y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: fv1[6].x, y: fv1[6].y, label: "6'", color: '#0f172a', dx: 5, dy: 5, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[0], fv1[2], -67.5, "a'", "2'", "1'", '45° Sector (a\'–2\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[1].x, y2: fv1[1].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[1].x, y: fv1[1].y, label: "1'", color: '#0f172a', dx: 4, dy: -8, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[2], fv1[4], -22.5, "2'", "4'", "3'", '45° Sector (2\'–4\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[3].x, y2: fv1[3].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[3].x, y: fv1[3].y, label: "3'", color: '#0f172a', dx: 5, dy: -4, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[4], fv1[6], 22.5, "4'", "6'", "5'", '45° Sector (4\'–6\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[5].x, y2: fv1[5].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[5].x, y: fv1[5].y, label: "5'", color: '#0f172a', dx: 5, dy: 4, r: 2.2, dur: 0.12 },
+                ...makeBisectorOps(fv1[6], fv1[8], 67.5, "6'", "b'", "7'", '45° Sector (6\'–b\') → 22.5°'),
+                { type: 'line', x1: ox1, y1: oy1, x2: fv1[7].x, y2: fv1[7].y, style: 'proj', dur: 0.16 },
+                { type: 'point', x: fv1[7].x, y: fv1[7].y, label: "7'", color: '#0f172a', dx: 4, dy: 7, r: 2.2, dur: 0.12 },
+                { type: 'dim', x1: fv1[0].x, y1: fv1[0].y, x2: fv1[8].x, y2: fv1[8].y, offset: 12, label: `Ø${D} (R=${r})`, measLabel: `Given: Diameter = ${D} mm (8 Equal Parts of 22.5°)`, dur: 0.3 },
+                ...[0, 1, 2, 3, 4].map((i) => ({ type: 'line', x1: fv1[i].x, y1: fv1[i].y, x2: fv1[i].x, y2: 0, style: 'proj', dur: 0.16 })),
+                { type: 'line', x1: ox1, y1: 0, x2: ox1 + r, y2: 0, style: 'hb', dur: 0.32 },
+                ...[0, 1, 2, 3, 4].map((i) => ({
+                  type: 'point', x: fv1[i].x, y: 0, label: tv1StationLbls[i], color: '#0284c7',
+                  dx: i === 0 ? -14 : -6, dy: i % 2 === 0 ? -9 : -19, r: 2.2, dur: 0.14
+                }))
+              ]
+            },
+            {
+              phase: 'Step 2',
+              title: `Stage 2: Tilt TV at ${phi}° to VP via Compass & Plot All 9 FV2 Points + Centers c1–c7`,
+              just: `Mark a1(b1) on XY (straight edge stays in VP) and draw a ${phi}° ray below XY. Transfer all 4 station distances from Stage 1 TV onto the ${phi}° ray via Bow Compass, project vertical rays upward to intersect Stage 1 FV height loci, and label chord centers c1–c7 along vertical edge a1'–b1'.`,
+              ops: [
+                { type: 'point', x: x2, y: 0, label: 'a1(b1)', color: '#0284c7', dx: -20, dy: -9, r: 2.3, dur: 0.15 },
+                { type: 'protractor', cx: x2, cy: 0, startDeg: -phi, endDeg: 0, r: Math.min(18, r * 0.45), label: `${phi}°`, measLabel: `Stage 2 · Tilt Surface ${phi}° to VP\nStraight edge a1(b1) stays on XY (in VP)`, dur: 0.38 },
+                { type: 'line', x1: x2, y1: 0, x2: tv2Pts[4].x + 4 * Math.cos(-phi * DEG), y2: tv2Pts[4].y + 4 * Math.sin(-phi * DEG), style: 'proj', dur: 0.2 },
+                ...[1, 2, 3, 4].flatMap((i) => [
+                  {
+                    type: 'compassTransfer', srcX1: ox1, srcY1: 0, srcX2: fv1[i].x, srcY2: 0,
+                    dstX1: x2, dstY1: 0, dstX2: tv2Pts[i].x, dstY2: tv2Pts[i].y,
+                    measLabel: `Transfer TV1 Station ${tv1StationLbls[i]} → ${tv2StationLbls[i]}\nTake R = a(b)→${tv1StationLbls[i]} (${tv2Pts[i].dist.toFixed(1)} mm) in TV1 → Needle at a1(b1), cut ${phi}° ray`,
+                    dur: 0.56
+                  },
+                  {
+                    type: 'point', x: tv2Pts[i].x, y: tv2Pts[i].y, label: tv2StationLbls[i], color: '#0284c7',
+                    dx: i % 2 === 1 ? -16 : 5, dy: i % 2 === 1 ? -11 : -4, r: 2.2, dur: 0.12
+                  }
+                ]),
+                { type: 'line', x1: tv2Pts[0].x, y1: tv2Pts[0].y, x2: tv2Pts[4].x, y2: tv2Pts[4].y, style: 'hb', dur: 0.36 },
+                ...fv1.map((p, i) => ({ type: 'line', x1: p.x, y1: p.y, x2: fv2[i].x + 5, y2: p.y, style: 'locus', dur: 0.12 })),
+                { type: 'line', x1: x2, y1: 0, x2: x2, y2: fv1[8].y, style: 'proj', dur: 0.22 },
+                { type: 'line', x1: fv2[0].x, y1: fv2[0].y, x2: fv2[8].x, y2: fv2[8].y, style: 'hb', dur: 0.3 },
+                { type: 'point', x: fv2[0].x, y: fv2[0].y, label: "a1'", color: '#e11d48', dx: -14, dy: -8, r: 2.3, dur: 0.12 },
+                { type: 'point', x: fv2[8].x, y: fv2[8].y, label: "b1'", color: '#e11d48', dx: -14, dy: 7, r: 2.3, dur: 0.12 },
+                ...st2.flatMap((s) => {
+                  const stIdx = s.k <= 4 ? s.k : 8 - s.k;
+                  const o = outOff(s.arcPt.angDeg, 8);
+                  return [
+                    {
+                      type: 'locusStop', x1: tv2Pts[stIdx].x, y1: tv2Pts[stIdx].y, x2: s.arcPt.x, y2: s.arcPt.y, tx: s.arcPt.x, ty: s.arcPt.y,
+                      guideX1: fv1[s.k].x, guideY1: fv1[s.k].y, guideX2: s.arcPt.x + 4, guideY2: s.arcPt.y,
+                      measLabel: `Plot FV2 Point ${s.arcPt.lbl} (Station ${s.cLbl})\nVertical ray from ${tv2StationLbls[stIdx]} meets locus ${fv1[s.k].lbl} (width = ${s.chordW.toFixed(1)} mm)`,
+                      dur: 0.34
+                    },
+                    { type: 'point', x: s.x, y: s.y, label: s.cLbl, color: '#7c3aed', dx: s.k === 4 ? -32 : -15, dy: 3, r: 2.1, dur: 0.1 },
+                    { type: 'point', x: s.arcPt.x, y: s.arcPt.y, label: s.arcPt.lbl, color: '#e11d48', dx: o.dx, dy: o.dy, r: 2.3, dur: 0.1 }
+                  ];
+                }),
+                { type: 'polyline', pts: fv2, closed: false, smooth: 'semi', style: 'hb', measLabel: 'Stage 2 FV Semi-Ellipse Complete\nChord widths from c1–c7 are ready for Stage 3!', dur: 0.5 }
+              ]
+            },
+            {
+              phase: 'Step 3',
+              title: `Stage 3a: Tilt Straight Edge a2'b2' at ${theta}° to HP, Transfer Centers c1–c7 → d1–d7 & Draw 90° Lines`,
+              just: `Mark a2' above XY and draw a ray inclined at ${theta}° to HP. Transfer straight edge length a1'→b1' (${D} mm) and all 7 chord centers c1–c7 → d1–d7 via Bow Compass along a2'–b2', then draw 7 extended 90° perpendicular guide lines.`,
+              ops: [
+                { type: 'line', x1: a3p.x - 6, y1: a3p.y, x2: a3p.x + Math.min(36, D * 0.45), y2: a3p.y, style: 'proj', dur: 0.18 },
+                { type: 'point', x: a3p.x, y: a3p.y, label: "a2'", color: '#0f172a', dx: -15, dy: 5, r: 2.4, dur: 0.16 },
+                { type: 'protractor', cx: a3p.x, cy: a3p.y, startDeg: 0, endDeg: theta, r: Math.min(18, r * 0.45), label: `${theta}°`, measLabel: `Stage 3a · Tilt Straight Edge ${theta}° to HP\nStraight edge a2'b2' remains in VP & makes ${theta}° with HP`, dur: 0.4 },
+                { type: 'line', x1: a3p.x, y1: a3p.y, x2: fv3[8].x + 4 * ux, y2: fv3[8].y + 4 * uy, style: 'proj', dur: 0.24 },
+                {
+                  type: 'compassTransfer', srcX1: fv2[0].x, srcY1: fv2[0].y, srcX2: fv2[8].x, srcY2: fv2[8].y,
+                  dstX1: fv3[0].x, dstY1: fv3[0].y, dstX2: fv3[8].x, dstY2: fv3[8].y,
+                  measLabel: `Transfer Straight Edge Length → b2'\nTake R = a1'→b1' (${D}.0 mm) in FV2 → Needle at a2', cut ${theta}° ray at b2'`,
+                  dur: 0.68
+                },
+                { type: 'point', x: fv3[8].x, y: fv3[8].y, label: "b2'", color: '#0f172a', dx: 4, dy: 6, r: 2.4, dur: 0.16 },
+                { type: 'line', x1: fv3[0].x, y1: fv3[0].y, x2: fv3[8].x, y2: fv3[8].y, style: 'hb', dur: 0.3 },
+                ...st3.flatMap((s) => [
+                  {
+                    type: 'compassTransfer', srcX1: fv2[0].x, srcY1: fv2[0].y, srcX2: s.srcSt.x, srcY2: s.srcSt.y,
+                    dstX1: a3p.x, dstY1: a3p.y, dstX2: s.x, dstY2: s.y,
+                    measLabel: `Locate Chord Center ${s.dLbl} (Station ${s.k}/7)\nTake R = a1'→${s.cLbl} (${s.srcSt.distAlong.toFixed(1)} mm) in FV2 → Needle at a2', mark ${s.dLbl}`,
+                    dur: 0.6
+                  },
+                  { type: 'point', x: s.x, y: s.y, label: s.dLbl, color: '#7c3aed', dx: s.k === 4 ? -32 : -15, dy: 6, r: 2.2, dur: 0.12 },
+                  {
+                    type: 'line', x1: s.x, y1: s.y, x2: s.extPt.x, y2: s.extPt.y, style: 'proj',
+                    measLabel: `Draw 90° Perpendicular Line at ${s.dLbl}\nLine ⊥ a2'b2' will hold point ${s.arcPt.lbl}`,
+                    dur: 0.28
+                  }
+                ])
+              ]
+            },
+            {
+              phase: 'Step 4',
+              title: 'Stage 3b: Trace All 7 Curved Semi-Ellipse Points (1₂\'–7₂\') via Compass Radii & Join Smooth Curve',
+              just: 'For each station d1–d7 on tilted straight edge a2\'b2\', measure the exact horizontal chord width in Stage 2 FV with the Bow Compass, plant the needle at d1–d7, cut the 90° guide line to plot 1₂\'–7₂\', and join smoothly in HB.',
+              ops: [
+                ...st3.flatMap((s) => {
+                  const radStr = s.srcSt.chordW.toFixed(1);
+                  const note = s.k === 4 ? ' (Maximum Semi-Minor Axis)' : '';
+                  const o = outOff(s.arcPt.angDeg, 9);
+                  return [
+                    {
+                      type: 'compassTransfer', srcX1: s.srcSt.x, srcY1: s.srcSt.y, srcX2: s.srcSt.arcPt.x, srcY2: s.srcSt.arcPt.y,
+                      dstX1: s.x, dstY1: s.y, dstX2: s.arcPt.x, dstY2: s.arcPt.y,
+                      measLabel: `Plot Point ${s.arcPt.lbl} · Station ${s.dLbl}${note}\nMeasure R = ${s.cLbl}→${s.srcSt.arcPt.lbl} (${radStr} mm) in FV2 → Needle at ${s.dLbl}, cut 90° line at ${s.arcPt.lbl}`,
+                      dur: 0.8
+                    },
+                    { type: 'point', x: s.arcPt.x, y: s.arcPt.y, label: s.arcPt.lbl, color: '#0f172a', dx: o.dx, dy: o.dy, r: 2.4, dur: 0.16 }
+                  ];
+                }),
+                {
+                  type: 'polyline', pts: fv3, closed: false, smooth: 'semi', style: 'hb',
+                  measLabel: 'Tilted FV3 Semi-Ellipse Complete!\nJoin a2\'→1₂\'→2₂\'→3₂\'→4₂\'→5₂\'→6₂\'→7₂\'→b2\' smoothly',
+                  dur: 0.72
+                }
+              ]
+            },
+            {
+              phase: 'Step 5',
+              title: 'Final Image (TV3): Project All 9 Points Downward & Trace Every Intersection (a2, 1₂–7₂, b2)',
+              just: 'Project horizontal depth loci rightward from Stage 2 TV stations 1₁(7₁), 2₁(6₁), 3₁(5₁), and 4₁. Drop vertical projectors from Stage 3 FV (a2\', 1₂\'–7₂\', b2\') to mark all 9 final Top View points (a2 and b2 lie directly on XY in VP) and join smoothly.',
+              ops: [
+                ...[1, 2, 3, 4].map((i) => ({
+                  type: 'line', x1: tv2Pts[i].x, y1: tv2Pts[i].y, x2: maxX - 6, y2: tv2Pts[i].y, style: 'locus', dur: 0.16
+                })),
+                ...fv3.flatMap((p, i) => {
+                  const stIdx = i <= 4 ? i : 8 - i;
+                  const onXY = i === 0 || i === 8;
+                  return [
+                    {
+                      type: 'locusStop', x1: p.x, y1: p.y, x2: p.x, y2: p.ty, tx: p.x, ty: p.ty,
+                      guideX1: tv2Pts[stIdx].x, guideY1: tv2Pts[stIdx].y, guideX2: p.x + 4, guideY2: p.ty,
+                      measLabel: `Plot Final TV3 Point ${p.tvLbl} (${i + 1}/9)\nVertical ray from ${p.lbl} meets depth locus from ${tv2StationLbls[stIdx]}${onXY ? ' (on XY in VP!)' : ''}`,
+                      dur: 0.32
+                    },
+                    {
+                      type: 'point', x: p.x, y: p.ty, label: p.tvLbl, color: '#e11d48',
+                      dx: i === 0 ? -14 : i === 8 ? 5 : (i < 4 ? -12 : 4),
+                      dy: onXY ? 6 : (i === 4 ? -10 : -8), r: 2.4, dur: 0.12
+                    }
+                  ];
+                }),
+                {
+                  type: 'polyline', pts: tv3, closed: false, smooth: 'semi', style: 'hb',
+                  measLabel: 'Final Top View Semi-Ellipse Complete!\nJoin a2→1₂→2₂→3₂→4₂→5₂→6₂→7₂→b2 smoothly',
+                  dur: 0.65
+                },
+                { type: 'line', x1: tv3[8].x, y1: tv3[8].y, x2: tv3[0].x, y2: tv3[0].y, style: 'hb', dur: 0.25 }
+              ]
+            }
+          ]
+        };
+      }
+
+      /* ============================================================================
          UI CONTROLLER & INTERACTION BINDINGS
          ============================================================================ */
       function initApp() {
@@ -12859,14 +14479,18 @@ html,body{font-size:14px}
 
         const custModeEl = document.getElementById('custMode');
         const s3CustomFields = document.getElementById('s3CustomFields');
+        const s4CustomFields = document.getElementById('s4CustomFields');
         const solidCustomFields = document.getElementById('solidCustomFields');
         const custS3TypeEl = document.getElementById('custS3Type');
         const s3TypeHintEl = document.getElementById('s3TypeHint');
         const s3DynamicInputs = document.getElementById('s3DynamicInputs');
+        const custS4TypeEl = document.getElementById('custS4Type');
+        const s4TypeHintEl = document.getElementById('s4TypeHint');
+        const s4DynamicInputs = document.getElementById('s4DynamicInputs');
 
         const S3_CUSTOM_SPECS = {
           points: {
-            hint: 'Plots Points P & Q in any quadrant, joins Top Views (p–q) & Front Views (p\'–q\'), and computes FV, TV & true 3D distance.',
+            hint: 'Plots Points P & Q in any quadrant (above/below/in HP & in front/behind/in VP) and joins their Top Views (p–q) and Front Views (p\'–q\').',
             fields: [
               { id: 'pHP', label: 'P Dist. from HP (mm)', type: 'number', val: 15, min: 0, max: 90 },
               { id: 'pHPDir', label: 'P w.r.t. HP', type: 'select', val: 'above', opts: [['above', 'Above HP'], ['below', 'Below HP'], ['on', 'In HP']] },
@@ -12976,18 +14600,141 @@ html,body{font-size:14px}
           });
         }
 
+        const S4_CUSTOM_SPECS = {
+          square: {
+            hint: 'S4-Q1 Method: Square resting on an edge on HP, inclined at θ to HP, with the resting edge inclined at φ to VP.',
+            fields: [
+              { id: 'side', label: 'Square Side Length (mm)', type: 'number', val: 40, min: 15, max: 80 },
+              { id: 'theta', label: 'Surface Angle with HP θ (°)', type: 'number', val: 30, min: 5, max: 80 },
+              { id: 'phi', label: 'Resting Side Angle with VP φ (°)', type: 'number', val: 45, min: 5, max: 85 }
+            ]
+          },
+          rhombus: {
+            hint: 'S4-Q2 Method: Rhombus with smaller diagonal parallel to both HP & VP, and larger diagonal inclined at θ to HP.',
+            fields: [
+              { id: 'dL', label: 'Larger Diagonal AC (mm)', type: 'number', val: 125, min: 30, max: 160 },
+              { id: 'dS', label: 'Smaller Diagonal BD (mm)', type: 'number', val: 50, min: 15, max: 120 },
+              { id: 'theta', label: 'Larger Diagonal Angle with HP θ (°)', type: 'number', val: 30, min: 5, max: 80 }
+            ]
+          },
+          setsquare: {
+            hint: 'S4-Q3 Method: Set-square resting on its longest side in HP making φ with VP, while the surface is inclined at θ to HP.',
+            fields: [
+              { id: 'setAng', label: 'Set-Square Angle Type', type: 'select', val: '60', opts: [['60', '60°–30° Set-Square'], ['45', '45°–45° Set-Square'], ['30', '30°–60° Set-Square']] },
+              { id: 'hyp', label: 'Longest Side / Hypotenuse (mm)', type: 'number', val: 125, min: 35, max: 160 },
+              { id: 'theta', label: 'Surface Angle with HP θ (°)', type: 'number', val: 45, min: 5, max: 80 },
+              { id: 'phi', label: 'Longest Side Angle with VP φ (°)', type: 'number', val: 30, min: 5, max: 85 }
+            ]
+          },
+          pentagon_hp: {
+            hint: 'S4-Q4 Method: Regular pentagon resting on an edge on HP, surface inclined at θ to HP, and resting edge inclined at φ to VP.',
+            fields: [
+              { id: 'side', label: 'Pentagon Side Length (mm)', type: 'number', val: 30, min: 15, max: 65 },
+              { id: 'theta', label: 'Surface Angle with HP θ (°)', type: 'number', val: 45, min: 5, max: 80 },
+              { id: 'phi', label: 'Resting Edge Angle with VP φ (°)', type: 'number', val: 30, min: 5, max: 85 }
+            ]
+          },
+          pentagon_vp: {
+            hint: 'S4-Q5 Method: Regular pentagon resting on a corner on VP, surface at φ to VP, and perpendicular bisector appears inclined at α to HP.',
+            fields: [
+              { id: 'side', label: 'Pentagon Side Length (mm)', type: 'number', val: 25, min: 15, max: 60 },
+              { id: 'phi', label: 'Surface Angle with VP φ (°)', type: 'number', val: 30, min: 5, max: 80 },
+              { id: 'alpha', label: 'Bisector Apparent Angle with HP α (°)', type: 'number', val: 30, min: 5, max: 80 }
+            ]
+          },
+          hexagon_vp: {
+            hint: 'S4-Q6 Method: Regular hexagon with corner A in HP, surface at φ to VP, and diagonal AD at θ to HP (requires φ + θ < 90°, Bow Compass apparent angle α).',
+            fields: [
+              { id: 'side', label: 'Hexagon Side Length (mm)', type: 'number', val: 30, min: 15, max: 55 },
+              { id: 'phi', label: 'Surface Angle with VP φ (°)', type: 'number', val: 45, min: 5, max: 80 },
+              { id: 'theta', label: 'Diagonal AD Angle with HP θ (°)', type: 'number', val: 30, min: 5, max: 80 }
+            ]
+          },
+          hexagon_opp: {
+            hint: 'S4-Q7 Method: Regular hexagon with corner A on HP and opposite corner D on VP, surface at θ to HP (automatically 90° − θ to VP).',
+            fields: [
+              { id: 'side', label: 'Hexagon Side Length (mm)', type: 'number', val: 25, min: 15, max: 55 },
+              { id: 'theta', label: 'Surface Angle with HP θ (°)', type: 'number', val: 60, min: 10, max: 80 }
+            ]
+          },
+          circle_q8: {
+            hint: 'S4-Q8(a)/(b) Method: 12-division circle resting on point A in HP, inclined at θ to HP, with either (a) TV of AB or (b) True AB (θ + φ < 90°, Compass β) at φ to VP.',
+            fields: [
+              { id: 'radius', label: 'Circle Radius R (mm) [Ø = 2R]', type: 'number', val: 25, min: 12, max: 55, step: 0.5 },
+              { id: 'theta', label: 'Plane Angle with HP θ (°)', type: 'number', val: 45, min: 10, max: 75 },
+              { id: 'phi', label: 'Diameter AB Angle with VP φ (°)', type: 'number', val: 30, min: 10, max: 80 },
+              { id: 'diamMode', label: 'Diameter AB Condition', type: 'select', val: 'tv', opts: [['tv', '(a) Top View of AB at φ to VP'], ['true', '(b) True Diameter AB at φ to VP (Compass β)']] }
+            ]
+          },
+          circle_both: {
+            hint: 'S4-Q9 Method: 12-division circle with end A of diameter AB in HP, end B in VP, surface at θ to HP and automatically (90° − θ) to VP.',
+            fields: [
+              { id: 'radius', label: 'Circle Radius R (mm) [Ø = 2R]', type: 'number', val: 37.5, min: 12, max: 55, step: 0.5 },
+              { id: 'theta', label: 'Surface Angle with HP θ (°)', type: 'number', val: 30, min: 10, max: 80 }
+            ]
+          },
+          semicircle: {
+            hint: 'S4-Q10 Method: Semi-circular plate divided into 8 equal parts (22.5°) via Bow Compass bisection, straight edge in VP at θ to HP, surface at φ to VP.',
+            fields: [
+              { id: 'radius', label: 'Semi-Circle Radius R (mm) [Ø = 2R]', type: 'number', val: 40, min: 15, max: 55, step: 0.5 },
+              { id: 'phi', label: 'Surface Angle with VP φ (°)', type: 'number', val: 30, min: 10, max: 75 },
+              { id: 'theta', label: 'Straight Edge Angle with HP θ (°)', type: 'number', val: 45, min: 10, max: 80 }
+            ]
+          }
+        };
+
+        function renderS4CustomInputs() {
+          const spec = S4_CUSTOM_SPECS[custS4TypeEl.value] || S4_CUSTOM_SPECS.square;
+          s4TypeHintEl.textContent = spec.hint;
+          s4DynamicInputs.innerHTML = '';
+          spec.fields.forEach((f) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'form-field';
+            const lbl = document.createElement('label');
+            lbl.textContent = f.label;
+            wrap.appendChild(lbl);
+            if (f.type === 'select') {
+              const sel = document.createElement('select');
+              sel.id = `s4f_${f.id}`;
+              f.opts.forEach(([v, txt]) => {
+                const o = document.createElement('option');
+                o.value = v;
+                o.textContent = txt;
+                if (v === f.val) o.selected = true;
+                sel.appendChild(o);
+              });
+              wrap.appendChild(sel);
+            } else {
+              const inp = document.createElement('input');
+              inp.type = 'number';
+              inp.id = `s4f_${f.id}`;
+              inp.value = String(f.val);
+              if (f.min !== undefined) inp.min = String(f.min);
+              if (f.max !== undefined) inp.max = String(f.max);
+              if (f.step !== undefined) inp.step = String(f.step);
+              wrap.appendChild(inp);
+            }
+            s4DynamicInputs.appendChild(wrap);
+          });
+        }
+
         function syncCustomModalMode() {
-          const isS3 = custModeEl.value === 's3';
+          const mode = custModeEl.value;
+          const isS3 = mode === 's3';
+          const isS4 = mode === 's4';
           s3CustomFields.style.display = isS3 ? 'flex' : 'none';
-          solidCustomFields.style.display = isS3 ? 'none' : 'grid';
+          s4CustomFields.style.display = isS4 ? 'flex' : 'none';
+          solidCustomFields.style.display = (!isS3 && !isS4) ? 'grid' : 'none';
           if (isS3) renderS3CustomInputs();
+          if (isS4) renderS4CustomInputs();
         }
 
         custModeEl.addEventListener('change', syncCustomModalMode);
         custS3TypeEl.addEventListener('change', renderS3CustomInputs);
+        custS4TypeEl.addEventListener('change', renderS4CustomInputs);
 
         customBtn.addEventListener('click', () => {
-          custModeEl.value = activeSheet === 3 ? 's3' : (activeSheet === 7 ? 'dev' : 'sec');
+          custModeEl.value = activeSheet === 3 ? 's3' : (activeSheet === 4 ? 's4' : (activeSheet === 7 ? 'dev' : 'sec'));
           syncCustomModalMode();
           customModal.classList.add('open');
         });
@@ -13019,6 +14766,37 @@ html,body{font-size:14px}
               showToast('Generated Custom Sheet 3 drawing!');
             } catch (err) {
               showToast(err.message || 'Invalid Sheet 3 parameters', 'err');
+            }
+            return;
+          }
+
+          if (mode === 's4') {
+            try {
+              const s4Type = custS4TypeEl.value;
+              const spec = S4_CUSTOM_SPECS[s4Type];
+              const cfg = {};
+              spec.fields.forEach((f) => {
+                const el = document.getElementById(`s4f_${f.id}`);
+                cfg[f.id] = el ? el.value : f.val;
+              });
+
+              let customS4Q = null;
+              if (s4Type === 'square') customS4Q = buildCustomS4Square(cfg);
+              else if (s4Type === 'rhombus') customS4Q = buildCustomS4Rhombus(cfg);
+              else if (s4Type === 'setsquare') customS4Q = buildCustomS4SetSquare(cfg);
+              else if (s4Type === 'pentagon_hp') customS4Q = buildCustomS4PentagonHP(cfg);
+              else if (s4Type === 'pentagon_vp') customS4Q = buildCustomS4PentagonVP(cfg);
+              else if (s4Type === 'hexagon_vp') customS4Q = buildCustomS4HexagonVP(cfg);
+              else if (s4Type === 'hexagon_opp') customS4Q = buildCustomS4HexagonOppCorner(cfg);
+              else if (s4Type === 'circle_q8') customS4Q = buildCustomS4CircleQ8(cfg);
+              else if (s4Type === 'circle_both') customS4Q = buildCustomS4CircleBothPlanes(cfg);
+              else customS4Q = buildCustomS4SemiCircle(cfg);
+
+              customModal.classList.remove('open');
+              loadQuestion(customS4Q);
+              showToast('Generated Custom Sheet 4 plane drawing!');
+            } catch (err) {
+              showToast(err.message || 'Invalid Sheet 4 parameters', 'err');
             }
             return;
           }
